@@ -70,3 +70,5 @@ storybook-static/
 **/neostore.transaction.db.0
 
 .vscode/
+.qoder
+.qoder-plugin

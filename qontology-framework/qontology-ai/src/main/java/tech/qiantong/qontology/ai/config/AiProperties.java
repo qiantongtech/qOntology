@@ -19,7 +19,7 @@ public class AiProperties {
     /** 同步 HTTP 读取预算应小于治理超时，为取消和异常处理留出时间。 */
     private Duration httpReadTimeout = Duration.ofSeconds(150);
     private int maxAttempts = 2;
-    private String vectorStore = "memory";
+    private String vectorStore;
     private Weaviate weaviate = new Weaviate();
     private Map<String, Model> models = new LinkedHashMap<>();
 

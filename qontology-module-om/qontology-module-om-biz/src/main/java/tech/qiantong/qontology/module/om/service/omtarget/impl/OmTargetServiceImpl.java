@@ -22,6 +22,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tech.qiantong.qontology.core.page.PageResult;
@@ -36,6 +37,9 @@ import tech.qiantong.qontology.module.om.dal.mapper.omtarget.OmObjectTypeTargetM
 import tech.qiantong.qontology.module.om.dal.mapper.omtarget.OmRelationTargetMapper;
 import tech.qiantong.qontology.module.om.dal.mapper.omtarget.OmTargetMapper;
 import tech.qiantong.qontology.module.om.enums.AcceptStatusEnum;
+import tech.qiantong.qontology.module.om.listener.OmVectorDocuments;
+import tech.qiantong.qontology.module.om.listener.event.OmVectorDeleteEvent;
+import tech.qiantong.qontology.module.om.listener.event.OmVectorIndexEvent;
 import tech.qiantong.qontology.module.om.service.omtarget.IOmTargetService;
 
 import java.util.*;
@@ -56,6 +60,10 @@ public class OmTargetServiceImpl extends ServiceImpl<OmTargetMapper, OmTargetDO>
     private OmObjectTypeTargetMapper objectTypeTargetMapper;
     @Resource
     private OmRelationTargetMapper relationTargetMapper;
+    @Resource
+    private ApplicationEventPublisher eventPublisher;
+    @Resource
+    private OmVectorDocuments vectorDocuments;
 
     /**
      * 获得建模目标分页列表
@@ -106,10 +114,11 @@ public class OmTargetServiceImpl extends ServiceImpl<OmTargetMapper, OmTargetDO>
      */
     @Override
     public Long createOmTarget(OmTargetSaveReqVO createReqVO) {
-        OmTargetDO dictType = BeanUtils.toBean(createReqVO, OmTargetDO.class);
-        dictType.setAcceptStatus(AcceptStatusEnum.WAITING);
-        baseMapper.insert(dictType);
-        return dictType.getId();
+        OmTargetDO omTarget = BeanUtils.toBean(createReqVO, OmTargetDO.class);
+        omTarget.setAcceptStatus(AcceptStatusEnum.WAITING);
+        baseMapper.insert(omTarget);
+        eventPublisher.publishEvent(new OmVectorIndexEvent(vectorDocuments.target(omTarget)));
+        return omTarget.getId();
     }
 
     /**
@@ -124,7 +133,11 @@ public class OmTargetServiceImpl extends ServiceImpl<OmTargetMapper, OmTargetDO>
 
         // 更新建模目标
         OmTargetDO updateObj = BeanUtils.toBean(updateReqVO, OmTargetDO.class);
-        return baseMapper.updateById(updateObj);
+        int rows = baseMapper.updateById(updateObj);
+        if (rows > 0) {
+            eventPublisher.publishEvent(new OmVectorIndexEvent(vectorDocuments.target(updateObj)));
+        }
+        return rows;
     }
 
     /**
@@ -149,7 +162,14 @@ public class OmTargetServiceImpl extends ServiceImpl<OmTargetMapper, OmTargetDO>
             return 0;
         }
         // 批量删除建模目标
-        return baseMapper.deleteByIds(deletableIds);
+        int rows = baseMapper.deleteByIds(deletableIds);
+        if (rows > 0) {
+            List<String> documentIds = deletableIds.stream()
+                    .map(id -> OmVectorDocuments.documentId(OmVectorDocuments.TARGET_ELEMENT_TYPE, id))
+                    .toList();
+            eventPublisher.publishEvent(new OmVectorDeleteEvent(documentIds));
+        }
+        return rows;
     }
 
     /**

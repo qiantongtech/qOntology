@@ -1,5 +1,7 @@
 package tech.qiantong.qontology.ai.api.knowledge;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -16,6 +18,8 @@ public record AiVectorDocument(String id, String content, Map<String, Object> me
         if (content == null || content.isBlank()) {
             throw new IllegalArgumentException("content 不能为空");
         }
-        metadata = metadata == null ? Map.of() : Map.copyOf(metadata);
+        metadata = metadata == null
+                ? Map.of()
+                : Collections.unmodifiableMap(new LinkedHashMap<>(metadata));
     }
 }

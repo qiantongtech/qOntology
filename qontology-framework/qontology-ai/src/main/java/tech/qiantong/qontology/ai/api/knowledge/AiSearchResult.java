@@ -1,5 +1,7 @@
 package tech.qiantong.qontology.ai.api.knowledge;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -10,6 +12,8 @@ import java.util.Map;
  */
 public record AiSearchResult(String id, String content, Map<String, Object> metadata, double score) {
     public AiSearchResult {
-        metadata = metadata == null ? Map.of() : Map.copyOf(metadata);
+        metadata = metadata == null
+                ? Map.of()
+                : Collections.unmodifiableMap(new LinkedHashMap<>(metadata));
     }
 }

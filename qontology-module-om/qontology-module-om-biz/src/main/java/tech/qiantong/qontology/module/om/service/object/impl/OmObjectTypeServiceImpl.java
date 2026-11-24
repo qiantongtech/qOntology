@@ -18,26 +18,18 @@
 
 package tech.qiantong.qontology.module.om.service.object.impl;
 
-import tech.qiantong.qontology.module.om.api.constraint.ConstraintReferenceGuard;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.annotation.Resource;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tech.qiantong.qontology.common.exception.ServiceException;
 import tech.qiantong.qontology.common.utils.StringUtils;
 import tech.qiantong.qontology.core.page.PageResult;
 import tech.qiantong.qontology.core.utils.object.BeanUtils;
+import tech.qiantong.qontology.module.om.api.constraint.ConstraintReferenceGuard;
 import tech.qiantong.qontology.module.om.controller.admin.object.vo.OmObjectTypePageReqVO;
 import tech.qiantong.qontology.module.om.controller.admin.object.vo.OmObjectTypeRespVO;
 import tech.qiantong.qontology.module.om.controller.admin.object.vo.OmObjectTypeSaveReqVO;
@@ -48,8 +40,14 @@ import tech.qiantong.qontology.module.om.dal.dataobject.relation.OmObjectTypeRel
 import tech.qiantong.qontology.module.om.dal.mapper.object.OmObjectTypeAttributeMapper;
 import tech.qiantong.qontology.module.om.dal.mapper.object.OmObjectTypeMapper;
 import tech.qiantong.qontology.module.om.dal.mapper.relation.OmObjectTypeRelationMapper;
+import tech.qiantong.qontology.module.om.listener.OmVectorDocuments;
+import tech.qiantong.qontology.module.om.listener.event.OmVectorDeleteEvent;
+import tech.qiantong.qontology.module.om.listener.event.OmVectorIndexEvent;
 import tech.qiantong.qontology.module.om.service.object.IOmObjectTypeService;
 import tech.qiantong.qontology.module.om.service.omtarget.IOmObjectTypeTargetService;
+
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 对象类型Service业务层处理
@@ -78,6 +76,12 @@ public class OmObjectTypeServiceImpl
 
     @Resource
     private IOmObjectTypeTargetService objectTypeTargetService;
+
+    @Resource
+    private ApplicationEventPublisher eventPublisher;
+
+    @Resource
+    private OmVectorDocuments vectorDocuments;
 
     @Override
     public PageResult<OmObjectTypeDO> getOmObjectTypePage(OmObjectTypePageReqVO pageReqVO) {
@@ -113,6 +117,7 @@ public class OmObjectTypeServiceImpl
         prepareTree(objectType);
         omObjectTypeMapper.insert(objectType);
         objectTypeTargetService.saveTargets(objectType, createReqVO.getTargetIds());
+        eventPublisher.publishEvent(new OmVectorIndexEvent(vectorDocuments.objectType(objectType)));
         return objectType.getId();
     }
 
@@ -134,22 +139,33 @@ public class OmObjectTypeServiceImpl
         updateObj.setVersionId(existing.getVersionId());
         validateNameUnique(updateObj);
         prepareTree(updateObj);
-        // 包括移到顶级：移动节点时同步更新全部后代的祖级路径
+        // 包括移到顶级：移动或重命名节点时同步更新全部后代的祖级路径和向量父路径。
         String oldPrefix = existing.getAncestors() + "," + existing.getId();
         String newPrefix = updateObj.getAncestors() + "," + existing.getId();
-        for (OmObjectTypeDO child : scopedTypes(existing)) {
-            String path = child.getAncestors();
-            if (path != null && (path.equals(oldPrefix) || path.startsWith(oldPrefix + ","))) {
-                String newPath = newPrefix + path.substring(oldPrefix.length());
-                checkPathLength(newPath);
-                OmObjectTypeDO change = new OmObjectTypeDO();
-                change.setId(child.getId());
-                change.setAncestors(newPath);
-                omObjectTypeMapper.updateById(change);
+        List<OmObjectTypeDO> changedDescendants = new ArrayList<>();
+        if (!Objects.equals(existing.getName(), updateObj.getName()) || !oldPrefix.equals(newPrefix)) {
+            for (OmObjectTypeDO child : scopedTypes(existing)) {
+                String path = child.getAncestors();
+                if (path != null && (path.equals(oldPrefix) || path.startsWith(oldPrefix + ","))) {
+                    String newPath = newPrefix + path.substring(oldPrefix.length());
+                    checkPathLength(newPath);
+                    child.setAncestors(newPath);
+                    OmObjectTypeDO change = new OmObjectTypeDO();
+                    change.setId(child.getId());
+                    change.setAncestors(newPath);
+                    if (omObjectTypeMapper.updateById(change) > 0) {
+                        changedDescendants.add(child);
+                    }
+                }
             }
         }
         int rows = omObjectTypeMapper.updateById(updateObj);
         objectTypeTargetService.saveTargets(updateObj, updateReqVO.getTargetIds());
+        if (rows > 0) {
+            eventPublisher.publishEvent(new OmVectorIndexEvent(vectorDocuments.objectType(updateObj)));
+            changedDescendants.forEach(child ->
+                    eventPublisher.publishEvent(new OmVectorIndexEvent(vectorDocuments.objectType(child))));
+        }
         return rows;
     }
 
@@ -161,7 +177,12 @@ public class OmObjectTypeServiceImpl
             throw new ServiceException(reason, 601);
         }
         objectTypeTargetService.removeByObjectType(id);
-        return omObjectTypeMapper.deleteById(id);
+        int rows = omObjectTypeMapper.deleteById(id);
+        if (rows > 0) {
+            eventPublisher.publishEvent(new OmVectorDeleteEvent(List.of(
+                    OmVectorDocuments.documentId(OmVectorDocuments.OBJECT_TYPE_ELEMENT_TYPE, id))));
+        }
+        return rows;
     }
 
     @Override
