@@ -79,6 +79,12 @@ public class OmTargetServiceImpl extends ServiceImpl<OmTargetMapper, OmTargetDO>
         return new PageResult<>(respVOS, resultPage.getTotal());
     }
 
+    /**
+     * 转换为建模目标VO
+     *
+     * @param targets 建模目标
+     * @return 建模目标VO
+     */
     private List<OmTargetRespVO> convertTargets(List<OmTargetDO> targets) {
         if (targets.isEmpty()) return Collections.emptyList();
         List<Long> ids = targets.stream().map(OmTargetDO::getId).collect(Collectors.toList());

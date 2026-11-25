@@ -165,6 +165,11 @@ public class OmObjectTypeServiceImpl
             eventPublisher.publishEvent(new OmVectorIndexEvent(vectorDocuments.objectType(updateObj)));
             changedDescendants.forEach(child ->
                     eventPublisher.publishEvent(new OmVectorIndexEvent(vectorDocuments.objectType(child))));
+            if (!Objects.equals(existing.getName(), updateObj.getName()) || !oldPrefix.equals(newPrefix)) {
+                List<OmObjectTypeDO> changedTypes = new ArrayList<>(changedDescendants);
+                changedTypes.add(updateObj);
+                publishRelatedVectors(changedTypes);
+            }
         }
         return rows;
     }
@@ -238,6 +243,22 @@ public class OmObjectTypeServiceImpl
             return ex.getMessage();
         }
         return null;
+    }
+
+    /**
+     * 对象类型名称或层级变化后，刷新其属性和关系的向量文档。
+     *
+     * @param types 名称或祖级路径发生变化的对象类型
+     */
+    private void publishRelatedVectors(List<OmObjectTypeDO> types) {
+        List<Long> typeIds = types.stream().map(OmObjectTypeDO::getId).toList();
+        attributeMapper.selectList(new QueryWrapper<OmObjectTypeAttributeDO>().in("object_type_id", typeIds))
+                .forEach(attribute -> eventPublisher.publishEvent(
+                        new OmVectorIndexEvent(vectorDocuments.attribute(attribute))));
+        relationMapper.selectList(new QueryWrapper<OmObjectTypeRelationDO>()
+                        .and(query -> query.in("start_type_id", typeIds).or().in("end_type_id", typeIds)))
+                .forEach(relation -> eventPublisher.publishEvent(
+                        new OmVectorIndexEvent(vectorDocuments.relation(relation))));
     }
 
     /**

@@ -18,34 +18,30 @@
 
 package tech.qiantong.qontology.module.om.service.relation.impl;
 
-import tech.qiantong.qontology.module.om.api.constraint.ConstraintReferenceGuard;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.annotation.Resource;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tech.qiantong.qontology.common.exception.ServiceException;
 import tech.qiantong.qontology.core.page.PageResult;
+import tech.qiantong.qontology.module.om.api.constraint.ConstraintReferenceGuard;
 import tech.qiantong.qontology.module.om.controller.admin.relation.vo.OmObjectTypeRelationPageReqVO;
 import tech.qiantong.qontology.module.om.controller.admin.relation.vo.OmObjectTypeRelationSaveReqVO;
-import tech.qiantong.qontology.module.om.dal.dataobject.object.OmObjectTypeAttributeDO;
 import tech.qiantong.qontology.module.om.dal.dataobject.object.OmObjectTypeDO;
 import tech.qiantong.qontology.module.om.dal.dataobject.omtarget.OmRelationTargetDO;
 import tech.qiantong.qontology.module.om.dal.dataobject.relation.OmObjectTypeRelationDO;
 import tech.qiantong.qontology.module.om.dal.mapper.object.OmObjectTypeMapper;
 import tech.qiantong.qontology.module.om.dal.mapper.relation.OmObjectTypeRelationMapper;
+import tech.qiantong.qontology.module.om.listener.OmVectorDocuments;
+import tech.qiantong.qontology.module.om.listener.event.OmVectorDeleteEvent;
+import tech.qiantong.qontology.module.om.listener.event.OmVectorIndexEvent;
 import tech.qiantong.qontology.module.om.service.omtarget.IOmRelationTargetService;
 import tech.qiantong.qontology.module.om.service.relation.IOmObjectTypeRelationService;
+
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 对象类型关系 Service 业务层处理
@@ -70,6 +66,12 @@ public class OmObjectTypeRelationServiceImpl
 
     @Resource
     private IOmRelationTargetService relationTargetService;
+
+    @Resource
+    private ApplicationEventPublisher eventPublisher;
+
+    @Resource
+    private OmVectorDocuments vectorDocuments;
 
     @Override
     public PageResult<OmObjectTypeRelationDO> getOmObjectTypeRelationPage(OmObjectTypeRelationPageReqVO request) {
@@ -114,6 +116,7 @@ public class OmObjectTypeRelationServiceImpl
         OmObjectTypeRelationDO relation = buildRelation(request);
         omObjectTypeRelationMapper.insert(relation);
         relationTargetService.saveTargets(relation, request.getTargetIds());
+        eventPublisher.publishEvent(new OmVectorIndexEvent(vectorDocuments.relation(relation)));
         return relation.getId();
     }
 
@@ -135,6 +138,9 @@ public class OmObjectTypeRelationServiceImpl
                 .eq("workspace_id", current.getWorkspaceId())
         );
         relationTargetService.saveTargets(relation, request.getTargetIds());
+        if (rows > 0) {
+            eventPublisher.publishEvent(new OmVectorIndexEvent(vectorDocuments.relation(relation)));
+        }
         return rows;
     }
 
@@ -144,19 +150,29 @@ public class OmObjectTypeRelationServiceImpl
             throw new ServiceException("请选择需要删除的关系", 601);
         }
         Set<Long> ids = new HashSet<>(idList);
-        Long count = omObjectTypeRelationMapper.selectCount(
-            new QueryWrapper<OmObjectTypeRelationDO>().eq("workspace_id", workspaceId).in("id", ids)
+        List<OmObjectTypeRelationDO> relations = omObjectTypeRelationMapper.selectList(
+            new QueryWrapper<OmObjectTypeRelationDO>()
+                .eq("workspace_id", workspaceId)
+                .in("id", ids)
+                .last("FOR UPDATE")
         );
-        if (count != ids.size()) {
+        if (relations.size() != ids.size()) {
             throw new ServiceException("部分关系已不存在，请刷新后重试", 601);
         }
         constraintReferenceGuard.checkRelations(ids);
         // 关系定义本身就要求关联建模目标，删除时级联清理其与建模目标的绑定，
         // 不再把“存在绑定”当作拦截条件（否则任何关系都无法删除）；真正的拦截依据是上方被公理/数据规则引用校验。
         relationTargetService.removeByRelations(ids, workspaceId);
-        return omObjectTypeRelationMapper.delete(
+        int rows = omObjectTypeRelationMapper.delete(
             new QueryWrapper<OmObjectTypeRelationDO>().eq("workspace_id", workspaceId).in("id", ids)
         );
+        if (rows > 0) {
+            eventPublisher.publishEvent(new OmVectorDeleteEvent(relations.stream()
+                    .map(OmObjectTypeRelationDO::getId)
+                    .map(id -> OmVectorDocuments.documentId(OmVectorDocuments.RELATION_ELEMENT_TYPE, id))
+                    .toList()));
+        }
+        return rows;
     }
 
     @Override

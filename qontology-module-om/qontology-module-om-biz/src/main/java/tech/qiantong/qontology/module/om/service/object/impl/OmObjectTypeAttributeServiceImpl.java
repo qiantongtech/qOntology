@@ -18,18 +18,10 @@
 
 package tech.qiantong.qontology.module.om.service.object.impl;
 
-import tech.qiantong.qontology.module.om.api.constraint.ConstraintReferenceGuard;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.annotation.Resource;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tech.qiantong.qontology.common.exception.ServiceException;
@@ -37,6 +29,7 @@ import tech.qiantong.qontology.core.page.PageResult;
 import tech.qiantong.qontology.core.utils.object.BeanUtils;
 import tech.qiantong.qontology.module.basic.api.dto.dataType.BasicDataTypeOptionDTO;
 import tech.qiantong.qontology.module.basic.api.service.dataType.IBasicDataTypeApiService;
+import tech.qiantong.qontology.module.om.api.constraint.ConstraintReferenceGuard;
 import tech.qiantong.qontology.module.om.controller.admin.dataType.vo.OmDataTypeEnumOptionRespVO;
 import tech.qiantong.qontology.module.om.controller.admin.object.vo.OmAttributeBusinessTypeOptionRespVO;
 import tech.qiantong.qontology.module.om.controller.admin.object.vo.OmObjectTypeAttributePageReqVO;
@@ -47,8 +40,13 @@ import tech.qiantong.qontology.module.om.dal.dataobject.object.OmObjectTypeDO;
 import tech.qiantong.qontology.module.om.dal.mapper.dataType.OmDataTypeMapper;
 import tech.qiantong.qontology.module.om.dal.mapper.object.OmObjectTypeAttributeMapper;
 import tech.qiantong.qontology.module.om.dal.mapper.object.OmObjectTypeMapper;
+import tech.qiantong.qontology.module.om.listener.OmVectorDocuments;
+import tech.qiantong.qontology.module.om.listener.event.OmVectorDeleteEvent;
+import tech.qiantong.qontology.module.om.listener.event.OmVectorIndexEvent;
 import tech.qiantong.qontology.module.om.service.dataType.IOmDataTypeService;
 import tech.qiantong.qontology.module.om.service.object.IOmObjectTypeAttributeService;
+
+import java.util.*;
 
 /**
  * 对象类型属性 Service 实现
@@ -79,6 +77,11 @@ public class OmObjectTypeAttributeServiceImpl
 
     @Resource
     private IOmDataTypeService omDataTypeService;
+
+    @Resource
+    private ApplicationEventPublisher eventPublisher;
+    @Resource
+    private OmVectorDocuments vectorDocuments;
 
     @Override
     public List<OmAttributeBusinessTypeOptionRespVO> getBusinessDataTypes(
@@ -208,6 +211,7 @@ public class OmObjectTypeAttributeServiceImpl
         OmObjectTypeDO parent = requireObjectType(request.getObjectTypeId(), request.getWorkspaceId());
         OmObjectTypeAttributeDO attribute = buildAttribute(request, parent);
         omObjectTypeAttributeMapper.insert(attribute);
+        eventPublisher.publishEvent(new OmVectorIndexEvent(vectorDocuments.attribute(attribute)));
         return attribute.getId();
     }
 
@@ -229,7 +233,11 @@ public class OmObjectTypeAttributeServiceImpl
         if (request.getRemark() == null) {
             attribute.setRemark(existing.getRemark());
         }
-        return omObjectTypeAttributeMapper.updateById(attribute);
+        int rows = omObjectTypeAttributeMapper.updateById(attribute);
+        if (rows > 0) {
+            eventPublisher.publishEvent(new OmVectorIndexEvent(vectorDocuments.attribute(attribute)));
+        }
+        return rows;
     }
 
     @Override
@@ -250,12 +258,18 @@ public class OmObjectTypeAttributeServiceImpl
             throw new ServiceException("部分属性已不存在或不属于当前对象类型，请刷新后重试", 601);
         }
         constraintReferenceGuard.checkAttributes(ids);
-        return omObjectTypeAttributeMapper.delete(
+        int rows = omObjectTypeAttributeMapper.delete(
             new QueryWrapper<OmObjectTypeAttributeDO>()
                 .eq("object_type_id", objectTypeId)
                 .eq("workspace_id", workspaceId)
                 .in("id", ids)
         );
+        if (rows > 0) {
+            eventPublisher.publishEvent(new OmVectorDeleteEvent(ids.stream()
+                    .map(id -> OmVectorDocuments.documentId(OmVectorDocuments.ATTRIBUTE_ELEMENT_TYPE, id))
+                    .toList()));
+        }
+        return rows;
     }
 
     @Override
