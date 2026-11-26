@@ -1,0 +1,43 @@
+/*
+ * Copyright © 2025-present Jiangsu Qiantong Technology Co., Ltd.
+ */
+package tech.qiantong.qontology.module.om.service.qa;
+
+import java.util.List;
+import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaMessageRespVO;
+import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaSessionRespVO;
+import tech.qiantong.qontology.module.om.dal.dataobject.qa.OmQaMessageDO;
+import tech.qiantong.qontology.module.om.dal.dataobject.qa.OmQaSessionDO;
+
+/** 本体问答会话持久化服务。 */
+public interface IOmQaSessionService {
+
+    /**
+     * 解析或创建会话：请求携带 sessionId 时校验归属并复用，否则以首个问题为标题新建。
+     *
+     * @param requestSessionId 前端传入的会话ID，可为空
+     * @param userId           当前用户ID
+     * @param workspaceId      工作区ID
+     * @param projectId        项目ID
+     * @param versionId        项目版本ID
+     * @param question         本轮问题（用于新会话标题）
+     * @return 会话ID
+     */
+    Long resolveSession(Long requestSessionId, Long userId, Long workspaceId,
+                        Long projectId, Long versionId, String question);
+
+    /** 落库一条问答消息，并刷新会话的最后消息时间。 */
+    void appendMessage(OmQaMessageDO message);
+
+    /** 查询当前用户的会话列表，按最后消息时间倒序。 */
+    List<OmQaSessionRespVO> listUserSessions(Long userId, String title);
+
+    /** 查询会话内的全部消息（校验归属）。 */
+    List<OmQaMessageRespVO> listSessionMessages(Long sessionId, Long userId);
+
+    /** 删除会话及其全部消息（校验归属）。 */
+    void deleteSession(Long sessionId, Long userId);
+
+    /** 按ID查询会话，不存在时返回空。 */
+    OmQaSessionDO getSession(Long sessionId);
+}

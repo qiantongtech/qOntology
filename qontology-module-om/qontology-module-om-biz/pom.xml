@@ -108,6 +108,11 @@
             <version>${qontology.version}</version>
         </dependency>
         <dependency>
+            <groupId>tech.qiantong</groupId>
+            <artifactId>qontology-graphis-starter</artifactId>
+            <version>${qontology.version}</version>
+        </dependency>
+        <dependency>
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
         </dependency>

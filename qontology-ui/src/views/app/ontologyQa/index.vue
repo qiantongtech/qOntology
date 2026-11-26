@@ -6,8 +6,7 @@
         type="primary"
         :icon="Plus"
         @click="resetChat"
-        >新建对话</el-button
-      >
+        >新建对话</el-button>
       <div class="session-search">
         <Search />
         <input v-model="sessionSearch" placeholder="搜索历史会话" />
@@ -22,7 +21,14 @@
         >
           <ChatDotRound />
           <span>{{ item.title }}</span>
-          <small>{{ item.time }}</small>
+          <small>{{ formatSessionTime(item.lastMessageTime) }}</small>
+          <button
+            class="session-delete"
+            title="删除会话"
+            @click.stop="removeSession(item)"
+          >
+            <Close />
+          </button>
         </div>
         <div v-if="!filteredSessions.length" class="empty-sessions">
           暂无匹配会话
@@ -41,14 +47,32 @@
         </div>
         <div class="header-actions">
           <div class="header-project">
-            <span class="header-project-label">当前项目</span>
+            <span class="header-scope-label">当前项目</span>
             <el-select
               v-model="selectedProjectId"
               class="scope-select"
+              :disabled="isLoading"
               @change="handleProjectChange"
             >
               <el-option
                 v-for="item in projectOptions"
+                :key="item.dictValue"
+                :label="item.dictLabel"
+                :value="item.dictValue"
+              />
+            </el-select>
+          </div>
+          <div class="header-version">
+            <span class="header-scope-label">项目版本</span>
+            <el-select
+              v-model="selectedVersionId"
+              :loading="isVersionLoading"
+              :disabled="isLoading"
+              placeholder="暂无版本"
+              class="scope-select"
+            >
+              <el-option
+                v-for="item in versionOptions"
                 :key="item.dictValue"
                 :label="item.dictLabel"
                 :value="item.dictValue"
@@ -79,8 +103,7 @@
               :key="question"
               @click="ask(question)"
             >
-              <span>{{ question }}</span
-              ><ArrowRight />
+              <span>{{ question }}</span><ArrowRight />
             </button>
           </div>
         </div>
@@ -98,22 +121,32 @@
               <div class="message-meta">
                 <strong>{{
                   message.role === "user" ? "我" : "本体知识助手"
-                }}</strong
-                ><span>{{ message.time }}</span>
+                }}</strong><span>{{ message.time }}</span>
+                <em v-if="message.status === 1" class="answer-level">已中断</em>
               </div>
               <div class="message-bubble" :class="{ loading: message.loading }">
-                <template v-if="message.loading"
-                  ><span class="loading-dots"><i></i><i></i><i></i></span>
-                  正在检索本体关系…</template
-                >
+                <template v-if="message.loading && !message.text">
+                  <span class="loading-dots"><i></i><i></i><i></i></span>
+                  {{ message.statusText || "正在检索本体关系…" }}
+                </template>
                 <template v-else>
-                  <p>{{ message.text }}</p>
-                  <span v-if="message.streaming" class="stream-caret"></span>
+                  <p class="answer-text">{{ message.text }}</p>
+                  <div v-if="message.loading" class="stream-status">
+                    <span class="loading-dots"><i></i><i></i><i></i></span>
+                    {{ message.statusText }}
+                  </div>
+                  <div
+                    v-if="message.role === 'assistant' && message.cypher"
+                    class="query-block"
+                  >
+                    <div class="answer-label"><Cpu /> Neo4j 查询</div>
+                    <pre>{{ message.cypher }}</pre>
+                  </div>
                   <div
                     v-if="
                       message.role === 'assistant' &&
                       message.entities &&
-                      !message.streaming
+                      message.entities.length
                     "
                     class="answer-extra"
                   >
@@ -129,17 +162,13 @@
                         <span
                           v-for="(step, stepIndex) in message.steps"
                           :key="step"
-                          ><b>{{ stepIndex + 1 }}</b
-                          >{{ step }}</span
-                        >
+                          ><b>{{ stepIndex + 1 }}</b>{{ step }}</span>
                       </div>
                     </div>
                     <div class="source-block">
                       <div class="answer-label">
                         <CollectionTag /> 回答依据
-                        <small
-                          >已引用 {{ message.sources.length }} 条本体来源</small
-                        >
+                        <small>已引用 {{ message.sources.length }} 条本体来源</small>
                       </div>
                       <div
                         v-for="source in message.sources"
@@ -155,9 +184,15 @@
                       </div>
                     </div>
                     <div class="answer-foot">
-                      <span
-                        ><CircleCheck /> 置信度 {{ message.confidence }}%</span
-                      ><span>来源：{{ knowledgeBaseLabel }}</span>
+                      <span>
+                        <CircleCheck /> 置信度 {{ message.confidence }}%
+                        <em
+                          v-if="message.answerLevel === 'ONTOLOGY_SCHEMA'"
+                          class="answer-level"
+                          >本体模式推理</em
+                        >
+                      </span>
+                      <span>来源：{{ knowledgeBaseLabel }}</span>
                     </div>
                   </div>
                 </template>
@@ -172,8 +207,7 @@
 
       <footer class="composer-wrap">
         <div class="quick-prompts">
-          <span>试试这样问</span
-          ><button
+          <span>试试这样问</span><button
             v-for="question in quickPrompts"
             :key="question"
             @click="ask(question)"
@@ -193,8 +227,7 @@
             @keydown.enter.exact.prevent="sendMessage"
           />
           <div class="composer-tools">
-            <span>Enter 发送 · Shift + Enter 换行</span
-            ><el-button
+            <span>Enter 发送 · Shift + Enter 换行</span><el-button
               class="send-button"
               type="primary"
               :icon="Promotion"
@@ -233,10 +266,8 @@
               <div><strong>12</strong><span>业务规则</span></div>
             </div>
             <div v-if="showEntities" class="entity-list">
-              <span v-for="entity in ontologyEntities" :key="entity.name"
-                ><i :style="{ background: entity.color }"></i>{{ entity.name
-                }}<b>{{ entity.count }}</b></span
-              >
+              <span v-for="entity in ontologyEntities" :key="entity.name"><i :class="entity.colorClass"></i>{{ entity.name
+                }}<b>{{ entity.count }}</b></span>
             </div>
           </div>
           <div class="insight-card relation-card">
@@ -251,14 +282,14 @@
               <span class="card-title"><i></i>本体覆盖概况</span>
             </div>
             <div class="coverage-row"><span>结构化实体</span><b>82%</b></div>
-            <div class="coverage-track"><i style="width: 82%"></i></div>
+            <div class="coverage-track coverage-track--entities"><i></i></div>
             <div class="coverage-row"><span>业务规则</span><b>68%</b></div>
-            <div class="coverage-track purple-track">
-              <i style="width: 68%"></i>
+            <div class="coverage-track purple-track coverage-track--rules">
+              <i></i>
             </div>
             <div class="coverage-row"><span>来源可追溯</span><b>96%</b></div>
-            <div class="coverage-track green-track">
-              <i style="width: 96%"></i>
+            <div class="coverage-track green-track coverage-track--sources">
+              <i></i>
             </div>
           </div>
           <div class="insight-card activity-card">
@@ -299,23 +330,21 @@
 <script setup>
 import {
   computed,
-  getCurrentInstance,
   nextTick,
   onBeforeUnmount,
   onMounted,
   ref,
 } from "vue";
 import * as echarts from "echarts";
-import { projectDict } from "@/api/basic/project/project";
-import { getProjectVersionDict } from "@/api/basic/project/projectVersion";
+import { ElMessage, ElMessageBox } from "element-plus";
 import {
   ArrowDown,
   ArrowRight,
   ChatDotRound,
   CircleCheck,
+  Close,
   CollectionTag,
   Cpu,
-  DataAnalysis,
   Document,
   Plus,
   Promotion,
@@ -325,41 +354,44 @@ import {
   UserFilled,
 } from "@element-plus/icons-vue";
 
-const { proxy } = getCurrentInstance();
-const { qa_sync_status } = proxy.useDict("qa_sync_status");
-const qaStatusOptions = [
-  { label: "良好", value: "1", elTagType: "success", elTagClass: "" },
-  { label: "一般", value: "2", elTagType: "warning", elTagClass: "" },
-  { label: "差", value: "3", elTagType: "info", elTagClass: "" },
-];
+import { projectDict } from "@/api/basic/project/project";
+import { getProjectVersionDict } from "@/api/basic/project/projectVersion";
+import {
+  askOntologyQa,
+  deleteQaSession,
+  listQaSessionMessages,
+  listQaSessions,
+} from "@/api/om/qa";
+
 const fallbackProjects = [
   { dictValue: "demo-rail", dictLabel: "轨道交通设备项目" },
   { dictValue: "demo-energy", dictLabel: "能源运维知识项目" },
   { dictValue: "demo-general", dictLabel: "通用业务本体项目" },
 ];
+const FALLBACK_PROJECT_VERSIONS = {
+  "demo-rail": [{ dictValue: "demo-rail-v1", dictLabel: "设备本体 V1.0.0" }],
+  "demo-energy": [
+    { dictValue: "demo-energy-v1", dictLabel: "能源运维本体 V1.0.0" },
+  ],
+  "demo-general": [
+    { dictValue: "demo-general-v1", dictLabel: "通用业务本体 V1.0.0" },
+  ],
+};
 const projectOptions = ref([]);
+const versionOptions = ref([]);
 const selectedProjectId = ref("");
-const boundOntologyVersion = ref("未配置版本");
+const selectedVersionId = ref("");
+const isVersionLoading = ref(false);
 const knowledgeBaseLabel = computed(
   () =>
     projectOptions.value.find(
       (item) => String(item.dictValue) === String(selectedProjectId.value)
     )?.dictLabel || "当前项目"
 );
-const currentScopeCount = computed(() =>
-  String(selectedProjectId.value).includes("rail")
-    ? "2,486"
-    : String(selectedProjectId.value).includes("energy")
-    ? "1,842"
-    : "3,120"
-);
-const relationCount = computed(() =>
-  String(selectedProjectId.value).includes("rail")
-    ? "6,832"
-    : String(selectedProjectId.value).includes("energy")
-    ? "4,206"
-    : "8,912"
-);
+/**
+ * 加载可选项目并初始化首个项目的版本。
+ * @returns {Promise<void>} 项目及版本加载完成后返回。
+ */
 async function loadProjects() {
   try {
     const response = await projectDict();
@@ -373,17 +405,43 @@ async function loadProjects() {
   selectedProjectId.value = projectOptions.value[0]?.dictValue || "";
   await handleProjectChange(selectedProjectId.value);
 }
+
+/**
+ * 根据项目重新加载版本，避免展示上一个项目的版本。
+ * @param {string | number} projectId 当前项目编号。
+ * @returns {Promise<void>} 版本加载完成后返回。
+ */
 async function handleProjectChange(projectId) {
-  if (!projectId || String(projectId).startsWith("demo-")) {
-    boundOntologyVersion.value = "设备本体 V1.0.0";
+  versionOptions.value = [];
+  selectedVersionId.value = "";
+  isVersionLoading.value = true;
+
+  const fallbackVersions = FALLBACK_PROJECT_VERSIONS[String(projectId)];
+  if (fallbackVersions) {
+    versionOptions.value = fallbackVersions;
+    selectedVersionId.value = fallbackVersions[0]?.dictValue || "";
+    isVersionLoading.value = false;
     return;
   }
+  if (!projectId) {
+    isVersionLoading.value = false;
+    return;
+  }
+
   try {
     const response = await getProjectVersionDict(projectId);
-    boundOntologyVersion.value =
-      response?.data?.[0]?.dictLabel || "暂无已发布版本";
+    if (String(selectedProjectId.value) !== String(projectId)) return;
+    const options = Array.isArray(response?.data) ? response.data : [];
+    versionOptions.value = options;
+    selectedVersionId.value = options[0]?.dictValue || "";
   } catch {
-    boundOntologyVersion.value = "暂无已发布版本";
+    if (String(selectedProjectId.value) !== String(projectId)) return;
+    versionOptions.value = [];
+    selectedVersionId.value = "";
+  } finally {
+    if (String(selectedProjectId.value) === String(projectId)) {
+      isVersionLoading.value = false;
+    }
   }
 }
 const scopeTags = ["设备资产", "故障诊断", "维保工单", "零部件", "安全规范"];
@@ -395,24 +453,104 @@ const suggestions = [
 ];
 const quickPrompts = ["查找设备关系", "分析故障原因", "查看检修规则"];
 const ontologyEntities = [
-  { name: "设备资产", count: "846", color: "#3478f6" },
-  { name: "故障类型", count: "328", color: "#8a63e8" },
-  { name: "维保工单", count: "612", color: "#19a88b" },
-  { name: "零部件", count: "700", color: "#f0a23a" },
+  { name: "设备资产", count: "846", colorClass: "entity-primary" },
+  { name: "故障类型", count: "328", colorClass: "entity-danger" },
+  { name: "维保工单", count: "612", colorClass: "entity-success" },
+  { name: "零部件", count: "700", colorClass: "entity-warning" },
 ];
 const sessionSearch = ref("");
-const activeSession = ref(1);
-const sessions = ref([
-  { id: 1, title: "牵引变流器故障分析", time: "刚刚" },
-  { id: 2, title: "设备检修关系查询", time: "昨天" },
-  { id: 3, title: "车门系统业务定义", time: "10月28日" },
-]);
+const activeSession = ref(null);
+const sessions = ref([]);
 const filteredSessions = computed(() =>
   sessions.value.filter((item) => item.title.includes(sessionSearch.value))
 );
+/**
+ * 加载当前用户的会话列表。
+ * @returns {Promise<void>} 加载完成后返回。
+ */
+async function loadSessions() {
+  try {
+    const response = await listQaSessions();
+    sessions.value = Array.isArray(response?.data) ? response.data : [];
+  } catch {
+    sessions.value = [];
+  }
+}
+/**
+ * 将后端消息回放为聊天区消息结构。
+ * @param {Object} item 后端问答消息。
+ * @returns {Object} 聊天区消息。
+ */
+function toChatMessage(item) {
+  return {
+    id: item.id,
+    role: item.role,
+    text: item.content || "",
+    time: (item.createTime || "").slice(11, 16),
+    status: item.status,
+    cypher: item.cypher || "",
+    entities: item.entities || [],
+    answerLevel: item.answerLevel || "INSTANCE",
+    confidence: item.confidence ?? 0,
+    steps: item.reasoningSteps || [],
+    sources: item.sources || [],
+  };
+}
+/**
+ * 切换会话并加载其历史消息。
+ * @param {number} id 会话ID。
+ * @returns {Promise<void>} 加载完成后返回。
+ */
+async function selectSession(id) {
+  if (id === activeSession.value) return;
+  requestSequence += 1;
+  streamController?.abort();
+  streamController = null;
+  isLoading.value = false;
+  activeSession.value = id;
+  messages.value = [];
+  try {
+    const response = await listQaSessionMessages(id);
+    if (activeSession.value !== id) return;
+    messages.value = (Array.isArray(response?.data) ? response.data : []).map(
+      toChatMessage
+    );
+    nextTick(scrollToBottom);
+  } catch {
+    ElMessage.error("历史消息加载失败");
+  }
+}
+/**
+ * 删除会话，删除当前会话时重置聊天区。
+ * @param {Object} item 会话项。
+ * @returns {Promise<void>} 删除完成后返回。
+ */
+async function removeSession(item) {
+  try {
+    await ElMessageBox.confirm(`确定删除会话「${item.title}」吗？`, "删除会话", {
+      type: "warning",
+      confirmButtonText: "删除",
+      cancelButtonText: "取消",
+    });
+  } catch {
+    return;
+  }
+  try {
+    await deleteQaSession(item.id);
+    sessions.value = sessions.value.filter((session) => session.id !== item.id);
+    if (activeSession.value === item.id) {
+      resetChat();
+    }
+    ElMessage.success("会话已删除");
+  } catch {
+    ElMessage.error("会话删除失败");
+  }
+}
 const messages = ref([]);
 const draft = ref("");
 const isLoading = ref(false);
+let requestSequence = 0;
+let streamController = null;
 const inputFocused = ref(false);
 const showEntities = ref(true);
 const showScope = ref(false);
@@ -424,89 +562,163 @@ function now() {
     minute: "2-digit",
   }).format(new Date());
 }
-function selectSession(id) {
-  activeSession.value = id;
+/**
+ * 会话列表的相对时间展示。
+ * @param {string} value 后端时间字符串（yyyy-MM-dd HH:mm:ss）。
+ * @returns {string} 展示文案。
+ */
+function formatSessionTime(value) {
+  if (!value) return "";
+  const date = new Date(String(value).replace(/-/g, "/"));
+  if (Number.isNaN(date.getTime())) return "";
+  const diff = Date.now() - date.getTime();
+  if (diff < 60 * 1000) return "刚刚";
+  if (diff < 24 * 60 * 60 * 1000) return `${Math.floor(diff / (60 * 1000))}分钟前`;
+  const today = new Date();
+  const dayDiff = Math.round(
+    (new Date(today.getFullYear(), today.getMonth(), today.getDate()) -
+      new Date(date.getFullYear(), date.getMonth(), date.getDate())) /
+      (24 * 60 * 60 * 1000)
+  );
+  if (dayDiff === 1) return "昨天";
+  return `${date.getMonth() + 1}月${date.getDate()}日`;
 }
+/**
+ * 清空当前对话并使尚未返回的问答请求失效，回到新建对话态。
+ * @returns {void} 无返回值。
+ */
 function resetChat() {
+  requestSequence += 1;
+  streamController?.abort();
+  streamController = null;
   messages.value = [];
   draft.value = "";
   isLoading.value = false;
-  activeSession.value = Date.now();
+  activeSession.value = null;
 }
+/**
+ * 使用快捷问题发起问答。
+ * @param {string} question 快捷问题内容。
+ * @returns {void} 无返回值。
+ */
 function ask(question) {
   draft.value = question;
   nextTick(sendMessage);
 }
-function sendMessage() {
+/**
+ * 将后端 SSE 事件合并到当前助手消息。
+ * @param {Object} event 已解析的问答事件。
+ * @param {Object} message 当前助手消息。
+ * @returns {boolean} 是否收到最终完成事件。
+ */
+function handleQaEvent(event, message) {
+  if (event.type === "stage") {
+    message.statusText = event.message || message.statusText;
+    return false;
+  }
+  if (event.type === "delta") {
+    message.loading = false;
+    message.text += event.data?.content || "";
+    nextTick(scrollToBottom);
+    return false;
+  }
+  if (event.type === "done") {
+    message.loading = false;
+    message.text = event.data?.answer || message.text || "未获取到回答内容";
+    message.answerLevel = event.data?.answerLevel || "INSTANCE";
+    message.cypher = message.answerLevel === "ONTOLOGY_SCHEMA"
+      ? ""
+      : event.data?.cypher || message.cypher || "";
+    message.entities = Array.isArray(event.data?.entities) ? event.data.entities : [];
+    message.confidence = event.data?.confidence ?? 0;
+    message.steps = Array.isArray(event.data?.steps) ? event.data.steps : [];
+    message.sources = Array.isArray(event.data?.sources) ? event.data.sources : [];
+    return true;
+  }
+  if (event.type === "error") {
+    throw new Error(event.message || "问答服务暂时不可用，请稍后重试");
+  }
+  return false;
+}
+/**
+ * 调用后端问答接口并更新当前对话。
+ * @returns {Promise<void>} 请求完成或失败后返回。
+ */
+async function sendMessage() {
   const text = draft.value.trim();
   if (!text || isLoading.value) return;
-  messages.value.push({ id: Date.now(), role: "user", text, time: now() });
+  if (!selectedProjectId.value || !selectedVersionId.value) {
+    ElMessage.warning("请先选择项目和项目版本");
+    return;
+  }
+
+  const currentRequest = ++requestSequence;
+  const messageId = Date.now();
+  messages.value.push({ id: messageId, role: "user", text, time: now() });
   draft.value = "";
   isLoading.value = true;
-  const loadingId = Date.now() + 1;
+  const loadingId = messageId + 1;
   messages.value.push({
     id: loadingId,
     role: "assistant",
+    text: "",
     loading: true,
+    statusText: "正在连接问答服务…",
+    entities: [],
+    answerLevel: "INSTANCE",
+    confidence: 0,
+    steps: [],
+    sources: [],
+    cypher: "",
     time: now(),
   });
+  const assistantMessage = messages.value[messages.value.length - 1];
+  streamController = new AbortController();
+  let isCompleted = false;
   nextTick(scrollToBottom);
-  window.setTimeout(() => {
-    const index = messages.value.findIndex((item) => item.id === loadingId);
-    if (index < 0) return;
-    const answer = buildAnswer(text);
-    messages.value[index] = {
-      id: loadingId,
-      role: "assistant",
-      text: "",
-      fullText: answer,
-      streaming: true,
-      time: now(),
-      entities: ["牵引变流器", "冷却系统", "故障代码 E-214"],
-      confidence: 96,
-      steps: [
-        "识别问题中的业务实体",
-        "沿 hasFault 关系检索故障",
-        "匹配处置规则与依据",
-      ],
-      sources: [
-        {
-          type: "本体",
-          title: "轨道交通设备本体 · 牵引变流器",
-          detail: "实体：牵引变流器 / 关系：hasFault / 置信度 0.98",
-        },
-        {
-          type: "规则",
-          title: "车辆检修规程 V3.2 · R-024",
-          detail: "规则：冷却风机异常时检查冷却回路与绝缘值",
-        },
-      ],
-    };
-    let cursor = 0;
-    const streamTimer = window.setInterval(() => {
-      const currentMessage = messages.value[index];
-      if (!currentMessage) {
-        window.clearInterval(streamTimer);
-        return;
+
+  try {
+    await askOntologyQa(
+      streamController,
+      {
+        question: text,
+        projectId: selectedProjectId.value,
+        versionId: selectedVersionId.value,
+        sessionId: activeSession.value ?? undefined,
+      },
+      (event) => {
+        if (currentRequest !== requestSequence) return;
+        if (handleQaEvent(event, assistantMessage)) {
+          isCompleted = true;
+          if (!activeSession.value) {
+            activeSession.value = event.data?.sessionId ?? null;
+          }
+        }
       }
-      currentMessage.text += currentMessage.fullText.slice(cursor, cursor + 4);
-      cursor += 4;
+    );
+    if (currentRequest !== requestSequence) return;
+    if (!isCompleted) {
+      throw new Error("问答连接提前关闭，请稍后重试");
+    }
+  } catch (error) {
+    if (currentRequest !== requestSequence) return;
+    assistantMessage.loading = false;
+    assistantMessage.text = assistantMessage.text
+      ? `${assistantMessage.text}\n\n${error.message || "问答服务暂时不可用，请稍后重试"}`
+      : error.message || "问答服务暂时不可用，请稍后重试";
+    assistantMessage.entities = [];
+    assistantMessage.answerLevel = "INSTANCE";
+    assistantMessage.confidence = 0;
+    assistantMessage.steps = [];
+    assistantMessage.sources = [];
+  } finally {
+    if (currentRequest === requestSequence) {
+      isLoading.value = false;
+      streamController = null;
+      loadSessions();
       nextTick(scrollToBottom);
-      if (cursor >= currentMessage.fullText.length) {
-        window.clearInterval(streamTimer);
-        currentMessage.streaming = false;
-        isLoading.value = false;
-      }
-    }, 38);
-    nextTick(scrollToBottom);
-  }, 800);
-}
-function buildAnswer(question) {
-  if (question.includes("检修") || question.includes("季度"))
-    return "根据“轨道交通设备本体”，牵引变流器、制动控制单元和车门控制器被定义为季度检修对象。它们通过「属于设备类型」关联至车辆电气系统，并由检修规则 R-024 约束周期。";
-  if (question.includes("关系") || question.includes("上下游"))
-    return "已沿本体关系完成 2 跳检索：车门系统关联 6 个零部件、3 类故障和 2 条维保规则。其中，车门控制器是故障传播路径上的关键实体。";
-  return "在当前知识范围内，牵引变流器的高频关联故障是冷却风机异常与直流母线过压。知识图谱显示，故障代码 E-214 通常会触发「检查冷却回路」和「记录绝缘值」两项处置动作。";
+    }
+  }
 }
 function scrollToBottom() {
   if (messageList.value)
@@ -607,6 +819,7 @@ function resizeRelationGraph() {
 }
 
 onMounted(async () => {
+  loadSessions();
   await loadProjects();
   nextTick(() => {
     initRelationGraph();
@@ -617,6 +830,9 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  requestSequence += 1;
+  streamController?.abort();
+  streamController = null;
   relationResizeObserver?.disconnect();
   relationResizeObserver = null;
   relationChart?.dispose();
@@ -697,7 +913,7 @@ onBeforeUnmount(() => {
 }
 .session-item {
   display: grid;
-  grid-template-columns: 16px 1fr auto;
+  grid-template-columns: 16px minmax(0, 1fr) auto 16px;
   align-items: center;
   gap: 8px;
   min-height: 43px;
@@ -710,6 +926,11 @@ onBeforeUnmount(() => {
   line-height: 22px;
   transition: 0.15s;
 }
+.session-item > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .session-item svg {
   width: 14px;
 }
@@ -717,6 +938,26 @@ onBeforeUnmount(() => {
   color: var(--qt-text-secondary);
   font-size: 14px;
   line-height: 22px;
+}
+.session-delete {
+  display: none;
+  place-items: center;
+  padding: 2px;
+  border: 0;
+  border-radius: 2px;
+  color: var(--qt-text-secondary);
+  background: transparent;
+  cursor: pointer;
+}
+.session-delete svg {
+  width: 12px;
+}
+.session-delete:hover {
+  color: var(--el-color-danger);
+}
+.session-item:hover .session-delete,
+.session-item.active .session-delete {
+  display: grid;
 }
 .session-item:hover {
   background: #f0f5ff;
@@ -802,18 +1043,22 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 13px;
 }
-.header-project {
+.header-project,
+.header-version {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.header-project-label {
+.header-scope-label {
   color: var(--qt-text-secondary);
   font-size: 14px;
   line-height: 22px;
 }
 .header-actions .scope-select {
   width: 220px;
+}
+.header-version .scope-select {
+  width: 160px;
 }
 .header-actions .scope-select :deep(.el-select__wrapper) {
   min-height: 30px;
@@ -1049,6 +1294,33 @@ onBeforeUnmount(() => {
 .message-bubble p {
   margin: 0;
 }
+.answer-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.stream-status {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-top: 8px;
+  color: var(--qt-text-secondary);
+}
+.query-block {
+  margin-top: 12px;
+}
+.query-block pre {
+  max-height: 240px;
+  margin: 0;
+  padding: 10px;
+  overflow: auto;
+  border-radius: 2px;
+  color: var(--qt-text-regular);
+  background: var(--el-fill-color-light);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
 .user .message-bubble {
   width: auto;
   min-height: 0;
@@ -1122,6 +1394,15 @@ onBeforeUnmount(() => {
   margin-right: 3px;
   vertical-align: -2px;
   color: #1caf85;
+}
+.answer-level {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 2px;
+  color: var(--el-color-warning);
+  background: var(--el-color-warning-light-9);
+  font-size: 12px;
+  font-style: normal;
 }
 /* reasoning */
 .reasoning-strip {
@@ -1449,6 +1730,18 @@ onBeforeUnmount(() => {
   margin-right: 7px;
   border-radius: 2px;
 }
+.entity-list i.entity-primary {
+  background: var(--el-color-primary);
+}
+.entity-list i.entity-danger {
+  background: var(--el-color-danger-light-3);
+}
+.entity-list i.entity-success {
+  background: var(--el-color-success);
+}
+.entity-list i.entity-warning {
+  background: var(--el-color-warning);
+}
 .entity-list b {
   margin-left: auto;
   color: rgba(0, 0, 0, 0.85);
@@ -1503,6 +1796,15 @@ onBeforeUnmount(() => {
   height: 100%;
   border-radius: 2px;
   background: var(--el-color-primary);
+}
+.coverage-track--entities i {
+  width: 82%;
+}
+.coverage-track--rules i {
+  width: 68%;
+}
+.coverage-track--sources i {
+  width: 96%;
 }
 .coverage-track.purple-track i {
   background: #8b63dd;
@@ -1562,16 +1864,6 @@ onBeforeUnmount(() => {
   line-height: 22px;
   white-space: nowrap;
 }
-/* stream caret */
-.stream-caret {
-  display: inline-block;
-  width: 2px;
-  height: 14px;
-  margin-left: 3px;
-  vertical-align: -2px;
-  background: var(--el-color-primary);
-  animation: caret 0.75s step-end infinite;
-}
 @keyframes blink {
   0%,
   80%,
@@ -1584,17 +1876,19 @@ onBeforeUnmount(() => {
     transform: translateY(-2px);
   }
 }
-@keyframes caret {
-  0%,
-  45% {
-    opacity: 1;
+/* responsive */
+@media (max-width: 1440px) {
+  .header-title p,
+  .header-scope-label {
+    display: none;
   }
-  46%,
-  100% {
-    opacity: 0;
+  .header-actions {
+    gap: 8px;
+  }
+  .header-actions .scope-select {
+    width: 180px;
   }
 }
-/* responsive */
 @media (max-width: 1200px) {
   .insight-panel {
     width: 280px;
@@ -1605,6 +1899,14 @@ onBeforeUnmount(() => {
   .scope-meta {
     display: none;
   }
+  .header-actions .scope-select {
+    width: 120px;
+  }
+}
+@media (max-width: 1000px) {
+  .header-title {
+    display: none;
+  }
 }
 @media (max-width: 900px) {
   .insight-panel {
@@ -1612,6 +1914,9 @@ onBeforeUnmount(() => {
   }
   .session-panel {
     width: 200px;
+  }
+  .header-title {
+    display: flex;
   }
   .message-list {
     padding-left: 5%;
@@ -1635,12 +1940,14 @@ onBeforeUnmount(() => {
     padding-right: 16px;
   }
   .header-title p,
-  .header-project-label,
   .scope-more {
     display: none;
   }
+  .header-actions {
+    gap: 8px;
+  }
   .header-actions .scope-select {
-    width: 150px;
+    width: 120px;
   }
   .message-list {
     padding: 18px 16px;
@@ -1659,8 +1966,8 @@ onBeforeUnmount(() => {
   }
 }
 </style>
-<style lang="scss">
-.el-popper.is-light.overview-text-tooltip {
+<style scoped lang="scss">
+:global(.el-popper.is-light.overview-text-tooltip) {
   max-width: 426px;
   padding: 10px 16px;
   border: 1px solid var(--el-border-color-light);
