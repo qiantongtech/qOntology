@@ -8,29 +8,26 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
+import reactor.core.Disposable;
+import reactor.core.Disposables;
 import reactor.core.publisher.Flux;
 import tech.qiantong.qontology.core.controller.BaseController;
 import tech.qiantong.qontology.core.domain.CommonResult;
 import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaAskReqVO;
 import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaMessageRespVO;
 import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaSessionRespVO;
-import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaStreamEventVO;
 import tech.qiantong.qontology.module.om.service.qa.IOmOntologyQaService;
 import tech.qiantong.qontology.module.om.service.qa.IOmQaSessionService;
+
+import java.time.Duration;
+import java.util.List;
 
 /** 本体知识问答 Controller。 */
 @Slf4j
@@ -40,6 +37,8 @@ import tech.qiantong.qontology.module.om.service.qa.IOmQaSessionService;
 @Validated
 @RequiredArgsConstructor
 public class OmOntologyQaController extends BaseController {
+
+    private static final Duration SSE_HEARTBEAT_INTERVAL = Duration.ofSeconds(2);
 
     private final IOmOntologyQaService qaService;
     private final IOmQaSessionService qaSessionService;
@@ -58,8 +57,23 @@ public class OmOntologyQaController extends BaseController {
         fillUserIdentity(reqVO);
         response.setHeader("X-Accel-Buffering", "no");
         response.setHeader("Cache-Control", "no-cache");
-        return qaService.ask(reqVO).map(event -> ServerSentEvent.<String>builder()
-                .event("message").data(JSON.toJSONString(event)).build());
+        return Flux.create(sink -> {
+            Disposable.Composite subscriptions = Disposables.composite();
+            sink.onDispose(subscriptions);
+            subscriptions.add(Flux.interval(SSE_HEARTBEAT_INTERVAL)
+                    .map(tick -> ServerSentEvent.<String>builder().comment("heartbeat").build())
+                    .subscribe(sink::next, sink::error));
+            subscriptions.add(qaService.ask(reqVO)
+                    .map(event -> ServerSentEvent.<String>builder()
+                            .event("message").data(JSON.toJSONString(event)).build())
+                    .subscribe(sink::next, sink::error, sink::complete));
+        });
+    }
+
+    /** 客户端主动断开 SSE 时无需再返回错误响应。 */
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    public void handleClientDisconnect(AsyncRequestNotUsableException exception) {
+        log.debug("ontology_qa client disconnected: {}", exception.getMessage());
     }
 
     /**

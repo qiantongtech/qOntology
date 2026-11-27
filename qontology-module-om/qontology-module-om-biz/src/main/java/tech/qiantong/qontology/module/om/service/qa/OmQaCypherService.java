@@ -69,8 +69,9 @@ public class OmQaCypherService {
                release_status = 1
             4. 只能使用 $projectId、$versionId、$rowLimit 三个参数，最后一行必须是 LIMIT $rowLimit。字符串字面量用单引号，双写单引号转义。
             5. 优先使用上下文中 objectTypes 的 schema_name、attributes 的 dynamic_properties_attribute_id_<id>、relations 的关系名称。属性键必须使用上下文给出的属性 ID；但问题中出现具体实例名称时，必须改用该节点的 name 精确匹配。
-            6. 路径最多 3 跳；返回可读的标量字段或 Map，不要返回 Neo4j 内部节点对象。usedElementIds 只能取上下文元素 ID。
-            7. 查询应尽量直接回答用户问题；证据不足时生成范围受限的空结果查询，不要扩大数据范围。
+            6. 关系优先写成 [r:关系名]；未命名关系必须写成 [r]，并在 WHERE 中直接使用 type(r) = '关系名' 或 type(r) IN ['关系名1','关系名2'] 过滤，关系名只能取上下文 relations。禁止先 WITH type(r) AS 别名再过滤，也禁止正则或 STARTS WITH。
+            7. 路径最多 3 跳；返回可读的标量字段或 Map，不要返回 Neo4j 内部节点对象。usedElementIds 只能取上下文元素 ID。
+            8. 查询应尽量直接回答用户问题；证据不足时生成范围受限的空结果查询，不要扩大数据范围。
 
             标准范围条件示例：
             MATCH (n:DynamicEntity)
@@ -193,7 +194,8 @@ public class OmQaCypherService {
         Matcher functions = FUNCTION.matcher(withoutLiterals);
         while (functions.find()) {
             String function = functions.group(1);
-            if (function.equalsIgnoreCase("MATCH") || function.equalsIgnoreCase("WHERE")) {
+            if (function.equalsIgnoreCase("MATCH") || function.equalsIgnoreCase("WHERE")
+                    || function.equalsIgnoreCase("AND")) {
                 continue;
             }
             if (!FUNCTIONS.contains(function.toLowerCase())) {
@@ -225,6 +227,10 @@ public class OmQaCypherService {
         Matcher anyNodes = Pattern.compile("\\(([^()]*)\\)").matcher(nodesOnly);
         while (anyNodes.find()) {
             String node = anyNodes.group(1).replaceAll("\\s+", "");
+            // 布尔条件分组不是节点模式，避免把 AND (...)、属性比较误判为节点。
+            if (!node.contains(":") && (node.contains(".") || node.contains("="))) {
+                continue;
+            }
             Matcher declaredNode = Pattern.compile("([A-Za-z_]\\w*):DynamicEntity(?::(ExtStruck))?")
                     .matcher(node);
             if (declaredNode.matches()) {
@@ -302,7 +308,9 @@ public class OmQaCypherService {
                             + "\\s*\\)\\s*(?:=|IN\\b)", Pattern.CASE_INSENSITIVE)
                     .matcher(withoutLiterals).find();
             if (!hasTypeFilter) {
-                throw new ServiceException("Neo4j 查询的未命名关系必须按上下文限定类型", 601);
+                throw new ServiceException("Neo4j 查询的未命名关系 [" + variable
+                        + "] 必须在 WHERE 中直接使用 type(" + variable + ") = '上下文关系名' 或 type("
+                        + variable + ") IN ['关系名1','关系名2'] 限定类型", 601);
             }
         }
         Matcher types = Pattern.compile("type\\s*\\(\\s*[A-Za-z_]\\w*\\s*\\)\\s*=\\s*'((?:[^']|'')*)'",

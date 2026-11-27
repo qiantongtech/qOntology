@@ -12,12 +12,19 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.FluxSink;
+import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 import tech.qiantong.qontology.ai.api.chat.AiChatChunk;
 import tech.qiantong.qontology.ai.api.chat.AiChatMessage;
@@ -97,20 +104,19 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
     private void run(OmQaAskReqVO request, FluxSink<OmQaStreamEventVO> sink) {
         long started = System.currentTimeMillis();
         QaRecorder recorder = new QaRecorder();
+        sink.onDispose(recorder::markCancelled);
         try {
             BasicProjectVersionDO version = requireVersion(request);
             if (request.getUserId() != null) {
-                recorder.sessionId = sessionService.resolveSession(request.getSessionId(), request.getUserId(),
-                        request.getWorkspaceId(), request.getProjectId(), request.getVersionId(),
-                        request.getQuestion());
-                recorder.save("user", request.getQuestion(), OmQaMessageDO.STATUS_OK, null, null,
-                        System.currentTimeMillis() - started);
+                recorder.sessionId = sessionService.resolveSessionAndSaveQuestion(request.getSessionId(),
+                        request.getUserId(), request.getWorkspaceId(), request.getProjectId(),
+                        request.getVersionId(), request.getQuestion());
             }
             emit(sink, stage("1", "running", "正在接收问题", null));
             emit(sink, stage("1", "completed", "已确定项目版本 " + version.getVersion(), null));
 
             emit(sink, stage("2", "running", "正在抽取语义概念", null));
-            OmQaSemantic semantic = extractSemantic(request.getQuestion());
+            OmQaSemantic semantic = extractSemantic(request.getQuestion(), recorder);
             emit(sink, stage("2", "completed", "语义概念抽取完成", semantic));
 
             emit(sink, stage("3", "running", "正在进行本体双路召回", null));
@@ -119,7 +125,7 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
 
             emit(sink, stage("4", "running", "正在生成并执行 Neo4j 查询", null));
             QueryExecution execution = generateAndExecute(request.getQuestion(), semantic, context,
-                    version.getProjectId(), version.getId(), sink);
+                    version.getProjectId(), version.getId(), sink, recorder);
             if (execution == null || sink.isCancelled()) {
                 return;
             }
@@ -135,15 +141,15 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
                     rows.isEmpty() ? "正在汇总本体模式推理结果" : "正在汇总图谱结果", null));
             StringBuilder answer = new StringBuilder();
             summarize(request.getQuestion(), semantic, context, query, rows, schemaReasoning, answerLevel,
-                    chunk -> appendDelta(sink, answer, chunk, recorder));
+                    chunk -> appendDelta(sink, answer, chunk, recorder), recorder);
             if (answer.toString().isBlank()) {
                 throw new ServiceException("大模型未返回回答内容", 601);
             }
             OmQaAnswerRespVO finalAnswer = buildAnswer(answer.toString(), context, query, rows, answerLevel);
             finalAnswer.setSessionId(recorder.sessionId);
-            emit(sink, OmQaStreamEventVO.of("done", "6", "completed", "回答完成", finalAnswer));
             recorder.save("assistant", finalAnswer.getAnswer(), OmQaMessageDO.STATUS_OK, "6",
                     finalAnswer, System.currentTimeMillis() - started);
+            emit(sink, OmQaStreamEventVO.of("done", "6", "completed", "回答完成", finalAnswer));
             log.info("ontology_qa {}", JSON.toJSONString(Map.of(
                     "projectId", version.getProjectId(), "versionId", version.getId(),
                     "durationMs", System.currentTimeMillis() - started,
@@ -151,15 +157,28 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
                     "cypher", query.cypher())));
             sink.complete();
         } catch (Exception exception) {
-            log.error("ontology_qa failed, projectId={}, versionId={}", request.getProjectId(),
-                    request.getVersionId(), exception);
             boolean cancelled = sink.isCancelled();
+            if (cancelled || exception instanceof CancellationException) {
+                log.debug("ontology_qa cancelled, projectId={}, versionId={}", request.getProjectId(),
+                        request.getVersionId(), exception);
+            } else {
+                log.error("ontology_qa failed, projectId={}, versionId={}", request.getProjectId(),
+                        request.getVersionId(), exception);
+            }
             if (!cancelled) {
                 String failure = exception instanceof ServiceException serviceException
                         ? serviceException.getMessage() : "问答服务暂时不可用，请稍后重试";
+                String content = recorder.partial.isBlank() ? failure
+                        : recorder.partial + "\n\n" + failure;
+                try {
+                    recorder.save("assistant", content, OmQaMessageDO.STATUS_INCOMPLETE, null, null,
+                            System.currentTimeMillis() - started);
+                } catch (Exception persistException) {
+                    exception.addSuppressed(persistException);
+                    log.error("qa_persist failed, sessionId={}, role=assistant", recorder.sessionId,
+                            persistException);
+                }
                 sink.next(OmQaStreamEventVO.error(failure));
-                recorder.save("assistant", failure, OmQaMessageDO.STATUS_INCOMPLETE, null, null,
-                        System.currentTimeMillis() - started);
                 sink.complete();
             }
             if (cancelled) {
@@ -180,14 +199,14 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
     }
 
     /** 调用大模型抽取语义并解析 JSON。 */
-    private OmQaSemantic extractSemantic(String question) {
+    private OmQaSemantic extractSemantic(String question, QaRecorder recorder) {
         AiModelRef model = modelApiService.getModelRef(modelingProperties.getModelKeyId(),
                 modelingProperties.getModelName());
         AiChatRequest request = new AiChatRequest(model,
                 List.of(AiChatMessage.system(EXTRACT_PROMPT), AiChatMessage.user(question)),
                 0.1, 1200, Map.of("enable_thinking", false,
                         "response_format", Map.of("type", "json_object")));
-        AiChatResponse response = chatService.chat(request);
+        AiChatResponse response = executeModelTask(() -> chatService.chat(request), recorder);
         JSONObject json = parseJson(response.content(), "语义抽取");
         JSONArray concepts = json.getJSONArray("concepts");
         JSONArray mentions = json.getJSONArray("mentions");
@@ -197,18 +216,21 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
 
     /** 生成查询，并在校验或执行失败时修复重试一次。 */
     private QueryExecution generateAndExecute(String question, OmQaSemantic semantic, OmQaContext context,
-                                              Long projectId, Long versionId, FluxSink<OmQaStreamEventVO> sink) {
+                                              Long projectId, Long versionId, FluxSink<OmQaStreamEventVO> sink,
+                                              QaRecorder recorder) {
         String feedback = "";
         for (int attempt = 1; attempt <= 2; attempt++) {
             if (sink.isCancelled()) {
                 return null;
             }
             OmQaGeneratedQuery candidate;
+            String currentFeedback = feedback;
             try {
-                candidate = cypherService.generate(question, semantic, context, feedback);
+                candidate = executeModelTask(
+                        () -> cypherService.generate(question, semantic, context, currentFeedback), recorder);
             } catch (Exception exception) {
-                if (attempt == 2) {
-                    throw new ServiceException("Neo4j 查询生成或校验失败，请稍后重试", 601);
+                if (attempt == 2 || isModelTimeout(exception)) {
+                    throw new ServiceException(exception.getMessage(), 601);
                 }
                 feedback = exception.getMessage();
                 emit(sink, stage("4", "warning", "查询校验未通过，正在修复", feedback));
@@ -236,7 +258,7 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
     private void summarize(String question, OmQaSemantic semantic, OmQaContext context,
                            OmQaGeneratedQuery query, List<Map<String, Object>> rows,
                            Map<String, Object> schemaReasoning, String answerLevel,
-                           java.util.function.Consumer<String> consumer) {
+                           java.util.function.Consumer<String> consumer, QaRecorder recorder) {
         AiModelRef model = modelApiService.getModelRef(modelingProperties.getModelKeyId(),
                 modelingProperties.getModelName());
         Map<String, Object> evidenceMap = new LinkedHashMap<>();
@@ -257,19 +279,21 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
         AiChatRequest request = new AiChatRequest(model,
                 List.of(AiChatMessage.system(SUMMARY_PROMPT), AiChatMessage.user(evidence)),
                 0.2, 2500, Map.of("enable_thinking", false));
-        chatService.stream(request, chunk -> {
-            if (chunk.content() != null && !chunk.content().isBlank()) {
-                consumer.accept(chunk.content());
-            }
-        });
+        executeModelTask(() -> {
+            chatService.stream(request, chunk -> {
+                if (chunk.content() != null && !chunk.content().isBlank()) {
+                    consumer.accept(chunk.content());
+                }
+            });
+            return null;
+        }, recorder);
     }
 
     /** 增量输出回答文本，并同步记录已输出内容用于中断落库。 */
     private void appendDelta(FluxSink<OmQaStreamEventVO> sink, StringBuilder answer, String delta,
                              QaRecorder recorder) {
         if (sink.isCancelled()) {
-            recorder.markCancelled();
-            return;
+            throw new CancellationException();
         }
         answer.append(delta);
         recorder.partial = answer.toString();
@@ -405,6 +429,48 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
+    /** 在独立线程执行阻塞式模型调用，支持超时和 SSE 断开取消。 */
+    private <T> T executeModelTask(Callable<T> task, QaRecorder recorder) {
+        if (recorder.cancelled) {
+            throw new CancellationException();
+        }
+        CompletableFuture<T> future = Mono.fromCallable(task)
+                .subscribeOn(Schedulers.boundedElastic())
+                .toFuture();
+        recorder.activeCall = future;
+        if (recorder.cancelled) {
+            future.cancel(true);
+            recorder.activeCall = null;
+            throw new CancellationException();
+        }
+        try {
+            return future.get(modelingProperties.getStreamTimeout().toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException exception) {
+            future.cancel(true);
+            throw new ServiceException("模型调用超时，请稍后重试", 602);
+        } catch (CancellationException exception) {
+            throw exception;
+        } catch (InterruptedException exception) {
+            future.cancel(true);
+            Thread.currentThread().interrupt();
+            throw new ServiceException("问答已中断", 601);
+        } catch (ExecutionException exception) {
+            Throwable cause = exception.getCause();
+            if (cause instanceof RuntimeException runtimeException) {
+                throw runtimeException;
+            }
+            throw new ServiceException("模型调用失败，请稍后重试", 601);
+        } finally {
+            recorder.activeCall = null;
+        }
+    }
+
+    /** 模型超时不进入查询修复重试，避免重复等待。 */
+    private boolean isModelTimeout(Throwable throwable) {
+        return throwable instanceof ServiceException serviceException
+                && Integer.valueOf(602).equals(serviceException.getCode());
+    }
+
     /** 创建阶段事件。 */
     private OmQaStreamEventVO stage(String stage, String status, String message, Object data) {
         return OmQaStreamEventVO.of("stage", stage, status, message, data);
@@ -448,53 +514,60 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
     private record QueryExecution(OmQaGeneratedQuery query, List<Map<String, Object>> rows) {
     }
 
-    /** 单轮问答的会话落库记录器；无会话（未登录）时全部跳过，落库失败只记日志、不影响 SSE 输出。 */
+    /** 单轮问答的会话落库记录器；无会话（未登录）时跳过，落库失败不伪装成问答成功。 */
     private final class QaRecorder {
         private Long sessionId;
         private String partial = "";
-        private boolean cancelled;
-        private boolean assistantSaved;
+        private volatile boolean cancelled;
+        private volatile boolean assistantSaved;
+        private volatile CompletableFuture<?> activeCall;
 
-        /** 标记客户端已断开，最终按中断状态落库已输出部分。 */
-        private void markCancelled() {
+        /** 标记客户端已断开，并中断正在执行的阻塞式模型调用。 */
+        private synchronized void markCancelled() {
             cancelled = true;
+            CompletableFuture<?> call = activeCall;
+            if (call != null) {
+                call.cancel(true);
+            }
         }
 
-        /** 流结束仍未产出完整回答时，把已输出的半截内容按中断落库。 */
+        /** 流结束仍未产出完整回答时，保存中断消息，即使还没有输出回答片段。 */
         private void finishIncomplete() {
-            if (cancelled && !assistantSaved && !partial.isBlank()) {
-                save("assistant", partial, OmQaMessageDO.STATUS_INCOMPLETE, null, null, 0);
+            if (!cancelled || assistantSaved) {
+                return;
+            }
+            try {
+                save("assistant", partial.isBlank() ? "回答已中断" : partial,
+                        OmQaMessageDO.STATUS_INCOMPLETE, null, null, 0);
+            } catch (Exception exception) {
+                log.error("qa_persist interrupted message failed, sessionId={}", sessionId, exception);
             }
         }
 
         /** 落库一条消息，answer 非空时附带证据级别、Cypher、实体、来源和推理步骤。 */
-        private void save(String role, String content, int status, String stage,
+        private synchronized void save(String role, String content, int status, String stage,
                           OmQaAnswerRespVO answer, long durationMs) {
             if (sessionId == null) {
                 return;
             }
-            try {
-                sessionService.appendMessage(OmQaMessageDO.builder()
-                        .sessionId(sessionId)
-                        .role(role)
-                        .content(content)
-                        // 客户端已断开时，done 分支产出的回答对前端是截断的，按中断落库
-                        .status("assistant".equals(role) && cancelled
-                                ? OmQaMessageDO.STATUS_INCOMPLETE : status)
-                        .pipelineStage(stage)
-                        .answerLevel(answer == null ? null : answer.getAnswerLevel())
-                        .cypher(answer == null ? null : answer.getCypher())
-                        .entities(answer == null ? null : toJsonOrNull(answer.getEntities()))
-                        .sources(answer == null ? null : toJsonOrNull(answer.getSources()))
-                        .reasoningSteps(answer == null ? null : toJsonOrNull(answer.getSteps()))
-                        .confidence(answer == null ? null : answer.getConfidence())
-                        .durationMs(durationMs)
-                        .build());
-                if ("assistant".equals(role)) {
-                    assistantSaved = true;
-                }
-            } catch (Exception exception) {
-                log.warn("qa_persist failed, sessionId={}, role={}", sessionId, role, exception);
+            sessionService.appendMessage(OmQaMessageDO.builder()
+                    .sessionId(sessionId)
+                    .role(role)
+                    .content(content)
+                    // 客户端已断开时，done 分支产出的回答对前端是截断的，按中断落库
+                    .status("assistant".equals(role) && cancelled
+                            ? OmQaMessageDO.STATUS_INCOMPLETE : status)
+                    .pipelineStage(stage)
+                    .answerLevel(answer == null ? null : answer.getAnswerLevel())
+                    .cypher(answer == null ? null : answer.getCypher())
+                    .entities(answer == null ? null : toJsonOrNull(answer.getEntities()))
+                    .sources(answer == null ? null : toJsonOrNull(answer.getSources()))
+                    .reasoningSteps(answer == null ? null : toJsonOrNull(answer.getSteps()))
+                    .confidence(answer == null ? null : answer.getConfidence())
+                    .durationMs(durationMs)
+                    .build());
+            if ("assistant".equals(role)) {
+                assistantSaved = true;
             }
         }
 

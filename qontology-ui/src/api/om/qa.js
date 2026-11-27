@@ -42,12 +42,19 @@ export function askOntologyQa(controller, data, onMessage) {
     openWhenHidden: true,
     signal: controller.signal,
     async onopen(response) {
-      if (!response.ok) {
-        throw new Error(`问答服务连接失败（${response.status}）`)
-      }
       const contentType = response.headers.get('content-type') || ''
-      if (!contentType.startsWith('text/event-stream')) {
-        throw new Error(`问答服务响应类型异常（${contentType || '未知'}）`)
+      if (!response.ok || !contentType.startsWith('text/event-stream')) {
+        let message = `问答服务连接失败（${response.status}）`
+        if (response.ok) {
+          message = `问答服务响应类型异常（${contentType || '未知'}）`
+        }
+        try {
+          const payload = JSON.parse(await response.text())
+          message = payload.msg || payload.message || message
+        } catch {
+          // 非 JSON 错误响应保留 HTTP 状态提示。
+        }
+        throw new Error(message)
       }
     },
     onmessage(message) {

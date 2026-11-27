@@ -13,18 +13,18 @@ import tech.qiantong.qontology.module.om.dal.dataobject.qa.OmQaSessionDO;
 public interface IOmQaSessionService {
 
     /**
-     * 解析或创建会话：请求携带 sessionId 时校验归属并复用，否则以首个问题为标题新建。
+     * 解析或创建会话，并在同一事务内保存本轮用户问题。
      *
      * @param requestSessionId 前端传入的会话ID，可为空
      * @param userId           当前用户ID
      * @param workspaceId      工作区ID
      * @param projectId        项目ID
      * @param versionId        项目版本ID
-     * @param question         本轮问题（用于新会话标题）
+     * @param question         本轮问题（用于新会话标题和消息内容）
      * @return 会话ID
      */
-    Long resolveSession(Long requestSessionId, Long userId, Long workspaceId,
-                        Long projectId, Long versionId, String question);
+    Long resolveSessionAndSaveQuestion(Long requestSessionId, Long userId, Long workspaceId,
+                                       Long projectId, Long versionId, String question);
 
     /** 落库一条问答消息，并刷新会话的最后消息时间。 */
     void appendMessage(OmQaMessageDO message);

@@ -145,27 +145,20 @@
                   <div
                     v-if="
                       message.role === 'assistant' &&
-                      message.entities &&
-                      message.entities.length
+                      ((message.entities && message.entities.length) ||
+                        (message.sources && message.sources.length))
                     "
                     class="answer-extra"
                   >
-                    <div class="answer-label"><Share /> 关联实体</div>
-                    <div class="entity-links">
-                      <span v-for="entity in message.entities" :key="entity">{{
-                        entity
-                      }}</span>
-                    </div>
-                    <div class="reasoning-strip">
-                      <div class="answer-label"><Cpu /> 本体推理路径</div>
-                      <div class="reasoning-steps">
-                        <span
-                          v-for="(step, stepIndex) in message.steps"
-                          :key="step"
-                          ><b>{{ stepIndex + 1 }}</b>{{ step }}</span>
+                    <template v-if="message.entities && message.entities.length">
+                      <div class="answer-label"><Share /> 关联实体</div>
+                      <div class="entity-links">
+                        <span v-for="entity in message.entities" :key="entity">{{
+                          entity
+                        }}</span>
                       </div>
-                    </div>
-                    <div class="source-block">
+                    </template>
+                    <div v-if="message.sources && message.sources.length" class="source-block">
                       <div class="answer-label">
                         <CollectionTag /> 回答依据
                         <small>已引用 {{ message.sources.length }} 条本体来源</small>
@@ -186,11 +179,7 @@
                     <div class="answer-foot">
                       <span>
                         <CircleCheck /> 置信度 {{ message.confidence }}%
-                        <em
-                          v-if="message.answerLevel === 'ONTOLOGY_SCHEMA'"
-                          class="answer-level"
-                          >本体模式推理</em
-                        >
+                        <em v-if="message.answerLevel === 'ONTOLOGY_SCHEMA'" class="answer-level">本体模式推理</em>
                       </span>
                       <span>来源：{{ knowledgeBaseLabel }}</span>
                     </div>
@@ -227,11 +216,20 @@
             @keydown.enter.exact.prevent="sendMessage"
           />
           <div class="composer-tools">
-            <span>Enter 发送 · Shift + Enter 换行</span><el-button
+            <span>Enter 发送 · Shift + Enter 换行</span>
+            <el-button
+              v-if="isLoading"
+              type="danger"
+              :icon="Close"
+              @click="stopGeneration"
+            >停止生成</el-button>
+            <el-button
+              v-else
               class="send-button"
               type="primary"
               :icon="Promotion"
-              :disabled="!draft.trim() || isLoading"
+              :disabled="!draft.trim()"
+              aria-label="发送"
               @click="sendMessage"
             />
           </div>
@@ -464,15 +462,19 @@ const sessions = ref([]);
 const filteredSessions = computed(() =>
   sessions.value.filter((item) => item.title.includes(sessionSearch.value))
 );
+let sessionRequestSequence = 0;
 /**
- * 加载当前用户的会话列表。
+ * 加载当前用户的会话列表，仅允许最新请求更新页面。
  * @returns {Promise<void>} 加载完成后返回。
  */
 async function loadSessions() {
+  const currentRequest = ++sessionRequestSequence;
   try {
     const response = await listQaSessions();
+    if (currentRequest !== sessionRequestSequence) return;
     sessions.value = Array.isArray(response?.data) ? response.data : [];
   } catch {
+    if (currentRequest !== sessionRequestSequence) return;
     sessions.value = [];
   }
 }
@@ -492,7 +494,6 @@ function toChatMessage(item) {
     entities: item.entities || [],
     answerLevel: item.answerLevel || "INSTANCE",
     confidence: item.confidence ?? 0,
-    steps: item.reasoningSteps || [],
     sources: item.sources || [],
   };
 }
@@ -503,20 +504,24 @@ function toChatMessage(item) {
  */
 async function selectSession(id) {
   if (id === activeSession.value) return;
+  const wasLoading = isLoading.value;
   requestSequence += 1;
+  const currentRequest = requestSequence;
   streamController?.abort();
   streamController = null;
   isLoading.value = false;
+  if (wasLoading) refreshSessionsAfterInterruption();
   activeSession.value = id;
   messages.value = [];
   try {
     const response = await listQaSessionMessages(id);
-    if (activeSession.value !== id) return;
+    if (currentRequest !== requestSequence || activeSession.value !== id) return;
     messages.value = (Array.isArray(response?.data) ? response.data : []).map(
       toChatMessage
     );
     nextTick(scrollToBottom);
   } catch {
+    if (currentRequest !== requestSequence || activeSession.value !== id) return;
     ElMessage.error("历史消息加载失败");
   }
 }
@@ -535,8 +540,25 @@ async function removeSession(item) {
   } catch {
     return;
   }
+  sessionRequestSequence += 1;
+  if (activeSession.value === item.id) {
+    requestSequence += 1;
+    streamController?.abort();
+    streamController = null;
+    isLoading.value = false;
+    const assistantMessage = [...messages.value]
+      .reverse()
+      .find((message) => message.role === "assistant");
+    if (assistantMessage) {
+      assistantMessage.loading = false;
+      assistantMessage.status = 1;
+      assistantMessage.statusText = "已中断";
+      assistantMessage.text = assistantMessage.text || "回答已中断";
+    }
+  }
   try {
     await deleteQaSession(item.id);
+    sessionRequestSequence += 1;
     sessions.value = sessions.value.filter((session) => session.id !== item.id);
     if (activeSession.value === item.id) {
       resetChat();
@@ -551,6 +573,19 @@ const draft = ref("");
 const isLoading = ref(false);
 let requestSequence = 0;
 let streamController = null;
+let sessionRefreshTimer = null;
+/**
+ * 中断落库异步完成时再次刷新会话列表，避免首次刷新早于服务端提交。
+ * @returns {void} 无返回值。
+ */
+function refreshSessionsAfterInterruption() {
+  loadSessions();
+  window.clearTimeout(sessionRefreshTimer);
+  sessionRefreshTimer = window.setTimeout(() => {
+    sessionRefreshTimer = null;
+    loadSessions();
+  }, 500);
+}
 const inputFocused = ref(false);
 const showEntities = ref(true);
 const showScope = ref(false);
@@ -588,6 +623,7 @@ function formatSessionTime(value) {
  * @returns {void} 无返回值。
  */
 function resetChat() {
+  const wasLoading = isLoading.value;
   requestSequence += 1;
   streamController?.abort();
   streamController = null;
@@ -595,6 +631,7 @@ function resetChat() {
   draft.value = "";
   isLoading.value = false;
   activeSession.value = null;
+  if (wasLoading) refreshSessionsAfterInterruption();
 }
 /**
  * 使用快捷问题发起问答。
@@ -631,7 +668,6 @@ function handleQaEvent(event, message) {
       : event.data?.cypher || message.cypher || "";
     message.entities = Array.isArray(event.data?.entities) ? event.data.entities : [];
     message.confidence = event.data?.confidence ?? 0;
-    message.steps = Array.isArray(event.data?.steps) ? event.data.steps : [];
     message.sources = Array.isArray(event.data?.sources) ? event.data.sources : [];
     return true;
   }
@@ -647,6 +683,10 @@ function handleQaEvent(event, message) {
 async function sendMessage() {
   const text = draft.value.trim();
   if (!text || isLoading.value) return;
+  if (text.length > 512) {
+    ElMessage.warning("问题不能超过 512 个字符");
+    return;
+  }
   if (!selectedProjectId.value || !selectedVersionId.value) {
     ElMessage.warning("请先选择项目和项目版本");
     return;
@@ -667,7 +707,6 @@ async function sendMessage() {
     entities: [],
     answerLevel: "INSTANCE",
     confidence: 0,
-    steps: [],
     sources: [],
     cypher: "",
     time: now(),
@@ -709,7 +748,6 @@ async function sendMessage() {
     assistantMessage.entities = [];
     assistantMessage.answerLevel = "INSTANCE";
     assistantMessage.confidence = 0;
-    assistantMessage.steps = [];
     assistantMessage.sources = [];
   } finally {
     if (currentRequest === requestSequence) {
@@ -719,6 +757,28 @@ async function sendMessage() {
       nextTick(scrollToBottom);
     }
   }
+}
+/**
+ * 停止当前问答，保留已生成内容并标记为中断。
+ * @returns {void} 无返回值。
+ */
+function stopGeneration() {
+  if (!isLoading.value) return;
+  requestSequence += 1;
+  streamController?.abort();
+  streamController = null;
+  isLoading.value = false;
+  const assistantMessage = [...messages.value]
+    .reverse()
+    .find((message) => message.role === "assistant");
+  if (assistantMessage) {
+    assistantMessage.loading = false;
+    assistantMessage.status = 1;
+    assistantMessage.statusText = "已中断";
+    assistantMessage.text = assistantMessage.text || "回答已中断";
+  }
+  refreshSessionsAfterInterruption();
+  nextTick(scrollToBottom);
 }
 function scrollToBottom() {
   if (messageList.value)
@@ -731,9 +791,15 @@ const relationGraphRef = ref(null);
 let relationChart = null;
 let relationResizeObserver = null;
 
+/**
+ * 在容器具备有效尺寸后初始化关系路径图谱。
+ * @returns {void} 无返回值。
+ */
 function initRelationGraph() {
-  if (!relationGraphRef.value) return;
-  relationChart = echarts.init(relationGraphRef.value);
+  const element = relationGraphRef.value;
+  if (!element || (relationChart && !relationChart.isDisposed())) return;
+  if (element.clientWidth <= 0 || element.clientHeight <= 0) return;
+  relationChart = echarts.init(element);
   relationChart.setOption({
     animationDuration: 900,
     animationEasing: "cubicOut",
@@ -815,7 +881,18 @@ function initRelationGraph() {
 }
 
 function resizeRelationGraph() {
+  const element = relationGraphRef.value;
+  if (!element || element.clientWidth <= 0 || element.clientHeight <= 0) return;
   if (relationChart && !relationChart.isDisposed()) relationChart.resize();
+}
+
+/**
+ * 容器尺寸变化时补初始化或调整图谱尺寸。
+ * @returns {void} 无返回值。
+ */
+function handleRelationGraphResize() {
+  initRelationGraph();
+  resizeRelationGraph();
 }
 
 onMounted(async () => {
@@ -823,7 +900,7 @@ onMounted(async () => {
   await loadProjects();
   nextTick(() => {
     initRelationGraph();
-    relationResizeObserver = new ResizeObserver(resizeRelationGraph);
+    relationResizeObserver = new ResizeObserver(handleRelationGraphResize);
     if (relationGraphRef.value)
       relationResizeObserver.observe(relationGraphRef.value);
   });
@@ -833,6 +910,8 @@ onBeforeUnmount(() => {
   requestSequence += 1;
   streamController?.abort();
   streamController = null;
+  window.clearTimeout(sessionRefreshTimer);
+  sessionRefreshTimer = null;
   relationResizeObserver?.disconnect();
   relationResizeObserver = null;
   relationChart?.dispose();
@@ -1403,38 +1482,6 @@ onBeforeUnmount(() => {
   background: var(--el-color-warning-light-9);
   font-size: 12px;
   font-style: normal;
-}
-/* reasoning */
-.reasoning-strip {
-  margin-top: 11px;
-  padding: 9px 10px;
-  border-radius: 2px;
-  background: #f5f7fa;
-}
-.reasoning-steps {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.reasoning-steps span {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  color: var(--qt-text-regular);
-  font-size: 14px;
-  line-height: 22px;
-}
-.reasoning-steps b {
-  display: flex;
-  place-items: center;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  color: #fff;
-  background: var(--el-color-primary);
-  font-size: 12px;
-  align-items: center;
-  justify-content: space-evenly;
 }
 /* source block */
 .source-block {

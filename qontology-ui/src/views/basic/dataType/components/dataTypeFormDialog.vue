@@ -328,31 +328,35 @@
           />
         </qt-form-item>
       </template>
-      <qt-form-item
-        v-if="localForm.dataType === DATA_TYPE.ENUM"
-        label="枚举类型"
-        prop="enumType"
-        class="row-full"
-        :tip="
-          showFieldTips
-            ? '仅允许引用已存在的枚举定义；枚举值在“枚举管理”中维护。'
-            : undefined
-        "
-      >
-        <el-select
-          v-model="localForm.enumType"
-          :disabled="fixedEnumType !== undefined"
-          placeholder="请选择枚举类型"
-          filterable
-        >
-          <el-option
-            v-for="item in enumOptions"
-            :key="item.enumType"
-            :label="item.enumName"
-            :value="item.enumType"
-          />
-        </el-select>
-      </qt-form-item>
+      <template v-if="localForm.dataType === DATA_TYPE.ENUM">
+        <slot name="enum-source" :form="localForm" />
+        <slot name="enum-selector" :form="localForm">
+          <qt-form-item
+            label="枚举类型"
+            prop="enumType"
+            class="row-full"
+            :tip="
+              showFieldTips
+                ? '仅允许引用已存在的枚举定义；枚举值在“枚举管理”中维护。'
+                : undefined
+            "
+          >
+            <el-select
+              v-model="localForm.enumType"
+              :disabled="fixedEnumType !== undefined"
+              placeholder="请选择枚举类型"
+              filterable
+            >
+              <el-option
+                v-for="item in enumOptions"
+                :key="item.enumType"
+                :label="item.enumName"
+                :value="item.enumType"
+              />
+            </el-select>
+          </qt-form-item>
+        </slot>
+      </template>
       <!-- 描述字段前的扩展插槽，供父页面注入状态等表单项；form 与提交快照同源。 -->
       <slot name="before-description" :form="localForm" />
       <qt-form-item label="描述" prop="description" class="row-full">

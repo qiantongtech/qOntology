@@ -195,23 +195,25 @@
         </qt-form-item>
       </template>
       <template #enum-selector="{ form: draft }">
-        <el-select
-          v-model="draft.enumType"
-          :disabled="props.enumType !== undefined"
-          placeholder="请选择枚举类型"
-          filterable
-          clearable
-          :filter-method="filterEnums"
-          :loading="enumLoading && !enumTypeDict.length"
-          @visible-change="handleEnumVisible"
-        >
-          <el-option
-            v-for="item in getEnumOptions(draft)"
-            :key="item.enumSource + ':' + item.enumType"
-            :label="item.enumName"
-            :value="item.enumType"
-          />
-        </el-select>
+        <qt-form-item label="枚举类型" prop="enumType" class="row-full">
+          <el-select
+            v-model="draft.enumType"
+            :disabled="props.enumType !== undefined"
+            placeholder="请选择枚举类型"
+            filterable
+            clearable
+            :filter-method="filterEnums"
+            :loading="enumLoading && !enumTypeDict.length"
+            @visible-change="handleEnumVisible"
+          >
+            <el-option
+              v-for="item in getEnumOptions(draft)"
+              :key="item.enumSource + ':' + item.enumType"
+              :label="item.enumName"
+              :value="item.enumType"
+            />
+          </el-select>
+        </qt-form-item>
       </template>
     </DataTypeFormDialog>
 

@@ -35,30 +35,45 @@ public class OmQaSessionServiceImpl implements IOmQaSessionService {
     private final OmQaMessageMapper messageMapper;
 
     @Override
-    public Long resolveSession(Long requestSessionId, Long userId, Long workspaceId,
-                               Long projectId, Long versionId, String question) {
+    @Transactional(rollbackFor = Exception.class)
+    public Long resolveSessionAndSaveQuestion(Long requestSessionId, Long userId, Long workspaceId,
+                                              Long projectId, Long versionId, String question) {
+        OmQaSessionDO session;
         if (requestSessionId != null) {
-            OmQaSessionDO session = getSession(requestSessionId);
-            if (session == null || !userId.equals(session.getUserId())) {
+            session = lockSession(requestSessionId);
+            if (!userId.equals(session.getUserId())) {
                 throw new ServiceException("会话不存在或无权访问", 601);
             }
-            return session.getId();
+        } else {
+            session = OmQaSessionDO.builder()
+                    .workspaceId(workspaceId)
+                    .userId(userId)
+                    .title(question.trim().length() > TITLE_MAX_LENGTH
+                            ? question.trim().substring(0, TITLE_MAX_LENGTH) : question.trim())
+                    .projectId(projectId)
+                    .versionId(versionId)
+                    .lastMessageTime(new Date())
+                    .build();
+            sessionMapper.insert(session);
         }
-        OmQaSessionDO session = OmQaSessionDO.builder()
-                .workspaceId(workspaceId)
-                .userId(userId)
-                .title(question.trim().length() > TITLE_MAX_LENGTH
-                        ? question.trim().substring(0, TITLE_MAX_LENGTH) : question.trim())
-                .projectId(projectId)
-                .versionId(versionId)
-                .lastMessageTime(new Date())
-                .build();
-        sessionMapper.insert(session);
+        appendMessageLocked(OmQaMessageDO.builder()
+                .sessionId(session.getId())
+                .role("user")
+                .content(question)
+                .status(OmQaMessageDO.STATUS_OK)
+                .build());
         return session.getId();
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void appendMessage(OmQaMessageDO message) {
+        lockSession(message.getSessionId());
+        appendMessageLocked(message);
+    }
+
+    /** 会话行已加锁时写入消息并刷新最后消息时间。 */
+    private void appendMessageLocked(OmQaMessageDO message) {
         messageMapper.insert(message);
         OmQaSessionDO update = new OmQaSessionDO();
         update.setId(message.getSessionId());
@@ -88,7 +103,10 @@ public class OmQaSessionServiceImpl implements IOmQaSessionService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteSession(Long sessionId, Long userId) {
-        requireOwnedSession(sessionId, userId);
+        OmQaSessionDO session = lockSession(sessionId);
+        if (!session.getUserId().equals(userId)) {
+            throw new ServiceException("会话不存在或无权访问", 601);
+        }
         messageMapper.delete(Wrappers.<OmQaMessageDO>lambdaQuery()
                 .eq(OmQaMessageDO::getSessionId, sessionId));
         sessionMapper.deleteById(sessionId);
@@ -97,6 +115,17 @@ public class OmQaSessionServiceImpl implements IOmQaSessionService {
     @Override
     public OmQaSessionDO getSession(Long sessionId) {
         return sessionId == null ? null : sessionMapper.selectById(sessionId);
+    }
+
+    /** 锁定未删除的会话行，避免删除与并发写入交错。 */
+    private OmQaSessionDO lockSession(Long sessionId) {
+        OmQaSessionDO session = sessionMapper.selectOne(Wrappers.<OmQaSessionDO>lambdaQuery()
+                .eq(OmQaSessionDO::getId, sessionId)
+                .last("FOR UPDATE"));
+        if (session == null) {
+            throw new ServiceException("会话不存在或无权访问", 601);
+        }
+        return session;
     }
 
     /** 校验会话存在且属于当前用户。 */
