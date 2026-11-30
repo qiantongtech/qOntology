@@ -38,6 +38,9 @@ public interface IOmQaSessionService {
     /** 删除会话及其全部消息（校验归属）。 */
     void deleteSession(Long sessionId, Long userId);
 
+    /** 删除指定消息，用户问题连同其后同轮回答一起删除。 */
+    List<Long> deleteMessage(Long sessionId, Long messageId, Long userId);
+
     /** 按ID查询会话，不存在时返回空。 */
     OmQaSessionDO getSession(Long sessionId);
 }

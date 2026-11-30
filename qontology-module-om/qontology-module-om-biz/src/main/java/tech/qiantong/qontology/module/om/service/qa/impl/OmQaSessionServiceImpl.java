@@ -4,6 +4,7 @@
 package tech.qiantong.qontology.module.om.service.qa.impl;
 
 import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.Date;
 import java.util.List;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tech.qiantong.qontology.common.exception.ServiceException;
 import tech.qiantong.qontology.core.utils.object.BeanUtils;
 import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaMessageRespVO;
+import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaExecutionStepVO;
 import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaSessionRespVO;
 import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaSourceRespVO;
 import tech.qiantong.qontology.module.om.dal.dataobject.qa.OmQaMessageDO;
@@ -117,6 +119,33 @@ public class OmQaSessionServiceImpl implements IOmQaSessionService {
         return sessionId == null ? null : sessionMapper.selectById(sessionId);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public List<Long> deleteMessage(Long sessionId, Long messageId, Long userId) {
+        OmQaSessionDO session = lockSession(sessionId);
+        if (!userId.equals(session.getUserId())) {
+            throw new ServiceException("会话不存在或无权访问", 601);
+        }
+        OmQaMessageDO message = messageMapper.selectById(messageId);
+        if (message == null || !sessionId.equals(message.getSessionId())) {
+            throw new ServiceException("消息不存在或不属于当前会话", 601);
+        }
+        List<Long> ids = new java.util.ArrayList<>();
+        ids.add(messageId);
+        if ("user".equals(message.getRole())) {
+            List<OmQaMessageDO> following = messageMapper.selectList(Wrappers.<OmQaMessageDO>lambdaQuery()
+                    .eq(OmQaMessageDO::getSessionId, sessionId).gt(OmQaMessageDO::getId, messageId)
+                    .orderByAsc(OmQaMessageDO::getId));
+            for (OmQaMessageDO row : following) {
+                if ("user".equals(row.getRole())) break;
+                ids.add(row.getId());
+            }
+        }
+        messageMapper.delete(Wrappers.<OmQaMessageDO>lambdaQuery()
+                .eq(OmQaMessageDO::getSessionId, sessionId).in(OmQaMessageDO::getId, ids));
+        return ids;
+    }
+
     /** 锁定未删除的会话行，避免删除与并发写入交错。 */
     private OmQaSessionDO lockSession(Long sessionId) {
         OmQaSessionDO session = sessionMapper.selectOne(Wrappers.<OmQaSessionDO>lambdaQuery()
@@ -147,9 +176,24 @@ public class OmQaSessionServiceImpl implements IOmQaSessionService {
         vo.setAnswerLevel(message.getAnswerLevel());
         vo.setCypher(message.getCypher());
         vo.setConfidence(message.getConfidence());
+        vo.setDurationMs(message.getDurationMs());
         vo.setCreateTime(message.getCreateTime());
         vo.setEntities(parseList(message.getEntities(), String.class));
-        vo.setReasoningSteps(parseList(message.getReasoningSteps(), String.class));
+        String trace = message.getReasoningSteps();
+        if (trace != null && trace.stripLeading().startsWith("{")) {
+            try {
+                JSONObject saved = JSON.parseObject(trace);
+                vo.setReasoningSteps(parseList(saved.getString("steps"), String.class));
+                vo.setExecutionSteps(parseList(saved.getString("executionSteps"), OmQaExecutionStepVO.class));
+            } catch (RuntimeException exception) {
+                log.warn("qa_message trace parse failed, messageId={}", message.getId());
+                vo.setReasoningSteps(List.of());
+                vo.setExecutionSteps(List.of());
+            }
+        } else {
+            vo.setReasoningSteps(parseList(trace, String.class));
+            vo.setExecutionSteps(List.of());
+        }
         vo.setSources(parseList(message.getSources(), OmQaSourceRespVO.class));
         return vo;
     }

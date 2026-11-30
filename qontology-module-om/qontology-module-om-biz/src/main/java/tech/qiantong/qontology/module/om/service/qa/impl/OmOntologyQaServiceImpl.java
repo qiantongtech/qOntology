@@ -37,6 +37,8 @@ import tech.qiantong.qontology.module.ai.api.modelMarket.IAiModelApiService;
 import tech.qiantong.qontology.module.basic.dal.dataobject.project.BasicProjectVersionDO;
 import tech.qiantong.qontology.module.basic.service.project.IBasicProjectVersionService;
 import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaAnswerRespVO;
+import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaExecutionStepVO;
+import tech.qiantong.qontology.module.om.service.qa.OmQaIntentRouter;
 import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaAskReqVO;
 import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaSourceRespVO;
 import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaStreamEventVO;
@@ -87,6 +89,7 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
     private final OmQaGraphExecutor graphExecutor;
     private final OmAiModelingProperties modelingProperties;
     private final IOmQaSessionService sessionService;
+    private final OmQaIntentRouter intentRouter;
 
     /**
      * 创建问答事件流，阻塞式模型、向量和图查询均调度到弹性线程池。
@@ -112,18 +115,28 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
                         request.getUserId(), request.getWorkspaceId(), request.getProjectId(),
                         request.getVersionId(), request.getQuestion());
             }
-            emit(sink, stage("1", "running", "正在接收问题", null));
-            emit(sink, stage("1", "completed", "已确定项目版本 " + version.getVersion(), null));
+            emitStage(sink, recorder, stage("intent", "running", "正在识别问题意图", null));
+            OmQaIntentRouter.Route route = executeModelTask(
+                    () -> intentRouter.route(request.getQuestion(), version.getId()), recorder);
+            emitStage(sink, recorder, stage("intent", "completed",
+                    route == OmQaIntentRouter.Route.GENERAL_CHAT
+                            ? "已识别为普通聊天，直接由模型回答" : "已识别为本体业务问答，进入知识检索流程", null));
+            if (route == OmQaIntentRouter.Route.GENERAL_CHAT) {
+                chat(request.getQuestion(), sink, recorder, started);
+                return;
+            }
+            emitStage(sink, recorder, stage("1", "running", "正在接收问题", null));
+            emitStage(sink, recorder, stage("1", "completed", "已确定项目版本 " + version.getVersion(), null));
 
-            emit(sink, stage("2", "running", "正在抽取语义概念", null));
+            emitStage(sink, recorder, stage("2", "running", "正在抽取语义概念", null));
             OmQaSemantic semantic = extractSemantic(request.getQuestion(), recorder);
-            emit(sink, stage("2", "completed", "语义概念抽取完成", semantic));
+            emitStage(sink, recorder, stage("2", "completed", "语义概念抽取完成", semantic));
 
-            emit(sink, stage("3", "running", "正在进行本体双路召回", null));
+            emitStage(sink, recorder, stage("3", "running", "正在进行本体双路召回", null));
             OmQaContext context = retriever.retrieve(version, semantic, request.getQuestion());
-            emit(sink, stage("3", "completed", recallMessage(context), context));
+            emitStage(sink, recorder, stage("3", "completed", recallMessage(context), context));
 
-            emit(sink, stage("4", "running", "正在生成并执行 Neo4j 查询", null));
+            emitStage(sink, recorder, stage("4", "running", "正在生成并执行 Neo4j 查询", null));
             QueryExecution execution = generateAndExecute(request.getQuestion(), semantic, context,
                     version.getProjectId(), version.getId(), sink, recorder);
             if (execution == null || sink.isCancelled()) {
@@ -134,10 +147,10 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
             String answerLevel = rows.isEmpty() ? ANSWER_ONTOLOGY_SCHEMA : ANSWER_INSTANCE;
             Map<String, Object> schemaReasoning = rows.isEmpty() ? buildSchemaReasoning(context) : Map.of();
             if (!schemaReasoning.isEmpty()) {
-                emit(sink, stage("5", "warning", "图谱未命中实例数据，正在基于本体模式推理", schemaReasoning));
+                emitStage(sink, recorder, stage("5", "warning", "图谱未命中实例数据，正在基于本体模式推理", schemaReasoning));
             }
 
-            emit(sink, stage("6", "running",
+            emitStage(sink, recorder, stage("6", "running",
                     rows.isEmpty() ? "正在汇总本体模式推理结果" : "正在汇总图谱结果", null));
             StringBuilder answer = new StringBuilder();
             summarize(request.getQuestion(), semantic, context, query, rows, schemaReasoning, answerLevel,
@@ -146,7 +159,10 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
                 throw new ServiceException("大模型未返回回答内容", 601);
             }
             OmQaAnswerRespVO finalAnswer = buildAnswer(answer.toString(), context, query, rows, answerLevel);
+            emitStage(sink, recorder, stage("6", "completed", "已依据检索证据生成回答", null));
             finalAnswer.setSessionId(recorder.sessionId);
+            finalAnswer.setExecutionSteps(recorder.snapshot());
+            finalAnswer.setDurationMs(System.currentTimeMillis() - started);
             recorder.save("assistant", finalAnswer.getAnswer(), OmQaMessageDO.STATUS_OK, "6",
                     finalAnswer, System.currentTimeMillis() - started);
             emit(sink, OmQaStreamEventVO.of("done", "6", "completed", "回答完成", finalAnswer));
@@ -168,6 +184,9 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
             if (!cancelled) {
                 String failure = exception instanceof ServiceException serviceException
                         ? serviceException.getMessage() : "问答服务暂时不可用，请稍后重试";
+                recorder.finishRunning("failed", failure);
+                emit(sink, OmQaStreamEventVO.of("trace", null, "failed", failure,
+                        Map.of("executionSteps", recorder.snapshot(), "durationMs", recorder.elapsed())));
                 String content = recorder.partial.isBlank() ? failure
                         : recorder.partial + "\n\n" + failure;
                 try {
@@ -187,6 +206,44 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
         } finally {
             recorder.finishIncomplete();
         }
+    }
+
+    /** 普通聊天直接流式回答，不访问向量库、查询生成器或图数据库。 */
+    private void chat(String question, FluxSink<OmQaStreamEventVO> sink, QaRecorder recorder, long started) {
+        emitStage(sink, recorder, stage("chat", "running", "正在生成回答", null));
+        AiModelRef model = modelApiService.getModelRef(modelingProperties.getModelKeyId(),
+                modelingProperties.getModelName());
+        AiChatRequest request = new AiChatRequest(model,
+                List.of(AiChatMessage.system("你是 qOntology 智能助手。请自然、友好地回应用户的日常聊天或通用问题。"
+                        + "不要声称查询了当前项目、本体或图谱数据；涉及这些数据的事实需要系统检索。"
+                        + "直接输出回答正文，不输出思考过程。"), AiChatMessage.user(question)),
+                0.7, 2500, Map.of("enable_thinking", false));
+        StringBuilder answer = new StringBuilder();
+        executeModelTask(() -> {
+            chatService.stream(request, chunk -> {
+                if (chunk.content() != null && !chunk.content().isEmpty()) {
+                    appendDelta(sink, answer, chunk.content(), recorder);
+                }
+            });
+            return null;
+        }, recorder);
+        if (answer.toString().isBlank()) {
+            throw new ServiceException("大模型未返回回答内容", 601);
+        }
+        emitStage(sink, recorder, stage("chat", "completed", "回答生成完成", null));
+        OmQaAnswerRespVO response = new OmQaAnswerRespVO();
+        response.setAnswer(answer.toString());
+        response.setAnswerLevel("GENERAL_CHAT");
+        response.setEntities(List.of());
+        response.setSources(List.of());
+        response.setSteps(List.of("识别问题意图", "生成回答"));
+        response.setSessionId(recorder.sessionId);
+        response.setExecutionSteps(recorder.snapshot());
+        response.setDurationMs(System.currentTimeMillis() - started);
+        recorder.save("assistant", response.getAnswer(), OmQaMessageDO.STATUS_OK, "chat",
+                response, response.getDurationMs());
+        emit(sink, OmQaStreamEventVO.of("done", "chat", "completed", "回答完成", response));
+        sink.complete();
     }
 
     /** 校验项目版本归属，防止跨项目检索。 */
@@ -233,14 +290,14 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
                     throw new ServiceException(exception.getMessage(), 601);
                 }
                 feedback = exception.getMessage();
-                emit(sink, stage("4", "warning", "查询校验未通过，正在修复", feedback));
+                emitStage(sink, recorder, stage("4", "warning", "查询校验未通过，正在修复", feedback));
                 continue;
             }
-            emit(sink, stage("4", "completed", "Neo4j 查询已生成并通过安全校验", candidate));
-            emit(sink, stage("5", "running", "正在执行图谱查询", null));
+            emitStage(sink, recorder, stage("4", "completed", "Neo4j 查询已生成并通过安全校验", candidate));
+            emitStage(sink, recorder, stage("5", "running", "正在执行图谱查询", null));
             try {
                 List<Map<String, Object>> rows = graphExecutor.execute(candidate.cypher(), projectId, versionId);
-                emit(sink, stage("5", "completed", "图谱查询完成，共 " + rows.size() + " 条结果",
+                emitStage(sink, recorder, stage("5", "completed", "图谱查询完成，共 " + rows.size() + " 条结果",
                         Map.of("rowCount", rows.size(), "rows", rows)));
                 return new QueryExecution(candidate, rows);
             } catch (Exception exception) {
@@ -248,7 +305,7 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
                     throw new ServiceException("Neo4j 查询执行失败，请检查图谱映射后重试", 601);
                 }
                 feedback = exception.getClass().getSimpleName() + ": " + exception.getMessage();
-                emit(sink, stage("5", "warning", "图谱查询执行失败，正在修复查询", feedback));
+                emitStage(sink, recorder, stage("5", "warning", "图谱查询执行失败，正在修复查询", feedback));
             }
         }
         throw new ServiceException("Neo4j 查询生成失败", 601);
@@ -476,6 +533,54 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
         return OmQaStreamEventVO.of("stage", stage, status, message, data);
     }
 
+    /** 将阶段更新转换为可展示的处理结果，供前端折叠展示和历史回放。 */
+    private void emitStage(FluxSink<OmQaStreamEventVO> sink, QaRecorder recorder, OmQaStreamEventVO event) {
+        OmQaExecutionStepVO step = recorder.recordStage(event);
+        emit(sink, OmQaStreamEventVO.of("stage", event.getStage(), event.getStatus(), event.getMessage(), step));
+    }
+
+    private String stageTitle(String id) {
+        return switch (id) {
+            case "intent" -> "识别问题意图";
+            case "1" -> "确定项目版本";
+            case "2" -> "抽取语义概念";
+            case "3" -> "检索本体知识";
+            case "4" -> "生成并校验查询";
+            case "5" -> "查询图谱数据";
+            default -> "生成回答";
+        };
+    }
+
+    private List<String> stageDetails(OmQaStreamEventVO event) {
+        Object data = event.getData();
+        if (data instanceof OmQaSemantic semantic) {
+            return List.of("概念：" + String.join("、", semantic.concepts()),
+                    "实体提及：" + String.join("、", semantic.mentions()), "查询意图：" + semantic.intent());
+        }
+        if (data instanceof OmQaContext context) {
+            return List.of("对象类型：" + String.join("、", elementNames(context.objectTypes())),
+                    "属性：" + String.join("、", elementNames(context.attributes())),
+                    "关系：" + String.join("、", elementNames(context.relations())),
+                    "建模目标：" + String.join("；", elementNames(context.targets())));
+        }
+        if (data instanceof OmQaGeneratedQuery query) {
+            return List.of(query.explanation().isBlank() ? "已通过只读查询安全校验" : query.explanation(),
+                    "查询语句：" + query.cypher());
+        }
+        if (data instanceof Map<?, ?> map && map.get("rowCount") != null) {
+            List<String> details = new ArrayList<>();
+            details.add("返回记录数：" + map.get("rowCount"));
+            if (map.get("rows") instanceof List<?> rows) {
+                rows.stream().limit(5).forEach(row -> details.add(JSON.toJSONString(row)));
+            }
+            return details;
+        }
+        if ("5".equals(event.getStage()) && "warning".equals(event.getStatus())) {
+            return List.of("未命中实例记录，将依据已召回的对象类型、属性和关系定义生成回答。");
+        }
+        return List.of();
+    }
+
     /** 召回结果提示。 */
     private String recallMessage(OmQaContext context) {
         int count = context.objectTypes().size() + context.attributes().size() + context.relations().size();
@@ -516,15 +621,53 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
 
     /** 单轮问答的会话落库记录器；无会话（未登录）时跳过，落库失败不伪装成问答成功。 */
     private final class QaRecorder {
+        private final long startedAt = System.currentTimeMillis();
+        private final Map<String, OmQaExecutionStepVO> executionSteps = new LinkedHashMap<>();
         private Long sessionId;
         private String partial = "";
         private volatile boolean cancelled;
         private volatile boolean assistantSaved;
         private volatile CompletableFuture<?> activeCall;
 
+        private synchronized OmQaExecutionStepVO recordStage(OmQaStreamEventVO event) {
+            OmQaExecutionStepVO step = executionSteps.computeIfAbsent(event.getStage(), id -> {
+                OmQaExecutionStepVO created = new OmQaExecutionStepVO();
+                created.setId(id);
+                created.setTitle(stageTitle(id));
+                created.setStartedAt(event.getTimestamp());
+                return created;
+            });
+            step.setStatus(event.getStatus());
+            step.setSummary(event.getMessage());
+            if (event.getData() != null) {
+                List<String> details = stageDetails(event);
+                if (!details.isEmpty()) step.setDetails(details);
+            }
+            step.setDurationMs(Math.max(0, event.getTimestamp() - step.getStartedAt()));
+            return JSON.parseObject(JSON.toJSONString(step), OmQaExecutionStepVO.class);
+        }
+
+        private synchronized List<OmQaExecutionStepVO> snapshot() {
+            return JSON.parseArray(JSON.toJSONString(executionSteps.values()), OmQaExecutionStepVO.class);
+        }
+
+        private long elapsed() {
+            return Math.max(0, System.currentTimeMillis() - startedAt);
+        }
+
+        private synchronized void finishRunning(String status, String summary) {
+            executionSteps.values().stream().filter(step -> "running".equals(step.getStatus())
+                    || "warning".equals(step.getStatus())).forEach(step -> {
+                step.setStatus(status);
+                step.setSummary(summary);
+                step.setDurationMs(Math.max(0, System.currentTimeMillis() - step.getStartedAt()));
+            });
+        }
+
         /** 标记客户端已断开，并中断正在执行的阻塞式模型调用。 */
         private synchronized void markCancelled() {
             cancelled = true;
+            finishRunning("cancelled", "处理已中断");
             CompletableFuture<?> call = activeCall;
             if (call != null) {
                 call.cancel(true);
@@ -538,7 +681,7 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
             }
             try {
                 save("assistant", partial.isBlank() ? "回答已中断" : partial,
-                        OmQaMessageDO.STATUS_INCOMPLETE, null, null, 0);
+                        OmQaMessageDO.STATUS_INCOMPLETE, null, null, elapsed());
             } catch (Exception exception) {
                 log.error("qa_persist interrupted message failed, sessionId={}", sessionId, exception);
             }
@@ -562,9 +705,11 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
                     .cypher(answer == null ? null : answer.getCypher())
                     .entities(answer == null ? null : toJsonOrNull(answer.getEntities()))
                     .sources(answer == null ? null : toJsonOrNull(answer.getSources()))
-                    .reasoningSteps(answer == null ? null : toJsonOrNull(answer.getSteps()))
+                    .reasoningSteps(JSON.toJSONString(Map.of(
+                            "steps", answer == null || answer.getSteps() == null ? List.of() : answer.getSteps(),
+                            "executionSteps", snapshot())))
                     .confidence(answer == null ? null : answer.getConfidence())
-                    .durationMs(durationMs)
+                    .durationMs(durationMs > 0 ? durationMs : elapsed())
                     .build());
             if ("assistant".equals(role)) {
                 assistantSaved = true;

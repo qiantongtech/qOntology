@@ -41,6 +41,10 @@ public class OmQaMessageRespVO implements Serializable {
     @Schema(description = "本体推理步骤")
     private List<String> reasoningSteps;
 
+    private List<OmQaExecutionStepVO> executionSteps;
+
+    private Long durationMs;
+
     @Schema(description = "回答依据")
     private List<OmQaSourceRespVO> sources;
 

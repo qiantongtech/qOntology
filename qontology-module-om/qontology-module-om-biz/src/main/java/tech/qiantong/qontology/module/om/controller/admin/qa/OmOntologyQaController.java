@@ -114,6 +114,14 @@ public class OmOntologyQaController extends BaseController {
         return CommonResult.success(true);
     }
 
+    /** 删除当前用户拥有的会话消息。 */
+    @Operation(summary = "删除会话消息")
+    @DeleteMapping("/sessions/{sessionId}/messages/{messageId}")
+    public CommonResult<List<Long>> removeMessage(@PathVariable("sessionId") Long sessionId,
+                                                  @PathVariable("messageId") Long messageId) {
+        return CommonResult.success(qaSessionService.deleteMessage(sessionId, messageId, getUserId()));
+    }
+
     /** 注入登录用户身份，供问答落库使用；无登录态时跳过持久化而不是阻断问答。 */
     private void fillUserIdentity(OmQaAskReqVO reqVO) {
         try {

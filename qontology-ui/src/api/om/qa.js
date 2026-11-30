@@ -103,3 +103,11 @@ export function deleteQaSession(sessionId) {
     method: 'delete'
   })
 }
+
+/** 删除消息；用户问题同时删除其后同轮回答。 */
+export function deleteQaMessage(sessionId, messageId) {
+  return request({
+    url: `/om/qa/sessions/${sessionId}/messages/${messageId}`,
+    method: 'delete'
+  })
+}
