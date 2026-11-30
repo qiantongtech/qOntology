@@ -166,6 +166,13 @@ qOntology はフロントエンドとバックエンドを分離しています�
 | フロントエンド | Vue 3、Vite、Element Plus、Pinia、ECharts |
 | データストアと基盤サービス | MySQL、Redis、Neo4j。使用する機能とデプロイ構成に応じて準備します。 |
 
+## 千桐科技のその他のオープンソースプロジェクト
+
+- [qData](https://github.com/qiantongtech/qData) - 軽量で使いやすい、AI ネイティブのオープンソースデータ基盤
+- [qData-mdm](https://github.com/qiantongtech/qData-mdm) - コード体系の統一とシステム間のデータ共有を支えるオープンソースのマスターデータ管理プラットフォーム
+- [qKnow](https://github.com/qiantongtech/qKnow) - 知識を活用する AI エージェントを構築するためのオープンソースプラットフォーム
+- [qModel](https://github.com/qiantongtech/qModel) - 既存のアルゴリズムを API として公開できるオープンソースのモデル管理プラットフォーム
+
 ## QQ コミュニティ
 
 公式 QQ グループでは、オントロジーモデリング、データの関連付け、API 連携、導入事例について情報交換できます。利用時の問題を報告したり、最新情報を確認したりすることもできます。
