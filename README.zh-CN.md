@@ -172,6 +172,13 @@ qOntology 采用前后端分离架构。开发者可以从领域模型与数据�
 | 前端 | Vue 3、Vite、Element Plus、Pinia、ECharts |
 | 数据存储与基础服务 | MySQL、Redis、Neo4j，按启用能力与部署配置准备 |
 
+## 千桐科技的其他开源项目
+
+- [qData](https://gitee.com/qiantongtech/qData) - 轻量易用、AI 原生的开源数据中台
+- [qData-mdm](https://gitee.com/qiantongtech/qData-mdm) - 统一编码、跨系统共享的开源主数据管理平台
+- [qKnow](https://gitee.com/qiantongtech/qKnow) - 以知识增强为特色的开源智能体构建平台
+- [qModel](https://gitee.com/qiantongtech/qModel) - 让已有算法变成 API 的开源模型管理平台
+
 ## QQ交流群
 
 欢迎加入 qOntology 官方 QQ 交流群，交流本体建模、数据关联、接口集成与应用实践，反馈使用问题并了解项目动态。
