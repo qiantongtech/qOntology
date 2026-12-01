@@ -931,7 +931,6 @@ onBeforeUnmount(() => {
   flex: 1;
   overflow: auto;
   padding: 20px 28px;
-  background: #f5f7fb;
 }
 
 .welcome-state {
@@ -1091,7 +1090,7 @@ onBeforeUnmount(() => {
 .message-row.assistant .message-bubble {
   padding: 22px 26px;
   border: 1px solid #e8edf5;
-  border-radius: 14px;
+  border-radius: 4px;
   background: #fff;
   box-shadow: 0 4px 18px rgba(31, 52, 90, 0.035);
   color: #303d50;

@@ -112,6 +112,6 @@ public class OmAiModelingProperties {
     }
 
     public long recoveryTimeoutMillis() {
-        return Math.min(90000L, streamMaxMillis());
+        return streamMaxMillis();
     }
 }

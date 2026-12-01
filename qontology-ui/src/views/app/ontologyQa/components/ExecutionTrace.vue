@@ -123,7 +123,7 @@ function formatDuration(value) {
 .execution-trace {
   margin: 6px 0 12px;
   border: 1px solid #e3e9f3;
-  border-radius: 12px;
+  border-radius: 4px;
   background: #f9fbfe;
   color: #8290a4;
   font-size: 14px;
@@ -153,7 +153,7 @@ function formatDuration(value) {
 .trace-step summary:focus-visible {
   outline: 2px solid #779ef5;
   outline-offset: -2px;
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 .trace-icon {
@@ -161,7 +161,7 @@ function formatDuration(value) {
   place-items: center;
   width: 25px;
   height: 25px;
-  border-radius: 8px;
+  border-radius: 4px;
   background: #edf2fc;
   color: #6684bc;
   flex-shrink: 0;
@@ -204,7 +204,7 @@ function formatDuration(value) {
 
 .trace-step {
   margin-top: 3px;
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 .trace-step summary {
@@ -216,7 +216,7 @@ function formatDuration(value) {
   box-sizing: border-box;
   list-style: none;
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 .trace-step summary:hover {
@@ -285,7 +285,7 @@ function formatDuration(value) {
   margin: 7px 10px 12px 32px;
   padding: 12px 16px;
   border: 1px solid #e7ecf4;
-  border-radius: 8px;
+  border-radius: 4px;
   background: #fff;
   color: #67768b;
   line-height: 1.85;
@@ -313,7 +313,7 @@ function formatDuration(value) {
   margin: 6px 0 0;
   padding: 12px;
   background: #f5f7fb;
-  border-radius: 6px;
+  border-radius: 4px;
   color: #65748a;
   font: 12px/1.8 Consolas, monospace;
   white-space: pre-wrap;

@@ -544,9 +544,14 @@ public class OmAiModelingAsyncProcessor {
         return round.getStage().getLabel();
     }
 
-    /** 仅上下文容量不足时拆窗；服务或落库异常保留已有结果并停止本轮。 */
+    /** 上下文过长或模型输出不完整时缩小窗口；落库异常保留已有结果并停止本轮。 */
     private void executeWindow(OmAiTaskDO task, OmAiExtractionRoundEnum round, EvidenceWindow window,
                                int windowNo, int totalCalls, int[] completedCalls) {
+        executeWindow(task, round, window, windowNo, totalCalls, completedCalls, 0);
+    }
+
+    private void executeWindow(OmAiTaskDO task, OmAiExtractionRoundEnum round, EvidenceWindow window,
+                               int windowNo, int totalCalls, int[] completedCalls, int retryCount) {
         long startedAt = System.currentTimeMillis();
         try {
             String prompt = buildRoundPrompt(task.getId(), round, window.evidence());
@@ -583,7 +588,8 @@ public class OmAiModelingAsyncProcessor {
             log.warn("AI 建模窗口失败，taskId={}, round={}, window={}, blocks={}, elapsedMs={}, cause={}",
                     task.getId(), round.getCode(), windowNo, window.evidence().size(),
                     System.currentTimeMillis() - startedAt, rootCauseMessage(exception));
-            if (isContextLengthFailure(exception) && window.evidence().size() > 1) {
+            boolean retryable = isContextLengthFailure(exception) || isModelOutputFailure(exception);
+            if (retryable && window.evidence().size() > 1) {
                 int middle = window.evidence().size() / 2;
                 EvidenceWindow left = evidenceWindow(window.evidence().subList(0, middle));
                 EvidenceWindow right = evidenceWindow(window.evidence().subList(middle, window.evidence().size()));
@@ -593,8 +599,34 @@ public class OmAiModelingAsyncProcessor {
                         Optional.ofNullable(currentStage.get()).map(OmAiStageDO::getReasoningContent).orElse(""),
                         "窗口降级", "窗口 " + windowNo + " 执行失败，已自动拆分为更小窗口重试："
                                 + trim(exception.getMessage(), 500)));
-                executeWindow(task, round, left, windowNo, totalCalls, completedCalls);
-                executeWindow(task, round, right, windowNo, totalCalls, completedCalls);
+                executeWindow(task, round, left, windowNo, totalCalls, completedCalls, 0);
+                executeWindow(task, round, right, windowNo, totalCalls, completedCalls, 0);
+                return;
+            }
+            if (retryable && window.evidence().size() == 1) {
+                OmAiEvidenceDO evidence = window.evidence().get(0);
+                String content = Optional.ofNullable(evidence.getContent()).orElse("");
+                if (content.length() > 3000) {
+                    List<String> parts = splitText(content, Math.max(2000, content.length() / 2));
+                    if (parts.size() > 1) {
+                        updateStageReasoning(joinReasoning(
+                                Optional.ofNullable(currentStage.get()).map(OmAiStageDO::getReasoningContent).orElse(""),
+                                "窗口降级", "证据窗口 " + windowNo + " 的单个证据块已拆为 " + parts.size() + " 个片段重试。"));
+                        for (int index = 0; index < parts.size(); index++) {
+                            OmAiEvidenceDO fragment = copyEvidenceWithContent(evidence,
+                                    "【原证据片段 " + (index + 1) + "/" + parts.size() + "】\n" + parts.get(index));
+                            executeWindow(task, round, evidenceWindow(List.of(fragment)),
+                                    windowNo, totalCalls, completedCalls, 0);
+                        }
+                        return;
+                    }
+                }
+            }
+            if (retryable && retryCount == 0 && !isContextLengthFailure(exception)) {
+                updateStageProgress(callProgress(completedCalls[0], totalCalls),
+                        "证据窗口 " + windowNo + " 的模型输出未完成，正在重试当前窗口。",
+                        modelingProperties.getModelName(), window.evidence().size(), completedCalls[0]);
+                executeWindow(task, round, window, windowNo, totalCalls, completedCalls, 1);
                 return;
             }
             throw exception;
@@ -607,6 +639,14 @@ public class OmAiModelingAsyncProcessor {
         return message.contains("context length") || message.contains("maximum context")
                 || message.contains("context_length_exceeded") || message.contains("input too long")
                 || message.contains("上下文长度") || message.contains("输入过长");
+    }
+
+    private boolean isModelOutputFailure(Exception exception) {
+        if (exception instanceof StructuredOutputException) return true;
+        String message = rootCauseMessage(exception).toLowerCase(Locale.ROOT);
+        return message.contains("等待模型首个分片超时")
+                || message.contains("模型流式输出长时间无新分片")
+                || message.contains("模型思考超过保护时长");
     }
 
     /** 校验每轮最终落库覆盖度，避免数组合法但全部为空或全部被过滤后仍显示完全成功。 */

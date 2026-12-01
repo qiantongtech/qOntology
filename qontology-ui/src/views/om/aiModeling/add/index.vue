@@ -620,7 +620,7 @@ async function saveAndContinue() {
       await updateAiTask({
         id: taskId.value,
         taskName: form.taskName,
-        description: form.description || "",
+        description: form.description || null,
         versionId: versionId.value,
       });
       proxy.$modal.msgSuccess("修改成功");
@@ -632,7 +632,7 @@ async function saveAndContinue() {
     }
     const response = await createAiTask({
       taskName: form.taskName,
-      description: form.description || "",
+      description: form.description || null,
       versionId: versionId.value,
       fileSource: form.fileSource,
       files: (form.fileSource === "SYSTEM"

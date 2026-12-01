@@ -598,7 +598,7 @@ async function submitEdit() {
       await updateAiTask({
         id: editForm.id,
         taskName: editForm.taskName,
-        description: editForm.description || "",
+        description: editForm.description || null,
         versionId: versionId.value,
       });
     }
