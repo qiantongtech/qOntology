@@ -1,4 +1,28 @@
 /*
+ * This file is part of qOntology.
+ *
+ * Copyright (c) 2026-present Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * Use, reproduction, modification, and distribution of this file are
+ * subject to the terms of the LICENSE file in the project root directory.
+ *
+ * For both commercial and non-commercial use, you must comply with the
+ * requirements in LICENSE to retain the qOntology logo, copyright notices,
+ * license notices, and attribution information. Any removal, concealment,
+ * obscuring, replacement, or modification of such marks or notices requires
+ * a separate commercial license obtained in advance from
+ * Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * When reproducing, modifying, or distributing this file or derivative
+ * source code, you must retain this file header notice in its entirety.
+ *
+ * This notice is a summary of the license terms. The LICENSE file governs
+ * the specific rights and obligations.
+ *
+ * Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
+ */
+
+/*
  Navicat Premium Data Transfer
 
  Source Server         : qontology开源版100
@@ -21,26 +45,26 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ----------------------------
 DROP TABLE IF EXISTS `ai_api_key`;
 CREATE TABLE `ai_api_key`  (
-                               `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                               `workspace_id` bigint NOT NULL COMMENT '工作区id',
-                               `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '名称',
-                               `api_key` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '秘钥',
-                               `platform` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '平台',
-                               `url` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'API地址',
-                               `platform_tag` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '平台标签',
-                               `description` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                               `deploy_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '部署方式',
-                               `status` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '状态',
-                               `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                               `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                               `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                               `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                               `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                               `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                               `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                               `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                               `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                               PRIMARY KEY (`id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NOT NULL COMMENT '工作区id',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '名称',
+  `api_key` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '秘钥',
+  `platform` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '平台',
+  `url` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'API地址',
+  `platform_tag` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '平台标签',
+  `description` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `deploy_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '部署方式',
+  `status` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '状态',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 5 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'API秘钥' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -56,25 +80,25 @@ INSERT INTO `ai_api_key` VALUES (4, 1001, 'OpenAI', 'ldfef#01', 'OpenAI', 'http:
 -- ----------------------------
 DROP TABLE IF EXISTS `ai_model`;
 CREATE TABLE `ai_model`  (
-                             `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                             `workspace_id` bigint NOT NULL COMMENT '工作区id',
-                             `key_id` bigint NULL DEFAULT NULL COMMENT '秘钥id',
-                             `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '模型名称',
-                             `model` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '模型标志',
-                             `platform` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '平台',
-                             `type` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '类型',
-                             `sort` int NULL DEFAULT NULL COMMENT '排序值',
-                             `status` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '状态',
-                             `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                             `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                             `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                             `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                             `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                             `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                             `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                             `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                             `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                             PRIMARY KEY (`id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NOT NULL COMMENT '工作区id',
+  `key_id` bigint NULL DEFAULT NULL COMMENT '秘钥id',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '模型名称',
+  `model` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '模型标志',
+  `platform` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '平台',
+  `type` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '类型',
+  `sort` int NULL DEFAULT NULL COMMENT '排序值',
+  `status` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '状态',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI 模型' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -86,25 +110,25 @@ CREATE TABLE `ai_model`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `app_attribute_mapping`;
 CREATE TABLE `app_attribute_mapping`  (
-                                          `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                          `workspace_id` bigint NOT NULL COMMENT '工作区id',
-                                          `task_id` bigint NOT NULL COMMENT '任务id',
-                                          `table_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '表名',
-                                          `table_comment` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '表显示名称',
-                                          `field_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段名',
-                                          `field_comment` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '字段显示名称',
-                                          `attribute_id` bigint NULL DEFAULT NULL COMMENT '属性id',
-                                          `attribute_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '属性名称',
-                                          `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                          `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                          `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                          `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                          `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                          `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                          `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                          `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                          `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                          PRIMARY KEY (`id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NOT NULL COMMENT '工作区id',
+  `task_id` bigint NOT NULL COMMENT '任务id',
+  `table_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '表名',
+  `table_comment` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '表显示名称',
+  `field_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段名',
+  `field_comment` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '字段显示名称',
+  `attribute_id` bigint NULL DEFAULT NULL COMMENT '属性id',
+  `attribute_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '属性名称',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 25 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '属性映射' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -140,24 +164,24 @@ INSERT INTO `app_attribute_mapping` VALUES (24, 1001, 12, 'system_user', '用户
 -- ----------------------------
 DROP TABLE IF EXISTS `app_event`;
 CREATE TABLE `app_event`  (
-                              `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                              `workspace_id` bigint NOT NULL COMMENT '工作区id',
-                              `model_id` bigint NULL DEFAULT NULL COMMENT '模型id',
-                              `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '事件名称',
-                              `description` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '事件描述',
-                              `type` tinyint UNSIGNED NOT NULL COMMENT '事件类型',
-                              `occur_time` datetime NULL DEFAULT NULL COMMENT '发生时间',
-                              `occur_place` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '发生地点',
-                              `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                              `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                              `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                              `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                              `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                              `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                              `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                              `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                              `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                              PRIMARY KEY (`id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NOT NULL COMMENT '工作区id',
+  `model_id` bigint NULL DEFAULT NULL COMMENT '模型id',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '事件名称',
+  `description` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '事件描述',
+  `type` tinyint UNSIGNED NOT NULL COMMENT '事件类型',
+  `occur_time` datetime NULL DEFAULT NULL COMMENT '发生时间',
+  `occur_place` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '发生地点',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 13 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '事件管理表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -181,21 +205,21 @@ INSERT INTO `app_event` VALUES (12, 1001, NULL, '运行人员切换备用机组�
 -- ----------------------------
 DROP TABLE IF EXISTS `app_event_entity`;
 CREATE TABLE `app_event_entity`  (
-                                     `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                     `workspace_id` bigint NOT NULL COMMENT '工作区id',
-                                     `event_id` bigint NOT NULL COMMENT '事件id',
-                                     `entity_id` bigint NOT NULL COMMENT '实体id',
-                                     `entity_name` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '实体名称',
-                                     `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                     `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                     `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '创建人',
-                                     `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                     `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                     `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                     `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                     `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                     `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                     PRIMARY KEY (`id`, `create_by`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NOT NULL COMMENT '工作区id',
+  `event_id` bigint NOT NULL COMMENT '事件id',
+  `entity_id` bigint NOT NULL COMMENT '实体id',
+  `entity_name` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '实体名称',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`, `create_by`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 76 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '事件实体关联表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -233,32 +257,94 @@ INSERT INTO `app_event_entity` VALUES (74, 1001, 12, 1, '恒顺金属材料有�
 INSERT INTO `app_event_entity` VALUES (75, 1001, 12, 0, '供应链采购与仓储协同本体', 1, 0, '吴同', 2, '2026-11-10 10:06:23', '吴同', NULL, '2026-11-10 10:06:23', NULL);
 
 -- ----------------------------
+-- Table structure for app_qa_message
+-- ----------------------------
+DROP TABLE IF EXISTS `app_qa_message`;
+CREATE TABLE `app_qa_message`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '消息ID',
+  `session_id` bigint NOT NULL COMMENT '会话ID',
+  `role` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '角色：user用户，assistant助手',
+  `content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '消息内容（user=问题原文，assistant=done事件answer）',
+  `status` tinyint NOT NULL DEFAULT 0 COMMENT '消息状态：0正常，1中断（流被取消或error事件，content为已输出部分）',
+  `pipeline_stage` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'done事件处理阶段编号（OmQaStreamEventVO.stage，1~6）',
+  `answer_level` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '回答证据级别：INSTANCE实例命中，ONTOLOGY_SCHEMA本体模式推理',
+  `cypher` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '实际执行的只读Neo4j查询（ONTOLOGY_SCHEMA层级为空）',
+  `entities` json NULL COMMENT '关联实体列表（List<String>）',
+  `sources` json NULL COMMENT '回答依据列表（OmQaSourceRespVO：type/title/detail）',
+  `reasoning_steps` json NULL COMMENT '本体推理步骤列表（List<String>）',
+  `confidence` int NULL DEFAULT NULL COMMENT '置信度百分比',
+  `duration_ms` bigint NULL DEFAULT NULL COMMENT '问答耗时毫秒（done事件timestamp减请求开始时间）',
+  `del_flag` tinyint NOT NULL DEFAULT 0 COMMENT '删除标志',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_app_qa_message_session`(`session_id` ASC, `id` ASC) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 33 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '本体问答消息' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of app_qa_message
+-- ----------------------------
+
+-- ----------------------------
+-- Table structure for app_qa_session
+-- ----------------------------
+DROP TABLE IF EXISTS `app_qa_session`;
+CREATE TABLE `app_qa_session`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '会话ID',
+  `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区ID',
+  `user_id` bigint NOT NULL COMMENT '所属用户ID',
+  `title` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '会话标题（首轮问题自动生成）',
+  `project_id` bigint NULL DEFAULT NULL COMMENT '项目ID',
+  `version_id` bigint NULL DEFAULT NULL COMMENT '项目版本ID',
+  `last_message_time` datetime NULL DEFAULT NULL COMMENT '最后一条消息时间（列表排序用）',
+  `del_flag` tinyint NOT NULL DEFAULT 0 COMMENT '删除标志',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_app_qa_session_user`(`user_id` ASC, `del_flag` ASC, `last_message_time` ASC) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 14 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '本体问答会话' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of app_qa_session
+-- ----------------------------
+
+-- ----------------------------
 -- Table structure for app_relation_mapping
 -- ----------------------------
 DROP TABLE IF EXISTS `app_relation_mapping`;
 CREATE TABLE `app_relation_mapping`  (
-                                         `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                         `workspace_id` bigint NOT NULL COMMENT '工作区id',
-                                         `task_id` bigint NOT NULL COMMENT '任务id',
-                                         `table_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '表名',
-                                         `table_comment` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '表显示名称',
-                                         `field_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段名',
-                                         `field_comment` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '字段显示名称',
-                                         `relation` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '关系',
-                                         `relation_table` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '关联表',
-                                         `relation_table_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '关联表名称',
-                                         `relation_field` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '关联表字段',
-                                         `relation_name_field` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '关联表实体字段',
-                                         `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                         `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                         `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                         `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                         `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                         `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                         `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                         `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                         `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                         PRIMARY KEY (`id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NOT NULL COMMENT '工作区id',
+  `task_id` bigint NOT NULL COMMENT '任务id',
+  `table_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '表名',
+  `table_comment` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '表显示名称',
+  `field_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段名',
+  `field_comment` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '字段显示名称',
+  `relation` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '关系',
+  `relation_table` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '关联表',
+  `relation_table_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '关联表名称',
+  `relation_field` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '关联表字段',
+  `relation_name_field` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '关联表实体字段',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '关系映射' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -270,21 +356,21 @@ CREATE TABLE `app_relation_mapping`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `app_relation_mapping_middle`;
 CREATE TABLE `app_relation_mapping_middle`  (
-                                                `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                                `relation_id` bigint NOT NULL COMMENT '关系表id',
-                                                `table_name` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '中间表名称',
-                                                `table_field` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '关联源表字段',
-                                                `relation_field` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '关联目标表字段',
-                                                `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                                `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                                `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                                `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                                `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                                `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                                `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                                `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                                `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                                PRIMARY KEY (`id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `relation_id` bigint NOT NULL COMMENT '关系表id',
+  `table_name` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '中间表名称',
+  `table_field` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '关联源表字段',
+  `relation_field` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '关联目标表字段',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '关系映射中间表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -296,27 +382,27 @@ CREATE TABLE `app_relation_mapping_middle`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `app_schema_mapping`;
 CREATE TABLE `app_schema_mapping`  (
-                                       `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                       `workspace_id` bigint NOT NULL COMMENT '工作区id',
-                                       `task_id` bigint NOT NULL COMMENT '任务id',
-                                       `table_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '表名',
-                                       `table_comment` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '表显示名称',
-                                       `entity_name_field` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '实体名称列',
-                                       `primary_key` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '主键',
-                                       `entity_time_field` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '增量依据字段',
-                                       `last_date_time` datetime NULL DEFAULT NULL COMMENT '最新数据时间',
-                                       `schema_id` bigint NULL DEFAULT NULL COMMENT '对象类型id',
-                                       `schema_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '对象类型名称',
-                                       `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                       `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                       `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                       `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                       `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                       `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                       `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                       `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                       `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                       PRIMARY KEY (`id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NOT NULL COMMENT '工作区id',
+  `task_id` bigint NOT NULL COMMENT '任务id',
+  `table_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '表名',
+  `table_comment` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '表显示名称',
+  `entity_name_field` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '实体名称列',
+  `primary_key` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '主键',
+  `entity_time_field` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '增量依据字段',
+  `last_date_time` datetime NULL DEFAULT NULL COMMENT '最新数据时间',
+  `schema_id` bigint NULL DEFAULT NULL COMMENT '对象类型id',
+  `schema_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '对象类型名称',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 13 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '对象类型映射' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -340,39 +426,39 @@ INSERT INTO `app_schema_mapping` VALUES (12, 1001, 12, 'system_user', '用户信
 -- ----------------------------
 DROP TABLE IF EXISTS `app_struct_task`;
 CREATE TABLE `app_struct_task`  (
-                                    `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                    `workspace_id` bigint NOT NULL COMMENT '工作区id',
-                                    `project_id` bigint NULL DEFAULT NULL COMMENT '项目编号',
-                                    `project_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '项目名称',
-                                    `project_version_id` bigint NULL DEFAULT NULL COMMENT '项目版本编号',
-                                    `project_version_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '项目版本名称',
-                                    `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务名称',
-                                    `status` tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '任务状态;0：未执行，1：进行中：2：已完成',
-                                    `publish_status` tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '发布状态;0：未发布，1：已发布',
-                                    `publish_time` datetime NULL DEFAULT NULL COMMENT '发布时间',
-                                    `publisher_id` bigint NULL DEFAULT NULL COMMENT '发布人id',
-                                    `publish_by` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '发布人',
-                                    `update_type` tinyint NULL DEFAULT 0 COMMENT '更新类型;0：全量更新，1：增量更新',
-                                    `update_frequency` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新频率',
-                                    `update_status` tinyint NULL DEFAULT 1 COMMENT '定时更新状态（0正常 1暂停）',
-                                    `datasource_id` bigint NOT NULL COMMENT '数据源id',
-                                    `last_execute_time` datetime NULL DEFAULT NULL COMMENT '最后执行时间',
-                                    `execute_duration` int NULL DEFAULT NULL COMMENT '执行时长',
-                                    `scheduling_status` tinyint NULL DEFAULT NULL COMMENT '调度状态',
-                                    `datasource_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '数据源名称',
-                                    `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                    `responsible_user_id` bigint NULL DEFAULT NULL COMMENT '负责人id',
-                                    `responsible_person_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '负责人姓名',
-                                    `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                    `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                    `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                    `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                    `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                    `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                    `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                    `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                    `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                    PRIMARY KEY (`id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NOT NULL COMMENT '工作区id',
+  `project_id` bigint NULL DEFAULT NULL COMMENT '项目编号',
+  `project_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '项目名称',
+  `project_version_id` bigint NULL DEFAULT NULL COMMENT '项目版本编号',
+  `project_version_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '项目版本名称',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务名称',
+  `status` tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '任务状态;0：未执行，1：进行中：2：已完成',
+  `publish_status` tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '发布状态;0：未发布，1：已发布',
+  `publish_time` datetime NULL DEFAULT NULL COMMENT '发布时间',
+  `publisher_id` bigint NULL DEFAULT NULL COMMENT '发布人id',
+  `publish_by` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '发布人',
+  `update_type` tinyint NULL DEFAULT 0 COMMENT '更新类型;0：全量更新，1：增量更新',
+  `update_frequency` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新频率',
+  `update_status` tinyint NULL DEFAULT 1 COMMENT '定时更新状态（0正常 1暂停）',
+  `datasource_id` bigint NOT NULL COMMENT '数据源id',
+  `last_execute_time` datetime NULL DEFAULT NULL COMMENT '最后执行时间',
+  `execute_duration` int NULL DEFAULT NULL COMMENT '执行时长',
+  `scheduling_status` tinyint NULL DEFAULT NULL COMMENT '调度状态',
+  `datasource_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '数据源名称',
+  `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `responsible_user_id` bigint NULL DEFAULT NULL COMMENT '负责人id',
+  `responsible_person_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '负责人姓名',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 13 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '结构化抽取任务' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -396,27 +482,27 @@ INSERT INTO `app_struct_task` VALUES (12, 1001, 1, '供应链采购与仓储协�
 -- ----------------------------
 DROP TABLE IF EXISTS `app_task_log`;
 CREATE TABLE `app_task_log`  (
-                                 `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                 `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区ID',
-                                 `task_id` bigint NOT NULL COMMENT '任务ID',
-                                 `task_type` tinyint NOT NULL COMMENT '任务类型;0结构化,1非结构化',
-                                 `task_name` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务名称',
-                                 `status` tinyint NOT NULL COMMENT '执行状态;0失败,1成功',
-                                 `error_msg` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '错误消息',
-                                 `start_time` datetime NULL DEFAULT NULL COMMENT '执行开始时间',
-                                 `end_time` datetime NULL DEFAULT NULL COMMENT '执行结束时间',
-                                 `valid_flag` tinyint NOT NULL DEFAULT 1 COMMENT '是否有效',
-                                 `del_flag` tinyint NOT NULL DEFAULT 0 COMMENT '删除标志',
-                                 `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
-                                 `creator_id` bigint NULL DEFAULT NULL,
-                                 `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                                 `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
-                                 `updater_id` bigint NULL DEFAULT NULL,
-                                 `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                                 `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
-                                 PRIMARY KEY (`id`) USING BTREE,
-                                 INDEX `idx_app_task_log_task`(`task_id` ASC, `task_type` ASC) USING BTREE,
-                                 INDEX `idx_app_task_log_start_time`(`start_time` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区ID',
+  `task_id` bigint NOT NULL COMMENT '任务ID',
+  `task_type` tinyint NOT NULL COMMENT '任务类型;0结构化,1非结构化',
+  `task_name` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务名称',
+  `status` tinyint NOT NULL COMMENT '执行状态;0失败,1成功',
+  `error_msg` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '错误消息',
+  `start_time` datetime NULL DEFAULT NULL COMMENT '执行开始时间',
+  `end_time` datetime NULL DEFAULT NULL COMMENT '执行结束时间',
+  `valid_flag` tinyint NOT NULL DEFAULT 1 COMMENT '是否有效',
+  `del_flag` tinyint NOT NULL DEFAULT 0 COMMENT '删除标志',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
+  `creator_id` bigint NULL DEFAULT NULL,
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
+  `updater_id` bigint NULL DEFAULT NULL,
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_app_task_log_task`(`task_id` ASC, `task_type` ASC) USING BTREE,
+  INDEX `idx_app_task_log_start_time`(`start_time` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 33 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '抽取任务执行日志' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -452,21 +538,21 @@ INSERT INTO `app_task_log` VALUES (28, 1001, 13, 1, '供应链采购与仓储协
 -- ----------------------------
 DROP TABLE IF EXISTS `app_task_log_detail`;
 CREATE TABLE `app_task_log_detail`  (
-                                        `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                        `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区ID',
-                                        `log_id` bigint NOT NULL COMMENT '执行日志ID',
-                                        `step` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务执行步骤',
-                                        `valid_flag` tinyint NOT NULL DEFAULT 1 COMMENT '是否有效',
-                                        `del_flag` tinyint NOT NULL DEFAULT 0 COMMENT '删除标志',
-                                        `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                        `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                                        `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                        `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                        `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                                        `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                                        `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                        PRIMARY KEY (`id`) USING BTREE,
-                                        INDEX `idx_app_task_log_detail_log`(`log_id` ASC, `create_time` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区ID',
+  `log_id` bigint NOT NULL COMMENT '执行日志ID',
+  `step` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务执行步骤',
+  `valid_flag` tinyint NOT NULL DEFAULT 1 COMMENT '是否有效',
+  `del_flag` tinyint NOT NULL DEFAULT 0 COMMENT '删除标志',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_app_task_log_detail_log`(`log_id` ASC, `create_time` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '抽取任务执行日志详情' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -480,32 +566,32 @@ INSERT INTO `app_task_log_detail` VALUES (2, 1001, 1, '结构化实体及关系�
 -- ----------------------------
 DROP TABLE IF EXISTS `app_unstruct_task`;
 CREATE TABLE `app_unstruct_task`  (
-                                      `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                      `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区ID',
-                                      `name` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务名称',
-                                      `ttl_file_name` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'TTL文件名称',
-                                      `ttl_file_path` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'TTL文件存储地址',
-                                      `status` tinyint NOT NULL DEFAULT 0 COMMENT '任务状态;0未执行,1执行中,2已执行,3失败,4队列中',
-                                      `last_execute_time` datetime NULL DEFAULT NULL COMMENT '最后执行时间',
-                                      `execute_duration` int NULL DEFAULT NULL COMMENT '执行时长',
-                                      `publish_status` tinyint NOT NULL DEFAULT 0 COMMENT '发布状态;0未发布,1已发布',
-                                      `publish_time` datetime NULL DEFAULT NULL COMMENT '发布时间',
-                                      `publisher_id` bigint NULL DEFAULT NULL COMMENT '发布人ID',
-                                      `responsible_user_id` bigint NULL DEFAULT NULL COMMENT '负责人id',
-                                      `responsible_person_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '负责人姓名',
-                                      `publish_by` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '发布人',
-                                      `valid_flag` tinyint NOT NULL DEFAULT 1 COMMENT '是否有效',
-                                      `del_flag` tinyint NOT NULL DEFAULT 0 COMMENT '删除标志',
-                                      `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                      `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                                      `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                      `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                      `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                                      `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                                      `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                      PRIMARY KEY (`id`) USING BTREE,
-                                      INDEX `idx_app_unstruct_task_status`(`status` ASC) USING BTREE,
-                                      INDEX `idx_app_unstruct_task_create_time`(`create_time` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区ID',
+  `name` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务名称',
+  `ttl_file_name` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'TTL文件名称',
+  `ttl_file_path` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'TTL文件存储地址',
+  `status` tinyint NOT NULL DEFAULT 0 COMMENT '任务状态;0未执行,1执行中,2已执行,3失败,4队列中',
+  `last_execute_time` datetime NULL DEFAULT NULL COMMENT '最后执行时间',
+  `execute_duration` int NULL DEFAULT NULL COMMENT '执行时长',
+  `publish_status` tinyint NOT NULL DEFAULT 0 COMMENT '发布状态;0未发布,1已发布',
+  `publish_time` datetime NULL DEFAULT NULL COMMENT '发布时间',
+  `publisher_id` bigint NULL DEFAULT NULL COMMENT '发布人ID',
+  `responsible_user_id` bigint NULL DEFAULT NULL COMMENT '负责人id',
+  `responsible_person_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '负责人姓名',
+  `publish_by` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '发布人',
+  `valid_flag` tinyint NOT NULL DEFAULT 1 COMMENT '是否有效',
+  `del_flag` tinyint NOT NULL DEFAULT 0 COMMENT '删除标志',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_app_unstruct_task_status`(`status` ASC) USING BTREE,
+  INDEX `idx_app_unstruct_task_create_time`(`create_time` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 14 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '非结构化抽取任务' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -530,23 +616,23 @@ INSERT INTO `app_unstruct_task` VALUES (13, 1001, '供应链采购与仓储协�
 -- ----------------------------
 DROP TABLE IF EXISTS `app_unstruct_task_doc_rel`;
 CREATE TABLE `app_unstruct_task_doc_rel`  (
-                                              `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                              `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区ID',
-                                              `task_id` bigint NOT NULL COMMENT '任务ID',
-                                              `doc_id` bigint NOT NULL COMMENT '文件ID',
-                                              `doc_name` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '文件名',
-                                              `valid_flag` tinyint NOT NULL DEFAULT 1 COMMENT '是否有效',
-                                              `del_flag` tinyint NOT NULL DEFAULT 0 COMMENT '删除标志',
-                                              `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
-                                              `creator_id` bigint NULL DEFAULT NULL,
-                                              `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                                              `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
-                                              `updater_id` bigint NULL DEFAULT NULL,
-                                              `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                                              `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
-                                              PRIMARY KEY (`id`) USING BTREE,
-                                              UNIQUE INDEX `uk_app_unstruct_task_doc_rel`(`task_id` ASC, `doc_id` ASC) USING BTREE,
-                                              INDEX `idx_app_unstruct_task_doc_rel_task`(`task_id` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区ID',
+  `task_id` bigint NOT NULL COMMENT '任务ID',
+  `doc_id` bigint NOT NULL COMMENT '文件ID',
+  `doc_name` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '文件名',
+  `valid_flag` tinyint NOT NULL DEFAULT 1 COMMENT '是否有效',
+  `del_flag` tinyint NOT NULL DEFAULT 0 COMMENT '删除标志',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
+  `creator_id` bigint NULL DEFAULT NULL,
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
+  `updater_id` bigint NULL DEFAULT NULL,
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_app_unstruct_task_doc_rel`(`task_id` ASC, `doc_id` ASC) USING BTREE,
+  INDEX `idx_app_unstruct_task_doc_rel_task`(`task_id` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 14 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '任务文件关联' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -571,23 +657,23 @@ INSERT INTO `app_unstruct_task_doc_rel` VALUES (13, 1001, 13, 13, '供应链采�
 -- ----------------------------
 DROP TABLE IF EXISTS `app_unstruct_task_text`;
 CREATE TABLE `app_unstruct_task_text`  (
-                                           `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                           `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区ID',
-                                           `task_id` bigint NOT NULL COMMENT '任务ID',
-                                           `doc_id` bigint NOT NULL COMMENT '文件ID',
-                                           `paragraph_index` int NOT NULL COMMENT '段落标识',
-                                           `text` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '文字内容',
-                                           `valid_flag` tinyint NOT NULL DEFAULT 1 COMMENT '是否有效',
-                                           `del_flag` tinyint NOT NULL DEFAULT 0 COMMENT '删除标志',
-                                           `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
-                                           `creator_id` bigint NULL DEFAULT NULL,
-                                           `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                                           `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
-                                           `updater_id` bigint NULL DEFAULT NULL,
-                                           `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                                           `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
-                                           PRIMARY KEY (`id`) USING BTREE,
-                                           INDEX `idx_app_unstruct_task_text_task`(`task_id` ASC, `doc_id` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区ID',
+  `task_id` bigint NOT NULL COMMENT '任务ID',
+  `doc_id` bigint NOT NULL COMMENT '文件ID',
+  `paragraph_index` int NOT NULL COMMENT '段落标识',
+  `text` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '文字内容',
+  `valid_flag` tinyint NOT NULL DEFAULT 1 COMMENT '是否有效',
+  `del_flag` tinyint NOT NULL DEFAULT 0 COMMENT '删除标志',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
+  `creator_id` bigint NULL DEFAULT NULL,
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
+  `updater_id` bigint NULL DEFAULT NULL,
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_app_unstruct_task_text_task`(`task_id` ASC, `doc_id` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 4 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '任务文件段落关联' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -602,38 +688,38 @@ INSERT INTO `app_unstruct_task_text` VALUES (3, 1001, 13, 14, 2, '库用途为�
 -- ----------------------------
 DROP TABLE IF EXISTS `basic_data_type`;
 CREATE TABLE `basic_data_type`  (
-                                    `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                    `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '名称',
-                                    `type` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '类型;业务数据类型；基础数据类型',
-                                    `data_type` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '数据类型;文本；布尔；小数；整数；日期',
-                                    `description` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                    `unit` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '单位;小数、整数展示',
-                                    `decimal_places` int NULL DEFAULT NULL COMMENT '小数位数;小数展示',
-                                    `format` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '格式;日期展示',
-                                    `enum_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型;枚举展示',
-                                    `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态：0禁用，1启用',
-                                    `max_length` int NULL DEFAULT NULL COMMENT '最大长度',
-                                    `min_length` int NULL DEFAULT NULL COMMENT '最小长度',
-                                    `earliest_time` datetime NULL DEFAULT NULL COMMENT '最早日期',
-                                    `latest_time` datetime NULL DEFAULT NULL COMMENT '最晚日期',
-                                    `true_label` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'true 对应文案',
-                                    `false_label` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'false 对应文案',
-                                    `all_places` int NULL DEFAULT NULL COMMENT '总位数',
-                                    `validation_type` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '格式验证',
-                                    `validation_pattern` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '正则表达式',
-                                    `example_value` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '示例值',
-                                    `min_value` decimal(65, 20) NULL DEFAULT NULL COMMENT '数值最小值',
-                                    `max_value` decimal(65, 20) NULL DEFAULT NULL COMMENT '数值最大值',
-                                    `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                    `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                    `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                    `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                    `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                    `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                    `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                    `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                    `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                    PRIMARY KEY (`id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '名称',
+  `type` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '类型;业务数据类型；基础数据类型',
+  `data_type` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '数据类型;文本；布尔；小数；整数；日期',
+  `description` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `unit` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '单位;小数、整数展示',
+  `decimal_places` int NULL DEFAULT NULL COMMENT '小数位数;小数展示',
+  `format` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '格式;日期展示',
+  `enum_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型;枚举展示',
+  `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态：0禁用，1启用',
+  `max_length` int NULL DEFAULT NULL COMMENT '最大长度',
+  `min_length` int NULL DEFAULT NULL COMMENT '最小长度',
+  `earliest_time` datetime NULL DEFAULT NULL COMMENT '最早日期',
+  `latest_time` datetime NULL DEFAULT NULL COMMENT '最晚日期',
+  `true_label` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'true 对应文案',
+  `false_label` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'false 对应文案',
+  `all_places` int NULL DEFAULT NULL COMMENT '总位数',
+  `validation_type` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '格式验证',
+  `validation_pattern` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '正则表达式',
+  `example_value` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '示例值',
+  `min_value` decimal(65, 20) NULL DEFAULT NULL COMMENT '数值最小值',
+  `max_value` decimal(65, 20) NULL DEFAULT NULL COMMENT '数值最大值',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 12 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '数据类型' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -656,28 +742,28 @@ INSERT INTO `basic_data_type` VALUES (11, '折扣比例', 0, 2, '折扣率百分
 -- ----------------------------
 DROP TABLE IF EXISTS `basic_datasource`;
 CREATE TABLE `basic_datasource`  (
-                                     `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                     `graph_id` bigint NULL DEFAULT NULL COMMENT '图谱id',
-                                     `datasource_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '数据源名称',
-                                     `datasource_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '0' COMMENT '数据源类型',
-                                     `datasource_config` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '数据源配置(json字符串)',
-                                     `ip` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'IP地址',
-                                     `port` int NOT NULL COMMENT '端口号',
-                                     `list_count` int NULL DEFAULT NULL COMMENT '数据库表数（预留）',
-                                     `sync_count` int NULL DEFAULT NULL COMMENT '同步记录数（预留）',
-                                     `data_size` int NULL DEFAULT NULL COMMENT '同步数据量大小（预留）',
-                                     `description` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                     `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态：0正常，1停用',
-                                     `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                     `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                     `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                     `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                     `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                     `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                     `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                     `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                     `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                     PRIMARY KEY (`id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `graph_id` bigint NULL DEFAULT NULL COMMENT '图谱id',
+  `datasource_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '数据源名称',
+  `datasource_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '0' COMMENT '数据源类型',
+  `datasource_config` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '数据源配置(json字符串)',
+  `ip` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'IP地址',
+  `port` int NOT NULL COMMENT '端口号',
+  `list_count` int NULL DEFAULT NULL COMMENT '数据库表数（预留）',
+  `sync_count` int NULL DEFAULT NULL COMMENT '同步记录数（预留）',
+  `data_size` int NULL DEFAULT NULL COMMENT '同步数据量大小（预留）',
+  `description` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态：0正常，1停用',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 12 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '数据源' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -700,24 +786,24 @@ INSERT INTO `basic_datasource` VALUES (11, NULL, '审计日志库-生产', 'King
 -- ----------------------------
 DROP TABLE IF EXISTS `basic_enum_data`;
 CREATE TABLE `basic_enum_data`  (
-                                    `enum_code` bigint NOT NULL AUTO_INCREMENT COMMENT '枚举编码',
-                                    `workspace_id` bigint NOT NULL COMMENT '工作区id',
-                                    `enum_sort` int NULL DEFAULT 0 COMMENT '枚举排序',
-                                    `enum_label` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举标签',
-                                    `enum_value` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举键值',
-                                    `enum_type` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型',
-                                    `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                    `status` tinyint UNSIGNED NULL DEFAULT 0 COMMENT '状态;0：正常，1：停用',
-                                    `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                    `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                    `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                    `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                    `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                    `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                    `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                    `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                    `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                    PRIMARY KEY (`enum_code`) USING BTREE
+  `enum_code` bigint NOT NULL AUTO_INCREMENT COMMENT '枚举编码',
+  `workspace_id` bigint NOT NULL COMMENT '工作区id',
+  `enum_sort` int NULL DEFAULT 0 COMMENT '枚举排序',
+  `enum_label` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举标签',
+  `enum_value` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举键值',
+  `enum_type` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型',
+  `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `status` tinyint UNSIGNED NULL DEFAULT 0 COMMENT '状态;0：正常，1：停用',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`enum_code`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 119 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '枚举数据表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -847,22 +933,22 @@ INSERT INTO `basic_enum_data` VALUES (118, 1001, 4, '审批通知', 'approve', '
 -- ----------------------------
 DROP TABLE IF EXISTS `basic_enum_type`;
 CREATE TABLE `basic_enum_type`  (
-                                    `enum_id` bigint NOT NULL AUTO_INCREMENT COMMENT '枚举主键',
-                                    `workspace_id` bigint NOT NULL COMMENT '工作区id',
-                                    `enum_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举名称',
-                                    `enum_type` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型',
-                                    `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                    `status` tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '状态;0：正常，1：停用',
-                                    `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                    `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                    `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                    `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                    `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                    `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                    `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                    `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                    `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                    PRIMARY KEY (`enum_id`) USING BTREE
+  `enum_id` bigint NOT NULL AUTO_INCREMENT COMMENT '枚举主键',
+  `workspace_id` bigint NOT NULL COMMENT '工作区id',
+  `enum_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举名称',
+  `enum_type` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型',
+  `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `status` tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '状态;0：正常，1：停用',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`enum_id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 24 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '枚举类型表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -897,31 +983,31 @@ INSERT INTO `basic_enum_type` VALUES (23, 1001, '消息通知类型', 'message_n
 -- ----------------------------
 DROP TABLE IF EXISTS `basic_file`;
 CREATE TABLE `basic_file`  (
-                               `id` bigint NOT NULL AUTO_INCREMENT COMMENT '文件ID',
-                               `category_id` bigint NULL DEFAULT NULL COMMENT '数据分类ID',
-                               `file_name` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '文件名称',
-                               `file_suffix` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '文件后缀',
-                               `file_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'OTHER' COMMENT '文件类型：JSON、JSONL、MODEL、OFFICE、OTHER',
-                               `file_size` decimal(18, 2) NOT NULL DEFAULT 0.00 COMMENT '文件大小MB',
-                               `file_path` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '文件存储地址',
-                               `storage_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'LOCAL' COMMENT '存储类型：LOCAL、MINIO、OSS',
-                               `file_hash` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '文件哈希值',
-                               `mime_type` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '文件MIME类型',
-                               `status` tinyint NOT NULL DEFAULT 1 COMMENT '文件状态：0上传中，1正常，2失败',
-                               `description` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '文件描述',
-                               `valid_flag` tinyint NOT NULL DEFAULT 1 COMMENT '是否有效',
-                               `del_flag` tinyint NOT NULL DEFAULT 0 COMMENT '删除标志',
-                               `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                               `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                               `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                               `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                               `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                               `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                               `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                               PRIMARY KEY (`id`) USING BTREE,
-                               INDEX `idx_category_id`(`category_id` ASC) USING BTREE,
-                               INDEX `idx_file_type`(`file_type` ASC) USING BTREE,
-                               INDEX `idx_file_hash`(`file_hash` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '文件ID',
+  `category_id` bigint NULL DEFAULT NULL COMMENT '数据分类ID',
+  `file_name` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '文件名称',
+  `file_suffix` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '文件后缀',
+  `file_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'OTHER' COMMENT '文件类型：JSON、JSONL、MODEL、OFFICE、OTHER',
+  `file_size` decimal(18, 2) NOT NULL DEFAULT 0.00 COMMENT '文件大小MB',
+  `file_path` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '文件存储地址',
+  `storage_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'LOCAL' COMMENT '存储类型：LOCAL、MINIO、OSS',
+  `file_hash` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '文件哈希值',
+  `mime_type` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '文件MIME类型',
+  `status` tinyint NOT NULL DEFAULT 1 COMMENT '文件状态：0上传中，1正常，2失败',
+  `description` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '文件描述',
+  `valid_flag` tinyint NOT NULL DEFAULT 1 COMMENT '是否有效',
+  `del_flag` tinyint NOT NULL DEFAULT 0 COMMENT '删除标志',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_category_id`(`category_id` ASC) USING BTREE,
+  INDEX `idx_file_type`(`file_type` ASC) USING BTREE,
+  INDEX `idx_file_hash`(`file_hash` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 14 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '基础信息文件' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -946,23 +1032,23 @@ INSERT INTO `basic_file` VALUES (13, 3, '供应链采购与仓储协同文档.do
 -- ----------------------------
 DROP TABLE IF EXISTS `basic_file_category`;
 CREATE TABLE `basic_file_category`  (
-                                        `id` bigint NOT NULL AUTO_INCREMENT COMMENT '分类ID',
-                                        `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '分类名称',
-                                        `parent_id` bigint NOT NULL COMMENT '父级id',
-                                        `order_num` int NOT NULL DEFAULT 0 COMMENT '显示顺序',
-                                        `ancestors` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '祖级列表',
-                                        `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态：0正常，1停用',
-                                        `valid_flag` tinyint NOT NULL DEFAULT 1 COMMENT '是否有效',
-                                        `del_flag` tinyint NOT NULL DEFAULT 0 COMMENT '删除标志',
-                                        `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                        `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                                        `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                        `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                        `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                                        `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                                        `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                        PRIMARY KEY (`id`) USING BTREE,
-                                        UNIQUE INDEX `uk_model_category_name`(`name` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '分类ID',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '分类名称',
+  `parent_id` bigint NOT NULL COMMENT '父级id',
+  `order_num` int NOT NULL DEFAULT 0 COMMENT '显示顺序',
+  `ancestors` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '祖级列表',
+  `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态：0正常，1停用',
+  `valid_flag` tinyint NOT NULL DEFAULT 1 COMMENT '是否有效',
+  `del_flag` tinyint NOT NULL DEFAULT 0 COMMENT '删除标志',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_model_category_name`(`name` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 21 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '文件分类' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -994,29 +1080,29 @@ INSERT INTO `basic_file_category` VALUES (20, '会议纪要', 7, 1, '7', 0, 1, 0
 -- ----------------------------
 DROP TABLE IF EXISTS `basic_project`;
 CREATE TABLE `basic_project`  (
-                                  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '项目名称',
-                                  `domain` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '项目领域',
-                                  `namespace` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '命名空间',
-                                  `status` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '状态',
-                                  `current_version` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '当前版本',
-                                  `include_range` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '包含范围',
-                                  `exclude_range` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '排除范围',
-                                  `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                  `icon` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '项目图标路径',
-                                  `responsible_user_id` bigint NULL DEFAULT NULL COMMENT '责任人用户编号',
-                                  `responsible_person_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '责任人姓名（保存时用户资料快照）',
-                                  `responsible_person_phone` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '联系电话（保存时用户资料快照）',
-                                  `valid_flag` bit(1) NOT NULL DEFAULT b'1' COMMENT '是否有效;0：无效，1：有效',
-                                  `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志;1：已删除，0：未删除',
-                                  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                  PRIMARY KEY (`id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '项目名称',
+  `domain` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '项目领域',
+  `namespace` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '命名空间',
+  `status` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '状态',
+  `current_version` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '当前版本',
+  `include_range` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '包含范围',
+  `exclude_range` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '排除范围',
+  `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `icon` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '项目图标路径',
+  `responsible_user_id` bigint NULL DEFAULT NULL COMMENT '责任人用户编号',
+  `responsible_person_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '责任人姓名（保存时用户资料快照）',
+  `responsible_person_phone` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '联系电话（保存时用户资料快照）',
+  `valid_flag` bit(1) NOT NULL DEFAULT b'1' COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 17 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '项目管理' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1044,21 +1130,21 @@ INSERT INTO `basic_project` VALUES (16, '数据指标管理本体', '数据分�
 -- ----------------------------
 DROP TABLE IF EXISTS `basic_project_version`;
 CREATE TABLE `basic_project_version`  (
-                                          `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                          `project_id` bigint NOT NULL COMMENT '项目id',
-                                          `version` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '版本号',
-                                          `description` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                          `base_version` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '基准版本',
-                                          `status` tinyint(1) NOT NULL DEFAULT 1 COMMENT '状态;0：禁用，1：启用',
-                                          `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志;1：已删除，0：未删除',
-                                          `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                          `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                          `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                          `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                          `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                          `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                          `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                          PRIMARY KEY (`id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `project_id` bigint NOT NULL COMMENT '项目id',
+  `version` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '版本号',
+  `description` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `base_version` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '基准版本',
+  `status` tinyint(1) NOT NULL DEFAULT 1 COMMENT '状态;0：禁用，1：启用',
+  `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 19 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '项目版本' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1088,28 +1174,28 @@ INSERT INTO `basic_project_version` VALUES (18, 1, 'v2.0.0', '重大架构升级
 -- ----------------------------
 DROP TABLE IF EXISTS `gen_table`;
 CREATE TABLE `gen_table`  (
-                              `table_id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
-                              `table_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '表名称',
-                              `table_comment` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '表描述',
-                              `sub_table_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '关联子表的表名',
-                              `sub_table_fk_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '子表关联的外键名',
-                              `class_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '实体类名称',
-                              `tpl_category` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'crud' COMMENT '使用的模板（crud单表操作 tree树表操作）',
-                              `tpl_web_type` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '前端模板类型（element-ui模版 element-plus模版）',
-                              `package_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '生成包路径',
-                              `module_name` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '生成模块名',
-                              `business_name` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '生成业务名',
-                              `function_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '生成功能名',
-                              `function_author` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '生成功能作者',
-                              `gen_type` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '生成代码方式（0zip压缩包 1自定义路径）',
-                              `gen_path` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '/' COMMENT '生成路径（不填默认项目路径）',
-                              `options` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '其它生成选项',
-                              `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
-                              `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
-                              `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
-                              `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
-                              `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                              PRIMARY KEY (`table_id`) USING BTREE
+  `table_id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `table_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '表名称',
+  `table_comment` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '表描述',
+  `sub_table_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '关联子表的表名',
+  `sub_table_fk_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '子表关联的外键名',
+  `class_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '实体类名称',
+  `tpl_category` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'crud' COMMENT '使用的模板（crud单表操作 tree树表操作）',
+  `tpl_web_type` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '前端模板类型（element-ui模版 element-plus模版）',
+  `package_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '生成包路径',
+  `module_name` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '生成模块名',
+  `business_name` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '生成业务名',
+  `function_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '生成功能名',
+  `function_author` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '生成功能作者',
+  `gen_type` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '生成代码方式（0zip压缩包 1自定义路径）',
+  `gen_path` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '/' COMMENT '生成路径（不填默认项目路径）',
+  `options` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '其它生成选项',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`table_id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '代码生成业务表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1121,29 +1207,29 @@ CREATE TABLE `gen_table`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `gen_table_column`;
 CREATE TABLE `gen_table_column`  (
-                                     `column_id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
-                                     `table_id` bigint NULL DEFAULT NULL COMMENT '归属表编号',
-                                     `column_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '列名称',
-                                     `column_comment` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '列描述',
-                                     `column_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '列类型',
-                                     `java_type` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'JAVA类型',
-                                     `java_field` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'JAVA字段名',
-                                     `is_pk` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '是否主键（1是）',
-                                     `is_increment` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '是否自增（1是）',
-                                     `is_required` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '是否必填（1是）',
-                                     `is_insert` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '是否为插入字段（1是）',
-                                     `is_edit` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '是否编辑字段（1是）',
-                                     `is_list` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '是否列表字段（1是）',
-                                     `is_query` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '是否查询字段（1是）',
-                                     `query_type` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'EQ' COMMENT '查询方式（等于、不等于、大于、小于、范围）',
-                                     `html_type` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '显示类型（文本框、文本域、下拉框、复选框、单选框、日期控件）',
-                                     `dict_type` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '字典类型',
-                                     `sort` int NULL DEFAULT NULL COMMENT '排序',
-                                     `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
-                                     `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
-                                     `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
-                                     `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
-                                     PRIMARY KEY (`column_id`) USING BTREE
+  `column_id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `table_id` bigint NULL DEFAULT NULL COMMENT '归属表编号',
+  `column_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '列名称',
+  `column_comment` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '列描述',
+  `column_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '列类型',
+  `java_type` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'JAVA类型',
+  `java_field` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'JAVA字段名',
+  `is_pk` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '是否主键（1是）',
+  `is_increment` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '是否自增（1是）',
+  `is_required` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '是否必填（1是）',
+  `is_insert` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '是否为插入字段（1是）',
+  `is_edit` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '是否编辑字段（1是）',
+  `is_list` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '是否列表字段（1是）',
+  `is_query` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '是否查询字段（1是）',
+  `query_type` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'EQ' COMMENT '查询方式（等于、不等于、大于、小于、范围）',
+  `html_type` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '显示类型（文本框、文本域、下拉框、复选框、单选框、日期控件）',
+  `dict_type` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '字典类型',
+  `sort` int NULL DEFAULT NULL COMMENT '排序',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`column_id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '代码生成业务表字段' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1155,29 +1241,29 @@ CREATE TABLE `gen_table_column`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `message`;
 CREATE TABLE `message`  (
-                            `id` int NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                            `sender_id` bigint NULL DEFAULT NULL COMMENT '发送人',
-                            `receiver_id` bigint NULL DEFAULT NULL COMMENT '接收人',
-                            `title` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '消息标题',
-                            `content` varchar(3072) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '消息模板内容',
-                            `category` tinyint UNSIGNED NOT NULL COMMENT '消息类别',
-                            `msg_level` tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '消息等级',
-                            `module` tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '消息模块',
-                            `entity_type` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '实体类型',
-                            `entity_id` bigint NULL DEFAULT NULL COMMENT '实体id',
-                            `entity_url` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '消息链接',
-                            `has_read` tinyint(1) NULL DEFAULT 0 COMMENT '是否已读',
-                            `has_retraction` tinyint(1) NULL DEFAULT 0 COMMENT '是否撤回',
-                            `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                            `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                            `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                            `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                            `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                            `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                            `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                            `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                            `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                            PRIMARY KEY (`id`) USING BTREE
+  `id` int NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `sender_id` bigint NULL DEFAULT NULL COMMENT '发送人',
+  `receiver_id` bigint NULL DEFAULT NULL COMMENT '接收人',
+  `title` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '消息标题',
+  `content` varchar(3072) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '消息模板内容',
+  `category` tinyint UNSIGNED NOT NULL COMMENT '消息类别',
+  `msg_level` tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '消息等级',
+  `module` tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '消息模块',
+  `entity_type` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '实体类型',
+  `entity_id` bigint NULL DEFAULT NULL COMMENT '实体id',
+  `entity_url` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '消息链接',
+  `has_read` tinyint(1) NULL DEFAULT 0 COMMENT '是否已读',
+  `has_retraction` tinyint(1) NULL DEFAULT 0 COMMENT '是否撤回',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '消息' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1189,24 +1275,24 @@ CREATE TABLE `message`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `om_ai_adopt_log`;
 CREATE TABLE `om_ai_adopt_log`  (
-                                    `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-                                    `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
-                                    `data_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '候选数据类型',
-                                    `data_id` bigint NOT NULL COMMENT '候选数据ID',
-                                    `formal_id` bigint NULL DEFAULT NULL COMMENT '正式数据ID',
-                                    `status` tinyint NOT NULL COMMENT '状态',
-                                    `message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳日志信息',
-                                    `operator_id` bigint NULL DEFAULT NULL COMMENT '操作人ID',
-                                    `operator_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '操作人名称',
-                                    `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                                    `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                    `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                                    `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                    `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                                    `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                    PRIMARY KEY (`id`) USING BTREE,
-                                    INDEX `idx_om_ai_adopt_log_task`(`task_id` ASC, `data_type` ASC, `data_id` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
+  `data_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '候选数据类型',
+  `data_id` bigint NOT NULL COMMENT '候选数据ID',
+  `formal_id` bigint NULL DEFAULT NULL COMMENT '正式数据ID',
+  `status` tinyint NOT NULL COMMENT '状态',
+  `message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳日志信息',
+  `operator_id` bigint NULL DEFAULT NULL COMMENT '操作人ID',
+  `operator_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '操作人名称',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_om_ai_adopt_log_task`(`task_id` ASC, `data_type` ASC, `data_id` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI候选采纳日志' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1218,35 +1304,35 @@ CREATE TABLE `om_ai_adopt_log`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `om_ai_attribute`;
 CREATE TABLE `om_ai_attribute`  (
-                                    `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-                                    `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
-                                    `object_candidate_id` bigint NOT NULL COMMENT '对象类型候选ID',
-                                    `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '名称',
-                                    `code` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '属性编码',
-                                    `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                    `type_category` int NULL DEFAULT NULL COMMENT '数据类型分类：1基础数据类型 2业务数据类型',
-                                    `basic_type_code` int NULL DEFAULT NULL COMMENT '基础数据类型编码',
-                                    `business_type_id` bigint NULL DEFAULT NULL COMMENT '业务数据类型ID',
-                                    `business_type_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '业务数据类型来源',
-                                    `unit` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '计量单位',
-                                    `decimal_places` int NULL DEFAULT NULL COMMENT '小数位数',
-                                    `format` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '数据格式',
-                                    `enum_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型编码',
-                                    `enum_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举来源',
-                                    `adopt_status` tinyint NOT NULL DEFAULT 0 COMMENT '采纳状态：0待采纳 1已采纳 2采纳失败',
-                                    `adopted_id` bigint NULL DEFAULT NULL COMMENT '已采纳正式数据ID',
-                                    `adopt_message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳结果信息',
-                                    `confidence` decimal(6, 5) NULL DEFAULT NULL COMMENT '抽取置信度',
-                                    `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
-                                    `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                                    `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                    `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                                    `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                    `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                                    `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                    PRIMARY KEY (`id`) USING BTREE,
-                                    INDEX `idx_om_ai_attribute_object`(`object_candidate_id` ASC, `adopt_status` ASC, `del_flag` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
+  `object_candidate_id` bigint NOT NULL COMMENT '对象类型候选ID',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '名称',
+  `code` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '属性编码',
+  `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `type_category` int NULL DEFAULT NULL COMMENT '数据类型分类：1基础数据类型 2业务数据类型',
+  `basic_type_code` int NULL DEFAULT NULL COMMENT '基础数据类型编码',
+  `business_type_id` bigint NULL DEFAULT NULL COMMENT '业务数据类型ID',
+  `business_type_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '业务数据类型来源',
+  `unit` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '计量单位',
+  `decimal_places` int NULL DEFAULT NULL COMMENT '小数位数',
+  `format` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '数据格式',
+  `enum_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型编码',
+  `enum_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举来源',
+  `adopt_status` tinyint NOT NULL DEFAULT 0 COMMENT '采纳状态：0待采纳 1已采纳 2采纳失败',
+  `adopted_id` bigint NULL DEFAULT NULL COMMENT '已采纳正式数据ID',
+  `adopt_message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳结果信息',
+  `confidence` decimal(6, 5) NULL DEFAULT NULL COMMENT '抽取置信度',
+  `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_om_ai_attribute_object`(`object_candidate_id` ASC, `adopt_status` ASC, `del_flag` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 8 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI候选对象属性' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1265,41 +1351,41 @@ INSERT INTO `om_ai_attribute` VALUES (7, 1, 4, '采购单价', 'unit_price', '�
 -- ----------------------------
 DROP TABLE IF EXISTS `om_ai_axiom`;
 CREATE TABLE `om_ai_axiom`  (
-                                `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-                                `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
-                                `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '模型公理名称',
-                                `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                `type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '公理类型',
-                                `level` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'INFO' COMMENT '级别',
-                                `object_candidate_id` bigint NULL DEFAULT NULL COMMENT '对象类型候选ID',
-                                `other_object_candidate_id` bigint NULL DEFAULT NULL COMMENT '另一对象类型候选ID',
-                                `relation_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '关系名称',
-                                `domain_candidate_id` bigint NULL DEFAULT NULL COMMENT 'Domain对象类型候选ID',
-                                `range_candidate_id` bigint NULL DEFAULT NULL COMMENT 'Range对象类型候选ID',
-                                `attribute_candidate_id` bigint NULL DEFAULT NULL COMMENT '属性候选ID',
-                                `type_category` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '属性值类型分类',
-                                `basic_type_code` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '基础类型编码',
-                                `business_type_id` bigint NULL DEFAULT NULL COMMENT '业务类型ID',
-                                `business_type_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '业务类型来源',
-                                `unit` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '单位',
-                                `decimal_places` bigint NULL DEFAULT NULL COMMENT '小数位数',
-                                `format` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '日期格式',
-                                `enum_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型编码',
-                                `enum_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举来源',
-                                `adopt_status` tinyint NOT NULL DEFAULT 0 COMMENT '采纳状态：0待采纳 1已采纳 2采纳失败',
-                                `adopted_id` bigint NULL DEFAULT NULL COMMENT '已采纳正式数据ID',
-                                `adopt_message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳结果信息',
-                                `confidence` decimal(6, 5) NULL DEFAULT NULL COMMENT '抽取置信度',
-                                `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
-                                `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                                `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                                `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                                `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                PRIMARY KEY (`id`) USING BTREE,
-                                INDEX `idx_om_ai_axiom_task`(`task_id` ASC, `adopt_status` ASC, `del_flag` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '模型公理名称',
+  `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '公理类型',
+  `level` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'INFO' COMMENT '级别',
+  `object_candidate_id` bigint NULL DEFAULT NULL COMMENT '对象类型候选ID',
+  `other_object_candidate_id` bigint NULL DEFAULT NULL COMMENT '另一对象类型候选ID',
+  `relation_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '关系名称',
+  `domain_candidate_id` bigint NULL DEFAULT NULL COMMENT 'Domain对象类型候选ID',
+  `range_candidate_id` bigint NULL DEFAULT NULL COMMENT 'Range对象类型候选ID',
+  `attribute_candidate_id` bigint NULL DEFAULT NULL COMMENT '属性候选ID',
+  `type_category` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '属性值类型分类',
+  `basic_type_code` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '基础类型编码',
+  `business_type_id` bigint NULL DEFAULT NULL COMMENT '业务类型ID',
+  `business_type_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '业务类型来源',
+  `unit` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '单位',
+  `decimal_places` bigint NULL DEFAULT NULL COMMENT '小数位数',
+  `format` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '日期格式',
+  `enum_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型编码',
+  `enum_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举来源',
+  `adopt_status` tinyint NOT NULL DEFAULT 0 COMMENT '采纳状态：0待采纳 1已采纳 2采纳失败',
+  `adopted_id` bigint NULL DEFAULT NULL COMMENT '已采纳正式数据ID',
+  `adopt_message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳结果信息',
+  `confidence` decimal(6, 5) NULL DEFAULT NULL COMMENT '抽取置信度',
+  `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_om_ai_axiom_task`(`task_id` ASC, `adopt_status` ASC, `del_flag` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI候选模型公理' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1313,22 +1399,22 @@ INSERT INTO `om_ai_axiom` VALUES (2, 1, '采购订单包含明细关系约束', 
 -- ----------------------------
 DROP TABLE IF EXISTS `om_ai_data_evidence`;
 CREATE TABLE `om_ai_data_evidence`  (
-                                        `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-                                        `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
-                                        `data_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '候选数据类型',
-                                        `data_id` bigint NOT NULL COMMENT '候选数据ID',
-                                        `evidence_id` bigint NOT NULL COMMENT '证据块ID',
-                                        `evidence_role` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'POSITIVE' COMMENT '证据角色：POSITIVE正向 NEGATIVE反向',
-                                        `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                                        `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                        `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                        `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                                        `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                        `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                                        `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                        PRIMARY KEY (`id`) USING BTREE,
-                                        UNIQUE INDEX `uk_om_ai_data_evidence`(`data_type` ASC, `data_id` ASC, `evidence_id` ASC) USING BTREE,
-                                        INDEX `idx_om_ai_data_evidence_data`(`task_id` ASC, `data_type` ASC, `data_id` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
+  `data_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '候选数据类型',
+  `data_id` bigint NOT NULL COMMENT '候选数据ID',
+  `evidence_id` bigint NOT NULL COMMENT '证据块ID',
+  `evidence_role` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'POSITIVE' COMMENT '证据角色：POSITIVE正向 NEGATIVE反向',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_om_ai_data_evidence`(`data_type` ASC, `data_id` ASC, `evidence_id` ASC) USING BTREE,
+  INDEX `idx_om_ai_data_evidence_data`(`task_id` ASC, `data_type` ASC, `data_id` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 90 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI候选数据证据关系' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1429,29 +1515,29 @@ INSERT INTO `om_ai_data_evidence` VALUES (89, 1, 'data_rule', 4, 7, 'POSITIVE', 
 -- ----------------------------
 DROP TABLE IF EXISTS `om_ai_data_rule`;
 CREATE TABLE `om_ai_data_rule`  (
-                                    `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-                                    `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
-                                    `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '数据规则名称',
-                                    `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                    `type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '规则类型',
-                                    `level` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'INFO' COMMENT '级别',
-                                    `condition_relation` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'OR' COMMENT '条件关系',
-                                    `conditions` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '候选对象及属性条件JSON',
-                                    `failure_message` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '失败提示',
-                                    `adopt_status` tinyint NOT NULL DEFAULT 0 COMMENT '采纳状态：0待采纳 1已采纳 2采纳失败',
-                                    `adopted_id` bigint NULL DEFAULT NULL COMMENT '已采纳正式数据ID',
-                                    `adopt_message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳结果信息',
-                                    `confidence` decimal(6, 5) NULL DEFAULT NULL COMMENT '抽取置信度',
-                                    `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
-                                    `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                                    `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                    `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                                    `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                    `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                                    `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                    PRIMARY KEY (`id`) USING BTREE,
-                                    INDEX `idx_om_ai_data_rule_task`(`task_id` ASC, `adopt_status` ASC, `del_flag` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '数据规则名称',
+  `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '规则类型',
+  `level` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'INFO' COMMENT '级别',
+  `condition_relation` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'OR' COMMENT '条件关系',
+  `conditions` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '候选对象及属性条件JSON',
+  `failure_message` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '失败提示',
+  `adopt_status` tinyint NOT NULL DEFAULT 0 COMMENT '采纳状态：0待采纳 1已采纳 2采纳失败',
+  `adopted_id` bigint NULL DEFAULT NULL COMMENT '已采纳正式数据ID',
+  `adopt_message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳结果信息',
+  `confidence` decimal(6, 5) NULL DEFAULT NULL COMMENT '抽取置信度',
+  `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_om_ai_data_rule_task`(`task_id` ASC, `adopt_status` ASC, `del_flag` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 5 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI候选数据规则' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1467,28 +1553,28 @@ INSERT INTO `om_ai_data_rule` VALUES (4, 1, '供应商分类枚举限制', '供�
 -- ----------------------------
 DROP TABLE IF EXISTS `om_ai_enum_data`;
 CREATE TABLE `om_ai_enum_data`  (
-                                    `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-                                    `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
-                                    `enum_type_id` bigint NOT NULL COMMENT '枚举类型候选ID',
-                                    `enum_sort` bigint NULL DEFAULT 0 COMMENT '枚举排序',
-                                    `enum_label` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '枚举标签',
-                                    `enum_value` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '枚举值',
-                                    `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                    `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '状态',
-                                    `adopt_status` tinyint NOT NULL DEFAULT 0 COMMENT '采纳状态：0待采纳 1已采纳 2采纳失败',
-                                    `adopted_id` bigint NULL DEFAULT NULL COMMENT '已采纳正式数据ID',
-                                    `adopt_message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳结果信息',
-                                    `confidence` decimal(6, 5) NULL DEFAULT NULL COMMENT '抽取置信度',
-                                    `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
-                                    `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                                    `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                    `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                                    `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                    `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                                    `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                    PRIMARY KEY (`id`) USING BTREE,
-                                    INDEX `idx_om_ai_enum_data_type`(`enum_type_id` ASC, `adopt_status` ASC, `del_flag` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
+  `enum_type_id` bigint NOT NULL COMMENT '枚举类型候选ID',
+  `enum_sort` bigint NULL DEFAULT 0 COMMENT '枚举排序',
+  `enum_label` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '枚举标签',
+  `enum_value` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '枚举值',
+  `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '状态',
+  `adopt_status` tinyint NOT NULL DEFAULT 0 COMMENT '采纳状态：0待采纳 1已采纳 2采纳失败',
+  `adopted_id` bigint NULL DEFAULT NULL COMMENT '已采纳正式数据ID',
+  `adopt_message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳结果信息',
+  `confidence` decimal(6, 5) NULL DEFAULT NULL COMMENT '抽取置信度',
+  `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_om_ai_enum_data_type`(`enum_type_id` ASC, `adopt_status` ASC, `del_flag` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 7 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI候选枚举值' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1506,26 +1592,26 @@ INSERT INTO `om_ai_enum_data` VALUES (6, 1, 2, 1, '服务供应商', '服务供�
 -- ----------------------------
 DROP TABLE IF EXISTS `om_ai_enum_type`;
 CREATE TABLE `om_ai_enum_type`  (
-                                    `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-                                    `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
-                                    `enum_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '枚举名称',
-                                    `enum_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '枚举类型编码',
-                                    `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                    `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '状态',
-                                    `adopt_status` tinyint NOT NULL DEFAULT 0 COMMENT '采纳状态：0待采纳 1已采纳 2采纳失败',
-                                    `adopted_id` bigint NULL DEFAULT NULL COMMENT '已采纳正式数据ID',
-                                    `adopt_message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳结果信息',
-                                    `confidence` decimal(6, 5) NULL DEFAULT NULL COMMENT '抽取置信度',
-                                    `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
-                                    `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                                    `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                    `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                                    `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                    `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                                    `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                    PRIMARY KEY (`id`) USING BTREE,
-                                    INDEX `idx_om_ai_enum_type_task`(`task_id` ASC, `adopt_status` ASC, `del_flag` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
+  `enum_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '枚举名称',
+  `enum_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '枚举类型编码',
+  `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '状态',
+  `adopt_status` tinyint NOT NULL DEFAULT 0 COMMENT '采纳状态：0待采纳 1已采纳 2采纳失败',
+  `adopted_id` bigint NULL DEFAULT NULL COMMENT '已采纳正式数据ID',
+  `adopt_message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳结果信息',
+  `confidence` decimal(6, 5) NULL DEFAULT NULL COMMENT '抽取置信度',
+  `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_om_ai_enum_type_task`(`task_id` ASC, `adopt_status` ASC, `del_flag` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI候选枚举类型' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1539,33 +1625,33 @@ INSERT INTO `om_ai_enum_type` VALUES (2, 1, '供应商分类', 'supplier_categor
 -- ----------------------------
 DROP TABLE IF EXISTS `om_ai_evidence`;
 CREATE TABLE `om_ai_evidence`  (
-                                   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '证据块ID',
-                                   `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
-                                   `file_id` bigint NOT NULL COMMENT '来源文件ID',
-                                   `block_no` int NOT NULL COMMENT '文件内证据块序号',
-                                   `block_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '证据块类型：文本、表格、图片等',
-                                   `page_no` int NULL DEFAULT NULL COMMENT '来源页码',
-                                   `chapter_path` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '章节路径',
-                                   `paragraph_no` int NULL DEFAULT NULL COMMENT '段落序号',
-                                   `table_no` int NULL DEFAULT NULL COMMENT '表格序号',
-                                   `row_no` int NULL DEFAULT NULL COMMENT '表格行号',
-                                   `column_no` int NULL DEFAULT NULL COMMENT '表格列号',
-                                   `image_no` int NULL DEFAULT NULL COMMENT '图片序号',
-                                   `line_start` int NULL DEFAULT NULL COMMENT '起始行号',
-                                   `line_end` int NULL DEFAULT NULL COMMENT '结束行号',
-                                   `bbox_json` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '页面坐标JSON',
-                                   `content` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '证据块原始内容',
-                                   `content_hash` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '证据块内容SHA-256摘要',
-                                   `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                                   `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                   `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                   `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                                   `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                   `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                                   `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                   PRIMARY KEY (`id`) USING BTREE,
-                                   INDEX `idx_om_ai_evidence_task_file`(`task_id` ASC, `file_id` ASC, `block_no` ASC) USING BTREE,
-                                   INDEX `idx_om_ai_evidence_hash`(`content_hash` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '证据块ID',
+  `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
+  `file_id` bigint NOT NULL COMMENT '来源文件ID',
+  `block_no` int NOT NULL COMMENT '文件内证据块序号',
+  `block_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '证据块类型：文本、表格、图片等',
+  `page_no` int NULL DEFAULT NULL COMMENT '来源页码',
+  `chapter_path` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '章节路径',
+  `paragraph_no` int NULL DEFAULT NULL COMMENT '段落序号',
+  `table_no` int NULL DEFAULT NULL COMMENT '表格序号',
+  `row_no` int NULL DEFAULT NULL COMMENT '表格行号',
+  `column_no` int NULL DEFAULT NULL COMMENT '表格列号',
+  `image_no` int NULL DEFAULT NULL COMMENT '图片序号',
+  `line_start` int NULL DEFAULT NULL COMMENT '起始行号',
+  `line_end` int NULL DEFAULT NULL COMMENT '结束行号',
+  `bbox_json` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '页面坐标JSON',
+  `content` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '证据块原始内容',
+  `content_hash` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '证据块内容SHA-256摘要',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_om_ai_evidence_task_file`(`task_id` ASC, `file_id` ASC, `block_no` ASC) USING BTREE,
+  INDEX `idx_om_ai_evidence_hash`(`content_hash` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 28 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI解析原子证据' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1604,28 +1690,28 @@ INSERT INTO `om_ai_evidence` VALUES (27, 1, 1, 27, 'PARAGRAPH', NULL, NULL, 27, 
 -- ----------------------------
 DROP TABLE IF EXISTS `om_ai_file`;
 CREATE TABLE `om_ai_file`  (
-                               `id` bigint NOT NULL AUTO_INCREMENT COMMENT '文件ID',
-                               `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
-                               `source_file_id` bigint NULL DEFAULT NULL COMMENT '系统文件编号；用户上传文件为空',
-                               `file_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '原始文件名称',
-                               `file_url` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '文件存储地址',
-                               `file_ext` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '文件扩展名',
-                               `file_size` bigint NULL DEFAULT NULL COMMENT '文件大小（字节）',
-                               `content_hash` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '文件内容SHA-256摘要',
-                               `parse_status` tinyint NOT NULL DEFAULT 0 COMMENT '解析状态：0待解析 1解析中 2解析成功 3解析失败',
-                               `page_count` int NULL DEFAULT NULL COMMENT '文件页数',
-                               `block_count` int NULL DEFAULT NULL COMMENT '解析证据块数量',
-                               `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
-                               `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                               `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                               `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                               `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                               `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                               `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                               `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                               PRIMARY KEY (`id`) USING BTREE,
-                               INDEX `idx_om_ai_file_task`(`task_id` ASC, `del_flag` ASC) USING BTREE,
-                               INDEX `idx_om_ai_file_source`(`source_file_id` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '文件ID',
+  `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
+  `source_file_id` bigint NULL DEFAULT NULL COMMENT '系统文件编号；用户上传文件为空',
+  `file_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '原始文件名称',
+  `file_url` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '文件存储地址',
+  `file_ext` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '文件扩展名',
+  `file_size` bigint NULL DEFAULT NULL COMMENT '文件大小（字节）',
+  `content_hash` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '文件内容SHA-256摘要',
+  `parse_status` tinyint NOT NULL DEFAULT 0 COMMENT '解析状态：0待解析 1解析中 2解析成功 3解析失败',
+  `page_count` int NULL DEFAULT NULL COMMENT '文件页数',
+  `block_count` int NULL DEFAULT NULL COMMENT '解析证据块数量',
+  `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_om_ai_file_task`(`task_id` ASC, `del_flag` ASC) USING BTREE,
+  INDEX `idx_om_ai_file_source`(`source_file_id` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI辅助建模文件' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1638,27 +1724,27 @@ INSERT INTO `om_ai_file` VALUES (1, 1, NULL, '采购业务文档.docx', '/2026/1
 -- ----------------------------
 DROP TABLE IF EXISTS `om_ai_object`;
 CREATE TABLE `om_ai_object`  (
-                                 `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-                                 `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
-                                 `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '名称',
-                                 `color` varchar(7) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '#3B68C2' COMMENT '对象类型颜色',
-                                 `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                 `parent_candidate_id` bigint NULL DEFAULT NULL COMMENT '父对象类型候选ID',
-                                 `order_num` bigint NULL DEFAULT 0 COMMENT '显示顺序',
-                                 `adopt_status` tinyint NOT NULL DEFAULT 0 COMMENT '采纳状态：0待采纳 1已采纳 2采纳失败',
-                                 `adopted_id` bigint NULL DEFAULT NULL COMMENT '已采纳正式数据ID',
-                                 `adopt_message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳结果信息',
-                                 `confidence` decimal(6, 5) NULL DEFAULT NULL COMMENT '抽取置信度',
-                                 `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
-                                 `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                                 `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                 `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                 `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                                 `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                 `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                                 `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                 PRIMARY KEY (`id`) USING BTREE,
-                                 INDEX `idx_om_ai_object_task`(`task_id` ASC, `adopt_status` ASC, `del_flag` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '名称',
+  `color` varchar(7) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '#3B68C2' COMMENT '对象类型颜色',
+  `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `parent_candidate_id` bigint NULL DEFAULT NULL COMMENT '父对象类型候选ID',
+  `order_num` bigint NULL DEFAULT 0 COMMENT '显示顺序',
+  `adopt_status` tinyint NOT NULL DEFAULT 0 COMMENT '采纳状态：0待采纳 1已采纳 2采纳失败',
+  `adopted_id` bigint NULL DEFAULT NULL COMMENT '已采纳正式数据ID',
+  `adopt_message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳结果信息',
+  `confidence` decimal(6, 5) NULL DEFAULT NULL COMMENT '抽取置信度',
+  `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_om_ai_object_task`(`task_id` ASC, `adopt_status` ASC, `del_flag` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 5 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI候选对象类型' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1674,19 +1760,19 @@ INSERT INTO `om_ai_object` VALUES (4, 1, '采购明细', '#79ADBF', '订单内�
 -- ----------------------------
 DROP TABLE IF EXISTS `om_ai_object_target`;
 CREATE TABLE `om_ai_object_target`  (
-                                        `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-                                        `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
-                                        `object_candidate_id` bigint NOT NULL COMMENT '对象类型候选ID',
-                                        `target_candidate_id` bigint NOT NULL COMMENT '建模目标候选ID',
-                                        `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                                        `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                        `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                        `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                                        `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                        `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                                        `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                        PRIMARY KEY (`id`) USING BTREE,
-                                        UNIQUE INDEX `uk_om_ai_object_target`(`object_candidate_id` ASC, `target_candidate_id` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
+  `object_candidate_id` bigint NOT NULL COMMENT '对象类型候选ID',
+  `target_candidate_id` bigint NOT NULL COMMENT '建模目标候选ID',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_om_ai_object_target`(`object_candidate_id` ASC, `target_candidate_id` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 9 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI候选对象目标关系' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1706,28 +1792,28 @@ INSERT INTO `om_ai_object_target` VALUES (8, 1, 4, 3, NULL, NULL, '2026-10-31 20
 -- ----------------------------
 DROP TABLE IF EXISTS `om_ai_relation`;
 CREATE TABLE `om_ai_relation`  (
-                                   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-                                   `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
-                                   `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '名称',
-                                   `description` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                   `start_object_candidate_id` bigint NOT NULL COMMENT '起点对象类型候选ID',
-                                   `end_object_candidate_id` bigint NOT NULL COMMENT '终点对象类型候选ID',
-                                   `reversible_flag` tinyint NULL DEFAULT 0 COMMENT '是否可逆：0否 1是',
-                                   `reverse_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '反向关系名称',
-                                   `adopt_status` tinyint NOT NULL DEFAULT 0 COMMENT '采纳状态：0待采纳 1已采纳 2采纳失败',
-                                   `adopted_id` bigint NULL DEFAULT NULL COMMENT '已采纳正式数据ID',
-                                   `adopt_message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳结果信息',
-                                   `confidence` decimal(6, 5) NULL DEFAULT NULL COMMENT '抽取置信度',
-                                   `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
-                                   `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                                   `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                   `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                   `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                                   `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                   `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                                   `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                   PRIMARY KEY (`id`) USING BTREE,
-                                   INDEX `idx_om_ai_relation_task`(`task_id` ASC, `adopt_status` ASC, `del_flag` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '名称',
+  `description` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `start_object_candidate_id` bigint NOT NULL COMMENT '起点对象类型候选ID',
+  `end_object_candidate_id` bigint NOT NULL COMMENT '终点对象类型候选ID',
+  `reversible_flag` tinyint NULL DEFAULT 0 COMMENT '是否可逆：0否 1是',
+  `reverse_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '反向关系名称',
+  `adopt_status` tinyint NOT NULL DEFAULT 0 COMMENT '采纳状态：0待采纳 1已采纳 2采纳失败',
+  `adopted_id` bigint NULL DEFAULT NULL COMMENT '已采纳正式数据ID',
+  `adopt_message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳结果信息',
+  `confidence` decimal(6, 5) NULL DEFAULT NULL COMMENT '抽取置信度',
+  `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_om_ai_relation_task`(`task_id` ASC, `adopt_status` ASC, `del_flag` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 5 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI候选对象关系' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1743,19 +1829,19 @@ INSERT INTO `om_ai_relation` VALUES (4, 1, '对应物料', '采购明细记录�
 -- ----------------------------
 DROP TABLE IF EXISTS `om_ai_relation_target`;
 CREATE TABLE `om_ai_relation_target`  (
-                                          `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-                                          `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
-                                          `relation_candidate_id` bigint NOT NULL COMMENT '对象关系候选ID',
-                                          `target_candidate_id` bigint NOT NULL COMMENT '建模目标候选ID',
-                                          `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                                          `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                          `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                          `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                                          `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                          `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                                          `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                          PRIMARY KEY (`id`) USING BTREE,
-                                          UNIQUE INDEX `uk_om_ai_relation_target`(`relation_candidate_id` ASC, `target_candidate_id` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
+  `relation_candidate_id` bigint NOT NULL COMMENT '对象关系候选ID',
+  `target_candidate_id` bigint NOT NULL COMMENT '建模目标候选ID',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_om_ai_relation_target`(`relation_candidate_id` ASC, `target_candidate_id` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 5 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI候选关系目标关系' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1771,34 +1857,34 @@ INSERT INTO `om_ai_relation_target` VALUES (4, 1, 4, 3, NULL, NULL, '2026-10-31 
 -- ----------------------------
 DROP TABLE IF EXISTS `om_ai_stage`;
 CREATE TABLE `om_ai_stage`  (
-                                `id` bigint NOT NULL AUTO_INCREMENT COMMENT '阶段记录ID',
-                                `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
-                                `stage_code` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '阶段编码',
-                                `stage_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '阶段名称',
-                                `status` tinyint NOT NULL DEFAULT 0 COMMENT '阶段状态：0等待 1执行中 2成功 3失败',
-                                `sequence_no` int NOT NULL COMMENT '阶段执行顺序',
-                                `progress` int NOT NULL DEFAULT 0 COMMENT '阶段进度（0-100）',
-                                `model_key_id` bigint NULL DEFAULT NULL COMMENT '本阶段使用的模型密钥ID',
-                                `model_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '本阶段使用的模型名称',
-                                `prompt_resource` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '本阶段使用的提示词资源文件',
-                                `input_count` int NULL DEFAULT 0 COMMENT '输入证据块数量',
-                                `output_count` int NULL DEFAULT 0 COMMENT '输出候选数据数量',
-                                `token_count` int NULL DEFAULT 0 COMMENT '模型消耗Token数量',
-                                `duration_ms` bigint NULL DEFAULT 0 COMMENT '阶段耗时（毫秒）',
-                                `summary` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '阶段执行摘要',
-                                `reasoning_content` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '模型流式中文分析过程',
-                                `error_message` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '阶段错误信息',
-                                `started_time` datetime NULL DEFAULT NULL COMMENT '阶段开始时间',
-                                `finished_time` datetime NULL DEFAULT NULL COMMENT '阶段完成时间',
-                                `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                                `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                                `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                                `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                PRIMARY KEY (`id`) USING BTREE,
-                                INDEX `idx_om_ai_stage_task`(`task_id` ASC, `sequence_no` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '阶段记录ID',
+  `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
+  `stage_code` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '阶段编码',
+  `stage_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '阶段名称',
+  `status` tinyint NOT NULL DEFAULT 0 COMMENT '阶段状态：0等待 1执行中 2成功 3失败',
+  `sequence_no` int NOT NULL COMMENT '阶段执行顺序',
+  `progress` int NOT NULL DEFAULT 0 COMMENT '阶段进度（0-100）',
+  `model_key_id` bigint NULL DEFAULT NULL COMMENT '本阶段使用的模型密钥ID',
+  `model_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '本阶段使用的模型名称',
+  `prompt_resource` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '本阶段使用的提示词资源文件',
+  `input_count` int NULL DEFAULT 0 COMMENT '输入证据块数量',
+  `output_count` int NULL DEFAULT 0 COMMENT '输出候选数据数量',
+  `token_count` int NULL DEFAULT 0 COMMENT '模型消耗Token数量',
+  `duration_ms` bigint NULL DEFAULT 0 COMMENT '阶段耗时（毫秒）',
+  `summary` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '阶段执行摘要',
+  `reasoning_content` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '模型流式中文分析过程',
+  `error_message` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '阶段错误信息',
+  `started_time` datetime NULL DEFAULT NULL COMMENT '阶段开始时间',
+  `finished_time` datetime NULL DEFAULT NULL COMMENT '阶段完成时间',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_om_ai_stage_task`(`task_id` ASC, `sequence_no` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 8 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI解析阶段记录' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1817,31 +1903,31 @@ INSERT INTO `om_ai_stage` VALUES (7, 1, 'FINISH', '任务完成', 2, 7, 100, NUL
 -- ----------------------------
 DROP TABLE IF EXISTS `om_ai_target`;
 CREATE TABLE `om_ai_target`  (
-                                 `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-                                 `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
-                                 `candidate_key` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '模型生成的稳定候选键',
-                                 `question` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '目标问题',
-                                 `question_source` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '问题来源',
-                                 `business_scenarios` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '业务场景',
-                                 `priority` int NULL DEFAULT NULL COMMENT '优先级',
-                                 `accept_criterion` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '验收标准',
-                                 `accept_status` varchar(2) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '0' COMMENT '验证状态：0待验证 1已覆盖 2未覆盖',
-                                 `related_element_count` int NOT NULL DEFAULT 0 COMMENT '关联元素数量',
-                                 `adopt_status` tinyint NOT NULL DEFAULT 0 COMMENT '采纳状态：0待采纳 1已采纳 2采纳失败',
-                                 `adopted_id` bigint NULL DEFAULT NULL COMMENT '已采纳正式数据ID',
-                                 `adopt_message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳结果信息',
-                                 `confidence` decimal(6, 5) NULL DEFAULT NULL COMMENT '抽取置信度',
-                                 `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
-                                 `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                                 `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                 `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                 `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                                 `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                 `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                                 `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                 PRIMARY KEY (`id`) USING BTREE,
-                                 INDEX `idx_om_ai_target_task`(`task_id` ASC, `adopt_status` ASC, `del_flag` ASC) USING BTREE,
-                                 INDEX `idx_om_ai_target_candidate_key`(`task_id` ASC, `candidate_key` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
+  `candidate_key` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '模型生成的稳定候选键',
+  `question` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '目标问题',
+  `question_source` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '问题来源',
+  `business_scenarios` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '业务场景',
+  `priority` int NULL DEFAULT NULL COMMENT '优先级',
+  `accept_criterion` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '验收标准',
+  `accept_status` varchar(2) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '0' COMMENT '验证状态：0待验证 1已覆盖 2未覆盖',
+  `related_element_count` int NOT NULL DEFAULT 0 COMMENT '关联元素数量',
+  `adopt_status` tinyint NOT NULL DEFAULT 0 COMMENT '采纳状态：0待采纳 1已采纳 2采纳失败',
+  `adopted_id` bigint NULL DEFAULT NULL COMMENT '已采纳正式数据ID',
+  `adopt_message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳结果信息',
+  `confidence` decimal(6, 5) NULL DEFAULT NULL COMMENT '抽取置信度',
+  `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_om_ai_target_task`(`task_id` ASC, `adopt_status` ASC, `del_flag` ASC) USING BTREE,
+  INDEX `idx_om_ai_target_candidate_key`(`task_id` ASC, `candidate_key` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 4 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI候选建模目标' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1856,28 +1942,28 @@ INSERT INTO `om_ai_target` VALUES (3, 1, 'target:物料需求统计', '物料需
 -- ----------------------------
 DROP TABLE IF EXISTS `om_ai_task`;
 CREATE TABLE `om_ai_task`  (
-                               `id` bigint NOT NULL AUTO_INCREMENT COMMENT '任务ID',
-                               `task_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务名称',
-                               `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '任务描述',
-                               `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区ID',
-                               `version_id` bigint NOT NULL COMMENT '项目版本ID',
-                               `file_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'UPLOAD' COMMENT '文件来源：UPLOAD用户上传，SYSTEM系统文件',
-                               `status` tinyint NOT NULL DEFAULT 0 COMMENT '0待执行 1解析中 2解析成功 3解析失败',
-                               `current_stage` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '当前阶段',
-                               `candidate_count` int NOT NULL DEFAULT 0 COMMENT '候选数据数量',
-                               `started_time` datetime NULL DEFAULT NULL COMMENT '开始时间',
-                               `finished_time` datetime NULL DEFAULT NULL COMMENT '完成时间',
-                               `failure_reason` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '失败原因',
-                               `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志',
-                               `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                               `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                               `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                               `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                               `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                               `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                               `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                               PRIMARY KEY (`id`) USING BTREE,
-                               INDEX `idx_om_ai_task_version`(`version_id` ASC, `status` ASC, `del_flag` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '任务ID',
+  `task_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务名称',
+  `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '任务描述',
+  `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区ID',
+  `version_id` bigint NOT NULL COMMENT '项目版本ID',
+  `file_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'UPLOAD' COMMENT '文件来源：UPLOAD用户上传，SYSTEM系统文件',
+  `status` tinyint NOT NULL DEFAULT 0 COMMENT '0待执行 1解析中 2解析成功 3解析失败',
+  `current_stage` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '当前阶段',
+  `candidate_count` int NOT NULL DEFAULT 0 COMMENT '候选数据数量',
+  `started_time` datetime NULL DEFAULT NULL COMMENT '开始时间',
+  `finished_time` datetime NULL DEFAULT NULL COMMENT '完成时间',
+  `failure_reason` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '失败原因',
+  `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_om_ai_task_version`(`version_id` ASC, `status` ASC, `del_flag` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 12 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI辅助建模任务' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1900,28 +1986,28 @@ INSERT INTO `om_ai_task` VALUES (11, '项目合同信息抽取', '解析项目�
 -- ----------------------------
 DROP TABLE IF EXISTS `om_ai_term`;
 CREATE TABLE `om_ai_term`  (
-                               `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-                               `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
-                               `std_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '标准名称',
-                               `en_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '英文名称',
-                               `alias` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '别名',
-                               `abbr` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '缩写',
-                               `source` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '来源',
-                               `description` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                               `adopt_status` tinyint NOT NULL DEFAULT 0 COMMENT '采纳状态：0待采纳 1已采纳 2采纳失败',
-                               `adopted_id` bigint NULL DEFAULT NULL COMMENT '已采纳正式数据ID',
-                               `adopt_message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳结果信息',
-                               `confidence` decimal(6, 5) NULL DEFAULT NULL COMMENT '抽取置信度',
-                               `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
-                               `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
-                               `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                               `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                               `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
-                               `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                               `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                               `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                               PRIMARY KEY (`id`) USING BTREE,
-                               INDEX `idx_om_ai_term_task`(`task_id` ASC, `adopt_status` ASC, `del_flag` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `task_id` bigint NOT NULL COMMENT 'AI建模任务ID',
+  `std_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '标准名称',
+  `en_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '英文名称',
+  `alias` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '别名',
+  `abbr` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '缩写',
+  `source` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '来源',
+  `description` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `adopt_status` tinyint NOT NULL DEFAULT 0 COMMENT '采纳状态：0待采纳 1已采纳 2采纳失败',
+  `adopted_id` bigint NULL DEFAULT NULL COMMENT '已采纳正式数据ID',
+  `adopt_message` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '采纳结果信息',
+  `confidence` decimal(6, 5) NULL DEFAULT NULL COMMENT '抽取置信度',
+  `del_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '删除标志：0未删除 1已删除',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人ID',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人ID',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_om_ai_term_task`(`task_id` ASC, `adopt_status` ASC, `del_flag` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 6 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'AI候选术语' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1938,28 +2024,28 @@ INSERT INTO `om_ai_term` VALUES (5, 1, '组织', '', '', '', '公司层面的组
 -- ----------------------------
 DROP TABLE IF EXISTS `om_constraint_rule`;
 CREATE TABLE `om_constraint_rule`  (
-                                       `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                       `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区id',
-                                       `version_id` bigint NULL DEFAULT NULL COMMENT '版本id',
-                                       `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '规则名称',
-                                       `description` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '规则描述',
-                                       `applicable_type` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '适用类型;0：对象类型，1：属性，2：对象类型关系',
-                                       `data_type` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '数据类型',
-                                       `required_flag` tinyint(1) NULL DEFAULT 0 COMMENT '是否必填;0: 否，1: 是',
-                                       `min_value` decimal(38, 10) NULL DEFAULT NULL COMMENT '数值下限',
-                                       `max_value` decimal(38, 10) NULL DEFAULT NULL COMMENT '数值上限',
-                                       `text_length` int NULL DEFAULT NULL COMMENT '文本最大允许字符数',
-                                       `allowed_values` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '允许值',
-                                       `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                       `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                       `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                       `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                       `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                       `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                       `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                       `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                       `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                       PRIMARY KEY (`id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区id',
+  `version_id` bigint NULL DEFAULT NULL COMMENT '版本id',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '规则名称',
+  `description` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '规则描述',
+  `applicable_type` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '适用类型;0：对象类型，1：属性，2：对象类型关系',
+  `data_type` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '数据类型',
+  `required_flag` tinyint(1) NULL DEFAULT 0 COMMENT '是否必填;0: 否，1: 是',
+  `min_value` decimal(38, 10) NULL DEFAULT NULL COMMENT '数值下限',
+  `max_value` decimal(38, 10) NULL DEFAULT NULL COMMENT '数值上限',
+  `text_length` int NULL DEFAULT NULL COMMENT '文本最大允许字符数',
+  `allowed_values` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '允许值',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '约束规则表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -1971,26 +2057,26 @@ CREATE TABLE `om_constraint_rule`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `om_data_rule`;
 CREATE TABLE `om_data_rule`  (
-                                 `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                 `version_id` bigint NOT NULL COMMENT '项目版本id',
-                                 `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '数据规则名称',
-                                 `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                 `type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '规则类型;REQUIRED：必填，ENUM：枚举，RANGE：取值范围，FORMAT：格式校验',
-                                 `level` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'INFO' COMMENT '级别;INFO：提示，WARNING：警告，ERROR：错误',
-                                 `condition_relation` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'OR' COMMENT '失败条件关系;AND全部满足,OR任一满足',
-                                 `conditions` json NOT NULL COMMENT '有序失败条件数组;objectTypeId：对象类型ID；attributeId：属性ID；operator：比较符；value：条件值',
-                                 `failure_message` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '失败提示',
-                                 `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                 `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                 `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                 `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                 `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                 `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                 `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                 `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                 `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                 PRIMARY KEY (`id`) USING BTREE,
-                                 INDEX `idx_version_del_name`(`version_id` ASC, `del_flag` ASC, `name` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `version_id` bigint NOT NULL COMMENT '项目版本id',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '数据规则名称',
+  `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '规则类型;REQUIRED：必填，ENUM：枚举，RANGE：取值范围，FORMAT：格式校验',
+  `level` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'INFO' COMMENT '级别;INFO：提示，WARNING：警告，ERROR：错误',
+  `condition_relation` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'OR' COMMENT '失败条件关系;AND全部满足,OR任一满足',
+  `conditions` json NOT NULL COMMENT '有序失败条件数组;objectTypeId：对象类型ID；attributeId：属性ID；operator：比较符；value：条件值',
+  `failure_message` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '失败提示',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_version_del_name`(`version_id` ASC, `del_flag` ASC, `name` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 13 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '数据规则表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -2014,40 +2100,40 @@ INSERT INTO `om_data_rule` VALUES (12, 1, '出库经办与库位同时缺失提�
 -- ----------------------------
 DROP TABLE IF EXISTS `om_data_type`;
 CREATE TABLE `om_data_type`  (
-                                 `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                 `version_id` bigint NOT NULL COMMENT '项目版本id',
-                                 `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '名称',
-                                 `data_type` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '数据类型;文本；布尔；小数；整数；日期',
-                                 `description` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                 `unit` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '单位;小数、整数展示',
-                                 `decimal_places` int NULL DEFAULT NULL COMMENT '小数位数;小数展示',
-                                 `format` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '格式;日期展示',
-                                 `enum_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型;枚举展示',
-                                 `max_length` int NULL DEFAULT NULL COMMENT '最大长度',
-                                 `min_length` int NULL DEFAULT NULL COMMENT '最小长度',
-                                 `earliest_time` datetime NULL DEFAULT NULL COMMENT '最早日期',
-                                 `latest_time` datetime NULL DEFAULT NULL COMMENT '最晚日期',
-                                 `true_value` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'true 对应文案',
-                                 `false_value` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'false 对应文案',
-                                 `all_places` int NULL DEFAULT NULL COMMENT '总位数',
-                                 `validation_type` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '文本格式校验编码',
-                                 `validation_pattern` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '自定义正则表达式',
-                                 `example_value` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '示例值',
-                                 `min_value` decimal(65, 20) NULL DEFAULT NULL COMMENT '数值最小值',
-                                 `max_value` decimal(65, 20) NULL DEFAULT NULL COMMENT '数值最大值',
-                                 `enum_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PROJECT' COMMENT '枚举来源;PROJECT当前项目版本，GLOBAL全局',
-                                 `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态：0禁用，1启用',
-                                 `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                 `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                 `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                 `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                 `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                 `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                 `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                 `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                 `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                 PRIMARY KEY (`id`) USING BTREE,
-                                 INDEX `idx_version_id`(`version_id` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `version_id` bigint NOT NULL COMMENT '项目版本id',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '名称',
+  `data_type` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '数据类型;文本；布尔；小数；整数；日期',
+  `description` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `unit` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '单位;小数、整数展示',
+  `decimal_places` int NULL DEFAULT NULL COMMENT '小数位数;小数展示',
+  `format` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '格式;日期展示',
+  `enum_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型;枚举展示',
+  `max_length` int NULL DEFAULT NULL COMMENT '最大长度',
+  `min_length` int NULL DEFAULT NULL COMMENT '最小长度',
+  `earliest_time` datetime NULL DEFAULT NULL COMMENT '最早日期',
+  `latest_time` datetime NULL DEFAULT NULL COMMENT '最晚日期',
+  `true_value` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'true 对应文案',
+  `false_value` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'false 对应文案',
+  `all_places` int NULL DEFAULT NULL COMMENT '总位数',
+  `validation_type` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '文本格式校验编码',
+  `validation_pattern` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '自定义正则表达式',
+  `example_value` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '示例值',
+  `min_value` decimal(65, 20) NULL DEFAULT NULL COMMENT '数值最小值',
+  `max_value` decimal(65, 20) NULL DEFAULT NULL COMMENT '数值最大值',
+  `enum_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PROJECT' COMMENT '枚举来源;PROJECT当前项目版本，GLOBAL全局',
+  `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态：0禁用，1启用',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_version_id`(`version_id` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 26 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '本体建模数据类型' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -2084,25 +2170,25 @@ INSERT INTO `om_data_type` VALUES (25, 1, '订单金额', 2, '采购订单或收
 -- ----------------------------
 DROP TABLE IF EXISTS `om_enum_data`;
 CREATE TABLE `om_enum_data`  (
-                                 `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区id',
-                                 `version_id` bigint NULL DEFAULT NULL COMMENT '版本id',
-                                 `enum_code` bigint NOT NULL AUTO_INCREMENT COMMENT '枚举编码',
-                                 `enum_sort` int NULL DEFAULT 0 COMMENT '枚举排序',
-                                 `enum_label` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举标签',
-                                 `enum_value` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举键值',
-                                 `enum_type` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型',
-                                 `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                 `status` tinyint UNSIGNED NULL DEFAULT 0 COMMENT '状态;0：正常，1：停用',
-                                 `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                 `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                 `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                 `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                 `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                 `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                 `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                 `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                 `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                 PRIMARY KEY (`enum_code`) USING BTREE
+  `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区id',
+  `version_id` bigint NULL DEFAULT NULL COMMENT '版本id',
+  `enum_code` bigint NOT NULL AUTO_INCREMENT COMMENT '枚举编码',
+  `enum_sort` int NULL DEFAULT 0 COMMENT '枚举排序',
+  `enum_label` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举标签',
+  `enum_value` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举键值',
+  `enum_type` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型',
+  `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `status` tinyint UNSIGNED NULL DEFAULT 0 COMMENT '状态;0：正常，1：停用',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`enum_code`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 122 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '枚举数据表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -2235,23 +2321,23 @@ INSERT INTO `om_enum_data` VALUES (1001, 1, 121, 1, '集团总部', 'GROUP', 'or
 -- ----------------------------
 DROP TABLE IF EXISTS `om_enum_type`;
 CREATE TABLE `om_enum_type`  (
-                                 `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区id',
-                                 `version_id` bigint NULL DEFAULT NULL COMMENT '版本id',
-                                 `enum_id` bigint NOT NULL AUTO_INCREMENT COMMENT '枚举主键',
-                                 `enum_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举名称',
-                                 `enum_type` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型',
-                                 `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                 `status` tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '状态;0：正常，1：停用',
-                                 `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                 `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                 `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                 `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                 `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                 `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                 `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                 `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                 `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                 PRIMARY KEY (`enum_id`) USING BTREE
+  `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区id',
+  `version_id` bigint NULL DEFAULT NULL COMMENT '版本id',
+  `enum_id` bigint NOT NULL AUTO_INCREMENT COMMENT '枚举主键',
+  `enum_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举名称',
+  `enum_type` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型',
+  `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `status` tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '状态;0：正常，1：停用',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`enum_id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 12 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '枚举类型表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -2274,39 +2360,39 @@ INSERT INTO `om_enum_type` VALUES (1001, 1, 11, '组织类别', 'organization_ca
 -- ----------------------------
 DROP TABLE IF EXISTS `om_model_axiom`;
 CREATE TABLE `om_model_axiom`  (
-                                   `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                   `version_id` bigint NOT NULL COMMENT '项目版本id',
-                                   `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '模型公理名称',
-                                   `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                   `type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '公理类型;SUBCLASS：子类型，EQUIVALENT：等价，DISJOINT：互斥，DOMAIN_RANGE：Domain/Range，PROPERTY_RANGE：属性范围',
-                                   `level` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'INFO' COMMENT '级别;INFO：提示，WARNING：警告，ERROR：错误',
-                                   `object_type_id` bigint NULL DEFAULT NULL COMMENT '对象类型id;子类型、对象类型A或属性所属对象类型',
-                                   `other_type_id` bigint NULL DEFAULT NULL COMMENT '另一对象类型id;父类型或对象类型B',
-                                   `relation_id` bigint NULL DEFAULT NULL COMMENT '对象类型关系id;关联om_object_type_relation',
-                                   `relation_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '关系名称',
-                                   `domain_id` bigint NULL DEFAULT NULL COMMENT 'Domain对象类型id',
-                                   `range_id` bigint NULL DEFAULT NULL COMMENT 'Range对象类型id',
-                                   `attribute_id` bigint NULL DEFAULT NULL COMMENT '数据属性id;关联om_object_type_attribute',
-                                   `type_category` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '属性值类型分类;1：基础数据类型，2：业务数据类型',
-                                   `basic_type_code` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '基础类型编码;0：文本，1：整数，2：小数，3：布尔，4：日期，5：枚举',
-                                   `business_type_id` bigint NULL DEFAULT NULL COMMENT '业务类型id;按来源关联om_data_type或basic_data_type',
-                                   `business_type_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '业务类型来源;PROJECT当前项目版本,GLOBAL全局',
-                                   `unit` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '单位;基础整数、小数展示',
-                                   `decimal_places` int NULL DEFAULT NULL COMMENT '小数位数;基础小数展示',
-                                   `format` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '日期格式;基础日期展示',
-                                   `enum_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型编码;基础枚举展示',
-                                   `enum_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举来源;PROJECT当前项目版本,GLOBAL全局',
-                                   `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                   `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                   `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                   `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                   `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                   `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                   `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                   PRIMARY KEY (`id`) USING BTREE,
-                                   INDEX `idx_version_del_name`(`version_id` ASC, `del_flag` ASC, `name` ASC) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `version_id` bigint NOT NULL COMMENT '项目版本id',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '模型公理名称',
+  `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '公理类型;SUBCLASS：子类型，EQUIVALENT：等价，DISJOINT：互斥，DOMAIN_RANGE：Domain/Range，PROPERTY_RANGE：属性范围',
+  `level` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'INFO' COMMENT '级别;INFO：提示，WARNING：警告，ERROR：错误',
+  `object_type_id` bigint NULL DEFAULT NULL COMMENT '对象类型id;子类型、对象类型A或属性所属对象类型',
+  `other_type_id` bigint NULL DEFAULT NULL COMMENT '另一对象类型id;父类型或对象类型B',
+  `relation_id` bigint NULL DEFAULT NULL COMMENT '对象类型关系id;关联om_object_type_relation',
+  `relation_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '关系名称',
+  `domain_id` bigint NULL DEFAULT NULL COMMENT 'Domain对象类型id',
+  `range_id` bigint NULL DEFAULT NULL COMMENT 'Range对象类型id',
+  `attribute_id` bigint NULL DEFAULT NULL COMMENT '数据属性id;关联om_object_type_attribute',
+  `type_category` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '属性值类型分类;1：基础数据类型，2：业务数据类型',
+  `basic_type_code` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '基础类型编码;0：文本，1：整数，2：小数，3：布尔，4：日期，5：枚举',
+  `business_type_id` bigint NULL DEFAULT NULL COMMENT '业务类型id;按来源关联om_data_type或basic_data_type',
+  `business_type_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '业务类型来源;PROJECT当前项目版本,GLOBAL全局',
+  `unit` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '单位;基础整数、小数展示',
+  `decimal_places` int NULL DEFAULT NULL COMMENT '小数位数;基础小数展示',
+  `format` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '日期格式;基础日期展示',
+  `enum_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型编码;基础枚举展示',
+  `enum_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举来源;PROJECT当前项目版本,GLOBAL全局',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_version_del_name`(`version_id` ASC, `del_flag` ASC, `name` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 23 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '模型公理表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -2340,25 +2426,25 @@ INSERT INTO `om_model_axiom` VALUES (22, 1, '出库单出库日期属性范围',
 -- ----------------------------
 DROP TABLE IF EXISTS `om_object_type`;
 CREATE TABLE `om_object_type`  (
-                                   `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                   `workspace_id` bigint NOT NULL COMMENT '工作区id',
-                                   `version_id` bigint NULL DEFAULT NULL COMMENT '版本id',
-                                   `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '对象类型名称',
-                                   `color` varchar(7) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '#3B68C2' COMMENT '对象类型颜色',
-                                   `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                                   `parent_id` bigint NULL DEFAULT 0 COMMENT '父级id',
-                                   `ancestors` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '祖级列表',
-                                   `order_num` int NULL DEFAULT 0 COMMENT '显示顺序',
-                                   `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                   `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                   `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                   `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                   `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                   `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                   `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                   PRIMARY KEY (`id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NOT NULL COMMENT '工作区id',
+  `version_id` bigint NULL DEFAULT NULL COMMENT '版本id',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '对象类型名称',
+  `color` varchar(7) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '#3B68C2' COMMENT '对象类型颜色',
+  `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `parent_id` bigint NULL DEFAULT 0 COMMENT '父级id',
+  `ancestors` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '祖级列表',
+  `order_num` int NULL DEFAULT 0 COMMENT '显示顺序',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 12 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '对象类型表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -2381,32 +2467,32 @@ INSERT INTO `om_object_type` VALUES (11, 1001, 1, '组织', '#B16C27', '具有�
 -- ----------------------------
 DROP TABLE IF EXISTS `om_object_type_attribute`;
 CREATE TABLE `om_object_type_attribute`  (
-                                             `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                             `workspace_id` bigint NOT NULL COMMENT '工作区id',
-                                             `version_id` bigint NULL DEFAULT NULL COMMENT '版本id',
-                                             `object_type_id` bigint NOT NULL COMMENT '对象类型id',
-                                             `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '属性名称',
-                                             `code` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '属性代码，在对象类型内唯一',
-                                             `type_category` tinyint UNSIGNED NOT NULL DEFAULT 1 COMMENT '类型分类;1：基础数据类型，2：业务数据类型',
-                                             `basic_type_code` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '基础类型编码;0文本,1整数,2小数,3布尔,4日期,5枚举',
-                                             `business_type_id` bigint NULL DEFAULT NULL COMMENT '业务类型id，按来源关联om_data_type或basic_data_type',
-                                             `business_type_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '业务类型来源;PROJECT当前项目版本,GLOBAL全局',
-                                             `unit` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '单位',
-                                             `decimal_places` int NULL DEFAULT NULL COMMENT '小数位数',
-                                             `format` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '日期格式',
-                                             `enum_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型编码',
-                                             `enum_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举来源;PROJECT当前项目版本,GLOBAL全局',
-                                             `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '属性描述',
-                                             `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                             `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                             `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                             `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                             `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                             `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                             `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                             `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                             `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                             PRIMARY KEY (`id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NOT NULL COMMENT '工作区id',
+  `version_id` bigint NULL DEFAULT NULL COMMENT '版本id',
+  `object_type_id` bigint NOT NULL COMMENT '对象类型id',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '属性名称',
+  `code` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '属性代码，在对象类型内唯一',
+  `type_category` tinyint UNSIGNED NOT NULL DEFAULT 1 COMMENT '类型分类;1：基础数据类型，2：业务数据类型',
+  `basic_type_code` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '基础类型编码;0文本,1整数,2小数,3布尔,4日期,5枚举',
+  `business_type_id` bigint NULL DEFAULT NULL COMMENT '业务类型id，按来源关联om_data_type或basic_data_type',
+  `business_type_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '业务类型来源;PROJECT当前项目版本,GLOBAL全局',
+  `unit` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '单位',
+  `decimal_places` int NULL DEFAULT NULL COMMENT '小数位数',
+  `format` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '日期格式',
+  `enum_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举类型编码',
+  `enum_source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '枚举来源;PROJECT当前项目版本,GLOBAL全局',
+  `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '属性描述',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 122 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '对象类型属性表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -2539,25 +2625,25 @@ INSERT INTO `om_object_type_attribute` VALUES (121, 1001, 1, 11, '组织编码',
 -- ----------------------------
 DROP TABLE IF EXISTS `om_object_type_relation`;
 CREATE TABLE `om_object_type_relation`  (
-                                            `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                            `workspace_id` bigint NOT NULL COMMENT '工作区id',
-                                            `version_id` bigint NULL DEFAULT NULL COMMENT '版本id',
-                                            `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '关系名称',
-                                            `description` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '关系描述',
-                                            `start_type_id` bigint NULL DEFAULT NULL COMMENT '起点对象类型id',
-                                            `end_type_id` bigint NULL DEFAULT NULL COMMENT '终点对象类型id',
-                                            `reversible_flag` tinyint UNSIGNED NULL DEFAULT 0 COMMENT '是否可逆;0：否，1：是',
-                                            `reverse_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '反向名称',
-                                            `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                            `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                            `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                            `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                            `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                            `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                            `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                            `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                            `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                            PRIMARY KEY (`id`, `workspace_id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NOT NULL COMMENT '工作区id',
+  `version_id` bigint NULL DEFAULT NULL COMMENT '版本id',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '关系名称',
+  `description` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '关系描述',
+  `start_type_id` bigint NULL DEFAULT NULL COMMENT '起点对象类型id',
+  `end_type_id` bigint NULL DEFAULT NULL COMMENT '终点对象类型id',
+  `reversible_flag` tinyint UNSIGNED NULL DEFAULT 0 COMMENT '是否可逆;0：否，1：是',
+  `reverse_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '反向名称',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`, `workspace_id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 12 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '对象类型关系表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -2580,21 +2666,21 @@ INSERT INTO `om_object_type_relation` VALUES (11, 1001, 1, '管理', '组织负�
 -- ----------------------------
 DROP TABLE IF EXISTS `om_object_type_target`;
 CREATE TABLE `om_object_type_target`  (
-                                          `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                          `workspace_id` bigint NOT NULL COMMENT '工作区id',
-                                          `version_id` bigint NULL DEFAULT NULL COMMENT '版本id',
-                                          `target_id` bigint NOT NULL COMMENT '建模目标id',
-                                          `object_type_id` bigint NOT NULL COMMENT '对象类型id',
-                                          `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                          `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                          `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                          `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                          `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                          `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                          `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                          `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                          `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                          PRIMARY KEY (`id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NOT NULL COMMENT '工作区id',
+  `version_id` bigint NULL DEFAULT NULL COMMENT '版本id',
+  `target_id` bigint NOT NULL COMMENT '建模目标id',
+  `object_type_id` bigint NOT NULL COMMENT '对象类型id',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 122 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '建模目标与对象类型关联表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -2727,21 +2813,21 @@ INSERT INTO `om_object_type_target` VALUES (121, 1001, 1, 11, 11, 1, 0, '吴同'
 -- ----------------------------
 DROP TABLE IF EXISTS `om_relation_target`;
 CREATE TABLE `om_relation_target`  (
-                                       `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                       `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区id',
-                                       `version_id` bigint NULL DEFAULT NULL COMMENT '版本id',
-                                       `target_id` bigint NULL DEFAULT NULL COMMENT '建模目标id',
-                                       `relation_id` bigint NULL DEFAULT NULL COMMENT '对象类型关系id',
-                                       `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                       `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                       `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                       `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                       `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                       `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                       `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                       `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                       `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                       PRIMARY KEY (`id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NULL DEFAULT NULL COMMENT '工作区id',
+  `version_id` bigint NULL DEFAULT NULL COMMENT '版本id',
+  `target_id` bigint NULL DEFAULT NULL COMMENT '建模目标id',
+  `relation_id` bigint NULL DEFAULT NULL COMMENT '对象类型关系id',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 122 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '对象类型关系与建模目标关联表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -2874,27 +2960,27 @@ INSERT INTO `om_relation_target` VALUES (121, 1001, 1, 11, 11, 1, 0, '吴同', 1
 -- ----------------------------
 DROP TABLE IF EXISTS `om_target`;
 CREATE TABLE `om_target`  (
-                              `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                              `version_id` bigint NOT NULL COMMENT '项目版本id',
-                              `question` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '目标问题',
-                              `question_source` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '问题来源',
-                              `business_scenarios` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '业务场景',
-                              `priority` tinyint UNSIGNED NOT NULL COMMENT '优先级;1低；2中；3高',
-                              `accept_criterion` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '验收标准',
-                              `accept_status` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '验证状态;0待验证；1已覆盖；2未覆盖',
-                              `object_type_num` int NULL DEFAULT NULL COMMENT '对象类型数量',
-                              `object_attribute_num` int NULL DEFAULT NULL COMMENT '对象类型属性数量',
-                              `object_relationship_num` int NULL DEFAULT NULL COMMENT '对象类型关系数量',
-                              `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                              `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                              `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                              `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                              `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                              `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                              `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                              `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                              `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                              PRIMARY KEY (`id`, `priority`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `version_id` bigint NOT NULL COMMENT '项目版本id',
+  `question` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '目标问题',
+  `question_source` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '问题来源',
+  `business_scenarios` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '业务场景',
+  `priority` tinyint UNSIGNED NOT NULL COMMENT '优先级;1低；2中；3高',
+  `accept_criterion` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '验收标准',
+  `accept_status` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '验证状态;0待验证；1已覆盖；2未覆盖',
+  `object_type_num` int NULL DEFAULT NULL COMMENT '对象类型数量',
+  `object_attribute_num` int NULL DEFAULT NULL COMMENT '对象类型属性数量',
+  `object_relationship_num` int NULL DEFAULT NULL COMMENT '对象类型关系数量',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`, `priority`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 12 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '建模目标' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -2917,21 +3003,21 @@ INSERT INTO `om_target` VALUES (11, 1, '各组织负责哪些采购订单的维�
 -- ----------------------------
 DROP TABLE IF EXISTS `om_target_task`;
 CREATE TABLE `om_target_task`  (
-                                   `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                   `target_id` bigint NULL DEFAULT NULL COMMENT '目标id',
-                                   `task_name` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '任务名称',
-                                   `accept_result` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '验证结果;1已覆盖；2未覆盖',
-                                   `task_explain` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '判断说明',
-                                   `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                                   `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                                   `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                   `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                                   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                   `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                                   `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                                   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                                   `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                   PRIMARY KEY (`id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `target_id` bigint NULL DEFAULT NULL COMMENT '目标id',
+  `task_name` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '任务名称',
+  `accept_result` tinyint UNSIGNED NULL DEFAULT NULL COMMENT '验证结果;1已覆盖；2未覆盖',
+  `task_explain` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '判断说明',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 12 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '建模目标验证任务' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -2954,26 +3040,26 @@ INSERT INTO `om_target_task` VALUES (11, 11, '本体建模范围边界验证', 1
 -- ----------------------------
 DROP TABLE IF EXISTS `om_term`;
 CREATE TABLE `om_term`  (
-                            `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                            `workspace_id` bigint NOT NULL COMMENT '工作区id',
-                            `version_id` bigint NOT NULL COMMENT '版本id',
-                            `std_name` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '标准名称',
-                            `en_name` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '英文名称',
-                            `alias` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '别名',
-                            `abbr` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '缩写',
-                            `source` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '来源',
-                            `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
-                            `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态：0禁用，1启用',
-                            `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
-                            `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
-                            `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                            `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
-                            `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                            `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
-                            `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
-                            `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-                            `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                            PRIMARY KEY (`id`) USING BTREE
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `workspace_id` bigint NOT NULL COMMENT '工作区id',
+  `version_id` bigint NOT NULL COMMENT '版本id',
+  `std_name` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '标准名称',
+  `en_name` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '英文名称',
+  `alias` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '别名',
+  `abbr` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '缩写',
+  `source` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '来源',
+  `description` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态：0禁用，1启用',
+  `valid_flag` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否有效;0：无效，1：有效',
+  `del_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标志;1：已删除，0：未删除',
+  `create_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` bigint NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '更新人',
+  `updater_id` bigint NULL DEFAULT NULL COMMENT '更新人id',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `remark` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 12 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '术语表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -2996,12 +3082,12 @@ INSERT INTO `om_term` VALUES (11, 1001, 1, '组织', 'Organization', '机构,单
 -- ----------------------------
 DROP TABLE IF EXISTS `qrtz_blob_triggers`;
 CREATE TABLE `qrtz_blob_triggers`  (
-                                       `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
-                                       `trigger_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_name的外键',
-                                       `trigger_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_group的外键',
-                                       `blob_data` blob NULL COMMENT '存放持久化Trigger对象',
-                                       PRIMARY KEY (`sched_name`, `trigger_name`, `trigger_group`) USING BTREE,
-                                       CONSTRAINT `qrtz_blob_triggers_ibfk_1` FOREIGN KEY (`sched_name`, `trigger_name`, `trigger_group`) REFERENCES `qrtz_triggers` (`sched_name`, `trigger_name`, `trigger_group`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
+  `trigger_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_name的外键',
+  `trigger_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_group的外键',
+  `blob_data` blob NULL COMMENT '存放持久化Trigger对象',
+  PRIMARY KEY (`sched_name`, `trigger_name`, `trigger_group`) USING BTREE,
+  CONSTRAINT `qrtz_blob_triggers_ibfk_1` FOREIGN KEY (`sched_name`, `trigger_name`, `trigger_group`) REFERENCES `qrtz_triggers` (`sched_name`, `trigger_name`, `trigger_group`) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'Blob类型的触发器表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3013,10 +3099,10 @@ CREATE TABLE `qrtz_blob_triggers`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `qrtz_calendars`;
 CREATE TABLE `qrtz_calendars`  (
-                                   `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
-                                   `calendar_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '日历名称',
-                                   `calendar` blob NOT NULL COMMENT '存放持久化calendar对象',
-                                   PRIMARY KEY (`sched_name`, `calendar_name`) USING BTREE
+  `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
+  `calendar_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '日历名称',
+  `calendar` blob NOT NULL COMMENT '存放持久化calendar对象',
+  PRIMARY KEY (`sched_name`, `calendar_name`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '日历信息表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3028,13 +3114,13 @@ CREATE TABLE `qrtz_calendars`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `qrtz_cron_triggers`;
 CREATE TABLE `qrtz_cron_triggers`  (
-                                       `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
-                                       `trigger_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_name的外键',
-                                       `trigger_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_group的外键',
-                                       `cron_expression` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'cron表达式',
-                                       `time_zone_id` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '时区',
-                                       PRIMARY KEY (`sched_name`, `trigger_name`, `trigger_group`) USING BTREE,
-                                       CONSTRAINT `qrtz_cron_triggers_ibfk_1` FOREIGN KEY (`sched_name`, `trigger_name`, `trigger_group`) REFERENCES `qrtz_triggers` (`sched_name`, `trigger_name`, `trigger_group`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
+  `trigger_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_name的外键',
+  `trigger_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_group的外键',
+  `cron_expression` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'cron表达式',
+  `time_zone_id` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '时区',
+  PRIMARY KEY (`sched_name`, `trigger_name`, `trigger_group`) USING BTREE,
+  CONSTRAINT `qrtz_cron_triggers_ibfk_1` FOREIGN KEY (`sched_name`, `trigger_name`, `trigger_group`) REFERENCES `qrtz_triggers` (`sched_name`, `trigger_name`, `trigger_group`) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'Cron类型的触发器表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3046,20 +3132,20 @@ CREATE TABLE `qrtz_cron_triggers`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `qrtz_fired_triggers`;
 CREATE TABLE `qrtz_fired_triggers`  (
-                                        `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
-                                        `entry_id` varchar(95) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度器实例id',
-                                        `trigger_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_name的外键',
-                                        `trigger_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_group的外键',
-                                        `instance_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度器实例名',
-                                        `fired_time` bigint NOT NULL COMMENT '触发的时间',
-                                        `sched_time` bigint NOT NULL COMMENT '定时器制定的时间',
-                                        `priority` int NOT NULL COMMENT '优先级',
-                                        `state` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '状态',
-                                        `job_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '任务名称',
-                                        `job_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '任务组名',
-                                        `is_nonconcurrent` varchar(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '是否并发',
-                                        `requests_recovery` varchar(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '是否接受恢复执行',
-                                        PRIMARY KEY (`sched_name`, `entry_id`) USING BTREE
+  `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
+  `entry_id` varchar(95) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度器实例id',
+  `trigger_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_name的外键',
+  `trigger_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_group的外键',
+  `instance_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度器实例名',
+  `fired_time` bigint NOT NULL COMMENT '触发的时间',
+  `sched_time` bigint NOT NULL COMMENT '定时器制定的时间',
+  `priority` int NOT NULL COMMENT '优先级',
+  `state` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '状态',
+  `job_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '任务名称',
+  `job_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '任务组名',
+  `is_nonconcurrent` varchar(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '是否并发',
+  `requests_recovery` varchar(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '是否接受恢复执行',
+  PRIMARY KEY (`sched_name`, `entry_id`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '已触发的触发器表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3071,17 +3157,17 @@ CREATE TABLE `qrtz_fired_triggers`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `qrtz_job_details`;
 CREATE TABLE `qrtz_job_details`  (
-                                     `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
-                                     `job_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务名称',
-                                     `job_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务组名',
-                                     `description` varchar(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '相关介绍',
-                                     `job_class_name` varchar(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '执行任务类名称',
-                                     `is_durable` varchar(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '是否持久化',
-                                     `is_nonconcurrent` varchar(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '是否并发',
-                                     `is_update_data` varchar(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '是否更新数据',
-                                     `requests_recovery` varchar(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '是否接受恢复执行',
-                                     `job_data` blob NULL COMMENT '存放持久化job对象',
-                                     PRIMARY KEY (`sched_name`, `job_name`, `job_group`) USING BTREE
+  `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
+  `job_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务名称',
+  `job_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务组名',
+  `description` varchar(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '相关介绍',
+  `job_class_name` varchar(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '执行任务类名称',
+  `is_durable` varchar(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '是否持久化',
+  `is_nonconcurrent` varchar(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '是否并发',
+  `is_update_data` varchar(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '是否更新数据',
+  `requests_recovery` varchar(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '是否接受恢复执行',
+  `job_data` blob NULL COMMENT '存放持久化job对象',
+  PRIMARY KEY (`sched_name`, `job_name`, `job_group`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '任务详细信息表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3093,9 +3179,9 @@ CREATE TABLE `qrtz_job_details`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `qrtz_locks`;
 CREATE TABLE `qrtz_locks`  (
-                               `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
-                               `lock_name` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '悲观锁名称',
-                               PRIMARY KEY (`sched_name`, `lock_name`) USING BTREE
+  `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
+  `lock_name` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '悲观锁名称',
+  PRIMARY KEY (`sched_name`, `lock_name`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '存储的悲观锁信息表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3107,9 +3193,9 @@ CREATE TABLE `qrtz_locks`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `qrtz_paused_trigger_grps`;
 CREATE TABLE `qrtz_paused_trigger_grps`  (
-                                             `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
-                                             `trigger_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_group的外键',
-                                             PRIMARY KEY (`sched_name`, `trigger_group`) USING BTREE
+  `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
+  `trigger_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_group的外键',
+  PRIMARY KEY (`sched_name`, `trigger_group`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '暂停的触发器表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3121,11 +3207,11 @@ CREATE TABLE `qrtz_paused_trigger_grps`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `qrtz_scheduler_state`;
 CREATE TABLE `qrtz_scheduler_state`  (
-                                         `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
-                                         `instance_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '实例名称',
-                                         `last_checkin_time` bigint NOT NULL COMMENT '上次检查时间',
-                                         `checkin_interval` bigint NOT NULL COMMENT '检查间隔时间',
-                                         PRIMARY KEY (`sched_name`, `instance_name`) USING BTREE
+  `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
+  `instance_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '实例名称',
+  `last_checkin_time` bigint NOT NULL COMMENT '上次检查时间',
+  `checkin_interval` bigint NOT NULL COMMENT '检查间隔时间',
+  PRIMARY KEY (`sched_name`, `instance_name`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '调度器状态表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3137,14 +3223,14 @@ CREATE TABLE `qrtz_scheduler_state`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `qrtz_simple_triggers`;
 CREATE TABLE `qrtz_simple_triggers`  (
-                                         `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
-                                         `trigger_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_name的外键',
-                                         `trigger_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_group的外键',
-                                         `repeat_count` bigint NOT NULL COMMENT '重复的次数统计',
-                                         `repeat_interval` bigint NOT NULL COMMENT '重复的间隔时间',
-                                         `times_triggered` bigint NOT NULL COMMENT '已经触发的次数',
-                                         PRIMARY KEY (`sched_name`, `trigger_name`, `trigger_group`) USING BTREE,
-                                         CONSTRAINT `qrtz_simple_triggers_ibfk_1` FOREIGN KEY (`sched_name`, `trigger_name`, `trigger_group`) REFERENCES `qrtz_triggers` (`sched_name`, `trigger_name`, `trigger_group`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
+  `trigger_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_name的外键',
+  `trigger_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_group的外键',
+  `repeat_count` bigint NOT NULL COMMENT '重复的次数统计',
+  `repeat_interval` bigint NOT NULL COMMENT '重复的间隔时间',
+  `times_triggered` bigint NOT NULL COMMENT '已经触发的次数',
+  PRIMARY KEY (`sched_name`, `trigger_name`, `trigger_group`) USING BTREE,
+  CONSTRAINT `qrtz_simple_triggers_ibfk_1` FOREIGN KEY (`sched_name`, `trigger_name`, `trigger_group`) REFERENCES `qrtz_triggers` (`sched_name`, `trigger_name`, `trigger_group`) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '简单触发器的信息表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3156,22 +3242,22 @@ CREATE TABLE `qrtz_simple_triggers`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `qrtz_simprop_triggers`;
 CREATE TABLE `qrtz_simprop_triggers`  (
-                                          `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
-                                          `trigger_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_name的外键',
-                                          `trigger_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_group的外键',
-                                          `str_prop_1` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'String类型的trigger的第一个参数',
-                                          `str_prop_2` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'String类型的trigger的第二个参数',
-                                          `str_prop_3` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'String类型的trigger的第三个参数',
-                                          `int_prop_1` int NULL DEFAULT NULL COMMENT 'int类型的trigger的第一个参数',
-                                          `int_prop_2` int NULL DEFAULT NULL COMMENT 'int类型的trigger的第二个参数',
-                                          `long_prop_1` bigint NULL DEFAULT NULL COMMENT 'long类型的trigger的第一个参数',
-                                          `long_prop_2` bigint NULL DEFAULT NULL COMMENT 'long类型的trigger的第二个参数',
-                                          `dec_prop_1` decimal(13, 4) NULL DEFAULT NULL COMMENT 'decimal类型的trigger的第一个参数',
-                                          `dec_prop_2` decimal(13, 4) NULL DEFAULT NULL COMMENT 'decimal类型的trigger的第二个参数',
-                                          `bool_prop_1` varchar(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'Boolean类型的trigger的第一个参数',
-                                          `bool_prop_2` varchar(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'Boolean类型的trigger的第二个参数',
-                                          PRIMARY KEY (`sched_name`, `trigger_name`, `trigger_group`) USING BTREE,
-                                          CONSTRAINT `qrtz_simprop_triggers_ibfk_1` FOREIGN KEY (`sched_name`, `trigger_name`, `trigger_group`) REFERENCES `qrtz_triggers` (`sched_name`, `trigger_name`, `trigger_group`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
+  `trigger_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_name的外键',
+  `trigger_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_triggers表trigger_group的外键',
+  `str_prop_1` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'String类型的trigger的第一个参数',
+  `str_prop_2` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'String类型的trigger的第二个参数',
+  `str_prop_3` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'String类型的trigger的第三个参数',
+  `int_prop_1` int NULL DEFAULT NULL COMMENT 'int类型的trigger的第一个参数',
+  `int_prop_2` int NULL DEFAULT NULL COMMENT 'int类型的trigger的第二个参数',
+  `long_prop_1` bigint NULL DEFAULT NULL COMMENT 'long类型的trigger的第一个参数',
+  `long_prop_2` bigint NULL DEFAULT NULL COMMENT 'long类型的trigger的第二个参数',
+  `dec_prop_1` decimal(13, 4) NULL DEFAULT NULL COMMENT 'decimal类型的trigger的第一个参数',
+  `dec_prop_2` decimal(13, 4) NULL DEFAULT NULL COMMENT 'decimal类型的trigger的第二个参数',
+  `bool_prop_1` varchar(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'Boolean类型的trigger的第一个参数',
+  `bool_prop_2` varchar(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'Boolean类型的trigger的第二个参数',
+  PRIMARY KEY (`sched_name`, `trigger_name`, `trigger_group`) USING BTREE,
+  CONSTRAINT `qrtz_simprop_triggers_ibfk_1` FOREIGN KEY (`sched_name`, `trigger_name`, `trigger_group`) REFERENCES `qrtz_triggers` (`sched_name`, `trigger_name`, `trigger_group`) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '同步机制的行锁表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3183,25 +3269,25 @@ CREATE TABLE `qrtz_simprop_triggers`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `qrtz_triggers`;
 CREATE TABLE `qrtz_triggers`  (
-                                  `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
-                                  `trigger_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '触发器的名字',
-                                  `trigger_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '触发器所属组的名字',
-                                  `job_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_job_details表job_name的外键',
-                                  `job_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_job_details表job_group的外键',
-                                  `description` varchar(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '相关介绍',
-                                  `next_fire_time` bigint NULL DEFAULT NULL COMMENT '上一次触发时间（毫秒）',
-                                  `prev_fire_time` bigint NULL DEFAULT NULL COMMENT '下一次触发时间（默认为-1表示不触发）',
-                                  `priority` int NULL DEFAULT NULL COMMENT '优先级',
-                                  `trigger_state` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '触发器状态',
-                                  `trigger_type` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '触发器的类型',
-                                  `start_time` bigint NOT NULL COMMENT '开始时间',
-                                  `end_time` bigint NULL DEFAULT NULL COMMENT '结束时间',
-                                  `calendar_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '日程表名称',
-                                  `misfire_instr` smallint NULL DEFAULT NULL COMMENT '补偿执行的策略',
-                                  `job_data` blob NULL COMMENT '存放持久化job对象',
-                                  PRIMARY KEY (`sched_name`, `trigger_name`, `trigger_group`) USING BTREE,
-                                  INDEX `sched_name`(`sched_name` ASC, `job_name` ASC, `job_group` ASC) USING BTREE,
-                                  CONSTRAINT `qrtz_triggers_ibfk_1` FOREIGN KEY (`sched_name`, `job_name`, `job_group`) REFERENCES `qrtz_job_details` (`sched_name`, `job_name`, `job_group`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  `sched_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调度名称',
+  `trigger_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '触发器的名字',
+  `trigger_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '触发器所属组的名字',
+  `job_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_job_details表job_name的外键',
+  `job_group` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'qrtz_job_details表job_group的外键',
+  `description` varchar(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '相关介绍',
+  `next_fire_time` bigint NULL DEFAULT NULL COMMENT '上一次触发时间（毫秒）',
+  `prev_fire_time` bigint NULL DEFAULT NULL COMMENT '下一次触发时间（默认为-1表示不触发）',
+  `priority` int NULL DEFAULT NULL COMMENT '优先级',
+  `trigger_state` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '触发器状态',
+  `trigger_type` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '触发器的类型',
+  `start_time` bigint NOT NULL COMMENT '开始时间',
+  `end_time` bigint NULL DEFAULT NULL COMMENT '结束时间',
+  `calendar_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '日程表名称',
+  `misfire_instr` smallint NULL DEFAULT NULL COMMENT '补偿执行的策略',
+  `job_data` blob NULL COMMENT '存放持久化job对象',
+  PRIMARY KEY (`sched_name`, `trigger_name`, `trigger_group`) USING BTREE,
+  INDEX `sched_name`(`sched_name` ASC, `job_name` ASC, `job_group` ASC) USING BTREE,
+  CONSTRAINT `qrtz_triggers_ibfk_1` FOREIGN KEY (`sched_name`, `job_name`, `job_group`) REFERENCES `qrtz_job_details` (`sched_name`, `job_name`, `job_group`) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '触发器详细信息表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3213,17 +3299,17 @@ CREATE TABLE `qrtz_triggers`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `system_config`;
 CREATE TABLE `system_config`  (
-                                  `config_id` int NOT NULL AUTO_INCREMENT COMMENT '参数主键',
-                                  `config_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '参数名称',
-                                  `config_key` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '参数键名',
-                                  `config_value` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '参数键值',
-                                  `config_type` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'N' COMMENT '系统内置（Y是 N否）',
-                                  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
-                                  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
-                                  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
-                                  `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
-                                  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                  PRIMARY KEY (`config_id`) USING BTREE
+  `config_id` int NOT NULL AUTO_INCREMENT COMMENT '参数主键',
+  `config_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '参数名称',
+  `config_key` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '参数键名',
+  `config_value` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '参数键值',
+  `config_type` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'N' COMMENT '系统内置（Y是 N否）',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`config_id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 7 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '参数配置表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3241,25 +3327,25 @@ INSERT INTO `system_config` VALUES (6, '用户登录-黑名单列表', 'sys.logi
 -- ----------------------------
 DROP TABLE IF EXISTS `system_content`;
 CREATE TABLE `system_content`  (
-                                   `id` int NOT NULL AUTO_INCREMENT COMMENT 'ID',
-                                   `sys_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '系统名称',
-                                   `logo` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '系统logo',
-                                   `login_logo` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '登录页面logo',
-                                   `carousel_image` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '轮播图',
-                                   `contact_number` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '联系电话',
-                                   `email` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '电子邮箱',
-                                   `copyright` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '版权方',
-                                   `record_number` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备案号',
-                                   `del_flag` int NULL DEFAULT NULL COMMENT '删除标记',
-                                   `status` int NULL DEFAULT NULL COMMENT '状态',
-                                   `create_by` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
-                                   `creator_id` int NULL DEFAULT NULL COMMENT '创建人id',
-                                   `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
-                                   `update_by` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '修改人',
-                                   `updater_id` int NULL DEFAULT NULL COMMENT '修改人id',
-                                   `update_time` datetime NULL DEFAULT NULL COMMENT '修改时间',
-                                   `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                   PRIMARY KEY (`id`) USING BTREE
+  `id` int NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `sys_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '系统名称',
+  `logo` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '系统logo',
+  `login_logo` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '登录页面logo',
+  `carousel_image` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '轮播图',
+  `contact_number` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '联系电话',
+  `email` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '电子邮箱',
+  `copyright` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '版权方',
+  `record_number` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备案号',
+  `del_flag` int NULL DEFAULT NULL COMMENT '删除标记',
+  `status` int NULL DEFAULT NULL COMMENT '状态',
+  `create_by` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '创建人',
+  `creator_id` int NULL DEFAULT NULL COMMENT '创建人id',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '修改人',
+  `updater_id` int NULL DEFAULT NULL COMMENT '修改人id',
+  `update_time` datetime NULL DEFAULT NULL COMMENT '修改时间',
+  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3272,21 +3358,21 @@ INSERT INTO `system_content` VALUES (1, NULL, '', '', '', '400-660-8208', 'suppo
 -- ----------------------------
 DROP TABLE IF EXISTS `system_dept`;
 CREATE TABLE `system_dept`  (
-                                `dept_id` bigint NOT NULL AUTO_INCREMENT COMMENT '部门id',
-                                `parent_id` bigint NULL DEFAULT 0 COMMENT '父部门id',
-                                `ancestors` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '祖级列表',
-                                `dept_name` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '部门名称',
-                                `order_num` int NULL DEFAULT 0 COMMENT '显示顺序',
-                                `leader` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '负责人',
-                                `phone` varchar(11) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '联系电话',
-                                `email` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '邮箱',
-                                `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '部门状态（0正常 1停用）',
-                                `del_flag` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '删除标志（0代表存在 2代表删除）',
-                                `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
-                                `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
-                                `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
-                                `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
-                                PRIMARY KEY (`dept_id`) USING BTREE
+  `dept_id` bigint NOT NULL AUTO_INCREMENT COMMENT '部门id',
+  `parent_id` bigint NULL DEFAULT 0 COMMENT '父部门id',
+  `ancestors` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '祖级列表',
+  `dept_name` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '部门名称',
+  `order_num` int NULL DEFAULT 0 COMMENT '显示顺序',
+  `leader` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '负责人',
+  `phone` varchar(11) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '联系电话',
+  `email` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '邮箱',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '部门状态（0正常 1停用）',
+  `del_flag` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '删除标志（0代表存在 2代表删除）',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`dept_id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 117 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '部门表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3315,21 +3401,21 @@ INSERT INTO `system_dept` VALUES (116, 103, '0,100,103', '测试部门', 3, NULL
 -- ----------------------------
 DROP TABLE IF EXISTS `system_dict_data`;
 CREATE TABLE `system_dict_data`  (
-                                     `dict_code` bigint NOT NULL AUTO_INCREMENT COMMENT '字典编码',
-                                     `dict_sort` int NULL DEFAULT 0 COMMENT '字典排序',
-                                     `dict_label` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '字典标签',
-                                     `dict_value` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '字典键值',
-                                     `dict_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '字典类型',
-                                     `css_class` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '样式属性（其他样式扩展）',
-                                     `list_class` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '表格回显样式',
-                                     `is_default` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'N' COMMENT '是否默认（Y是 N否）',
-                                     `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '状态（0正常 1停用）',
-                                     `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
-                                     `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
-                                     `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
-                                     `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
-                                     `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                     PRIMARY KEY (`dict_code`) USING BTREE
+  `dict_code` bigint NOT NULL AUTO_INCREMENT COMMENT '字典编码',
+  `dict_sort` int NULL DEFAULT 0 COMMENT '字典排序',
+  `dict_label` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '字典标签',
+  `dict_value` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '字典键值',
+  `dict_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '字典类型',
+  `css_class` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '样式属性（其他样式扩展）',
+  `list_class` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '表格回显样式',
+  `is_default` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'N' COMMENT '是否默认（Y是 N否）',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '状态（0正常 1停用）',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`dict_code`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 132 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '字典数据表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3472,17 +3558,17 @@ INSERT INTO `system_dict_data` VALUES (131, 1, '业务标签', '1', 'app_tag_cat
 -- ----------------------------
 DROP TABLE IF EXISTS `system_dict_type`;
 CREATE TABLE `system_dict_type`  (
-                                     `dict_id` bigint NOT NULL AUTO_INCREMENT COMMENT '字典主键',
-                                     `dict_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '字典名称',
-                                     `dict_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '字典类型',
-                                     `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '状态（0正常 1停用）',
-                                     `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
-                                     `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
-                                     `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
-                                     `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
-                                     `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                     PRIMARY KEY (`dict_id`) USING BTREE,
-                                     UNIQUE INDEX `dict_type`(`dict_type` ASC) USING BTREE
+  `dict_id` bigint NOT NULL AUTO_INCREMENT COMMENT '字典主键',
+  `dict_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '字典名称',
+  `dict_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '字典类型',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '状态（0正常 1停用）',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`dict_id`) USING BTREE,
+  UNIQUE INDEX `dict_type`(`dict_type` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 42 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '字典类型表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3535,20 +3621,20 @@ INSERT INTO `system_dict_type` VALUES (41, '标签类型', 'app_tag_category', '
 -- ----------------------------
 DROP TABLE IF EXISTS `system_job`;
 CREATE TABLE `system_job`  (
-                               `job_id` bigint NOT NULL AUTO_INCREMENT COMMENT '任务ID',
-                               `job_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '任务名称',
-                               `job_group` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DEFAULT' COMMENT '任务组名',
-                               `invoke_target` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调用目标字符串',
-                               `cron_expression` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT 'cron执行表达式',
-                               `misfire_policy` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '3' COMMENT '计划执行错误策略（1立即执行 2执行一次 3放弃执行）',
-                               `concurrent` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '1' COMMENT '是否并发执行（0允许 1禁止）',
-                               `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '状态（0正常 1暂停）',
-                               `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
-                               `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
-                               `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
-                               `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
-                               `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '备注信息',
-                               PRIMARY KEY (`job_id`, `job_name`, `job_group`) USING BTREE
+  `job_id` bigint NOT NULL AUTO_INCREMENT COMMENT '任务ID',
+  `job_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '任务名称',
+  `job_group` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DEFAULT' COMMENT '任务组名',
+  `invoke_target` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调用目标字符串',
+  `cron_expression` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT 'cron执行表达式',
+  `misfire_policy` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '3' COMMENT '计划执行错误策略（1立即执行 2执行一次 3放弃执行）',
+  `concurrent` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '1' COMMENT '是否并发执行（0允许 1禁止）',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '状态（0正常 1暂停）',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '备注信息',
+  PRIMARY KEY (`job_id`, `job_name`, `job_group`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 4 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '定时任务调度表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3563,15 +3649,15 @@ INSERT INTO `system_job` VALUES (3, '系统默认（多参）', 'DEFAULT', 'ryTa
 -- ----------------------------
 DROP TABLE IF EXISTS `system_job_log`;
 CREATE TABLE `system_job_log`  (
-                                   `job_log_id` bigint NOT NULL AUTO_INCREMENT COMMENT '任务日志ID',
-                                   `job_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务名称',
-                                   `job_group` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务组名',
-                                   `invoke_target` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调用目标字符串',
-                                   `job_message` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '日志信息',
-                                   `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '执行状态（0正常 1失败）',
-                                   `exception_info` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '异常信息',
-                                   `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
-                                   PRIMARY KEY (`job_log_id`) USING BTREE
+  `job_log_id` bigint NOT NULL AUTO_INCREMENT COMMENT '任务日志ID',
+  `job_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务名称',
+  `job_group` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务组名',
+  `invoke_target` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调用目标字符串',
+  `job_message` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '日志信息',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '执行状态（0正常 1失败）',
+  `exception_info` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '异常信息',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  PRIMARY KEY (`job_log_id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '定时任务调度日志表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3583,18 +3669,18 @@ CREATE TABLE `system_job_log`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `system_logininfor`;
 CREATE TABLE `system_logininfor`  (
-                                      `info_id` bigint NOT NULL AUTO_INCREMENT COMMENT '访问ID',
-                                      `user_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '用户账号',
-                                      `ipaddr` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '登录IP地址',
-                                      `login_location` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '登录地点',
-                                      `browser` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '浏览器类型',
-                                      `os` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '操作系统',
-                                      `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '登录状态（0成功 1失败）',
-                                      `msg` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '提示消息',
-                                      `login_time` datetime NULL DEFAULT NULL COMMENT '访问时间',
-                                      PRIMARY KEY (`info_id`) USING BTREE,
-                                      INDEX `idx_system_logininfor_s`(`status` ASC) USING BTREE,
-                                      INDEX `idx_system_logininfor_lt`(`login_time` ASC) USING BTREE
+  `info_id` bigint NOT NULL AUTO_INCREMENT COMMENT '访问ID',
+  `user_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '用户账号',
+  `ipaddr` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '登录IP地址',
+  `login_location` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '登录地点',
+  `browser` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '浏览器类型',
+  `os` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '操作系统',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '登录状态（0成功 1失败）',
+  `msg` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '提示消息',
+  `login_time` datetime NULL DEFAULT NULL COMMENT '访问时间',
+  PRIMARY KEY (`info_id`) USING BTREE,
+  INDEX `idx_system_logininfor_s`(`status` ASC) USING BTREE,
+  INDEX `idx_system_logininfor_lt`(`login_time` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 9 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '系统访问记录' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3614,27 +3700,27 @@ INSERT INTO `system_logininfor` VALUES (8, 'qOntology', '127.0.0.1', '内网IP',
 -- ----------------------------
 DROP TABLE IF EXISTS `system_menu`;
 CREATE TABLE `system_menu`  (
-                                `menu_id` bigint NOT NULL AUTO_INCREMENT COMMENT '菜单ID',
-                                `menu_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '菜单名称',
-                                `parent_id` bigint NULL DEFAULT 0 COMMENT '父菜单ID',
-                                `order_num` int NULL DEFAULT 0 COMMENT '显示顺序',
-                                `path` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '路由地址',
-                                `component` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '组件路径',
-                                `query` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '路由参数',
-                                `route_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '路由名称',
-                                `is_frame` int NULL DEFAULT 1 COMMENT '是否为外链（0是 1否）',
-                                `is_cache` int NULL DEFAULT 0 COMMENT '是否缓存（0缓存 1不缓存）',
-                                `menu_type` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '菜单类型（M目录 C菜单 F按钮）',
-                                `visible` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '菜单状态（0显示 1隐藏）',
-                                `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '菜单状态（0正常 1停用）',
-                                `perms` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '权限标识',
-                                `icon` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '#' COMMENT '菜单图标',
-                                `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
-                                `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
-                                `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
-                                `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
-                                `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '备注',
-                                PRIMARY KEY (`menu_id`) USING BTREE
+  `menu_id` bigint NOT NULL AUTO_INCREMENT COMMENT '菜单ID',
+  `menu_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '菜单名称',
+  `parent_id` bigint NULL DEFAULT 0 COMMENT '父菜单ID',
+  `order_num` int NULL DEFAULT 0 COMMENT '显示顺序',
+  `path` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '路由地址',
+  `component` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '组件路径',
+  `query` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '路由参数',
+  `route_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '路由名称',
+  `is_frame` int NULL DEFAULT 1 COMMENT '是否为外链（0是 1否）',
+  `is_cache` int NULL DEFAULT 0 COMMENT '是否缓存（0缓存 1不缓存）',
+  `menu_type` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '菜单类型（M目录 C菜单 F按钮）',
+  `visible` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '菜单状态（0显示 1隐藏）',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '菜单状态（0正常 1停用）',
+  `perms` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '权限标识',
+  `icon` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '#' COMMENT '菜单图标',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '备注',
+  PRIMARY KEY (`menu_id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 1223 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '菜单权限表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3880,17 +3966,17 @@ INSERT INTO `system_menu` VALUES (1222, '事件管理导出', 1216, 6, '', NULL,
 -- ----------------------------
 DROP TABLE IF EXISTS `system_notice`;
 CREATE TABLE `system_notice`  (
-                                  `notice_id` int NOT NULL AUTO_INCREMENT COMMENT '公告ID',
-                                  `notice_title` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '公告标题',
-                                  `notice_type` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '公告类型（1通知 2公告）',
-                                  `notice_content` longblob NULL COMMENT '公告内容',
-                                  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '公告状态（0正常 1关闭）',
-                                  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
-                                  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
-                                  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
-                                  `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
-                                  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                  PRIMARY KEY (`notice_id`) USING BTREE
+  `notice_id` int NOT NULL AUTO_INCREMENT COMMENT '公告ID',
+  `notice_title` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '公告标题',
+  `notice_type` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '公告类型（1通知 2公告）',
+  `notice_content` longblob NULL COMMENT '公告内容',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '公告状态（0正常 1关闭）',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
+  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`notice_id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 11 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '通知公告表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3905,34 +3991,34 @@ INSERT INTO `system_notice` VALUES (6, 'qOntology 1.1.0 正式发布', '2', 0x3C
 INSERT INTO `system_notice` VALUES (7, 'qOntology 1.1.1 正式发布', '2', 0x3C68313E3C7374726F6E673EF09F9A80714F6E746F6C6F67792076312E312E3120E69BB4E696B0E697A5E5BF973C2F7374726F6E673E3C2F68313E3C68323E3C7374726F6E673EF09FA7AD20E78988E69CACE6A682E8BFB03C2F7374726F6E673E3C2F68323E3C703EE69CACE6ACA1E78988E69CACE697A0E696B0E5A29EE6A0B8E5BF83E4B89AE58AA1E883BDE58A9BEFBC8CE8819AE784A6E9A1B5E99DA2E5BDA2E68081E58D87E7BAA7E38081E7BB84E4BBB6E6A087E58786E58C96E694B9E980A0E38081E4BAA4E4BA92E6A0B7E5BC8FE4BC98E58C96EFBC8CE5908CE6ADA5E4BFAEE5A48D4149E8BE85E58AA9E5BBBAE6A8A1E38081E69CACE4BD93E5BBBAE6A8A1E9A1B9E79BAEE585B3E88194E7AD89E997AEE9A298EFBC9BE696B0E5A29EE5A49AE5A484E9A1B5E99DA2E7BAA7E8AFA6E68385E38081546162E9A1B5E58886E7BB84E38081E5BCB9E6A186E58886E58CBAE5B883E5B180EFBC8CE8A1A5E9BD90E68ABDE58F96E4BBBBE58AA1E68C87E6A087E4BFA1E681AFEFBC8CE7BB9FE4B880E695B0E68DAEE6BA90E38081E5BBBAE6A8A1E58583E7B4A0E5B195E7A4BAE8A784E88C83EFBC8CE68F90E58D87E69CACE4BD93E5BBBAE6A8A1E38081E68ABDE58F96E4BBBBE58AA1E7AEA1E79086E79A84E4BFA1E681AFE58FAFE8AFBBE680A7E4B88EE6938DE4BD9CE6B581E79585E5BAA6E380823C2F703E3C68323E3C7374726F6E673EE29CA820E7B3BBE7BB9FE4BC98E58C963C2F7374726F6E673E3C2F68323E3C68333E3C7374726F6E673E31EFB88FE283A320E9809AE794A8E6A087E58786E58C96E694B9E980A03C2F7374726F6E673E3C2F68333E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3EE7B3BBE7BB9FE8A1A8E6A0BCE38081E6909CE7B4A2E38081E8A1A8E58D95E38081E6A091E5BDA2E7BB84E4BBB6E7BB9FE4B880E69BBFE68DA2E4B8BAE9809AE794A8E7BB84E4BBB6EFBC8CE8A784E88C83E7BB84E4BBB6E4BDBFE794A8E6A087E58786E380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3EE9A1B6E983A8E68F90E98692E6A0B7E5BC8FE58D87E7BAA7EFBC9AE696B0E5A29EE4BA8CE7BAA7E6A087E9A298EFBC8CE4BC98E58C96E5AD97E4BD93E38081E5AD97E58FB7E38081E9A29CE889B2E4B88EE8BEB9E8B79DE380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3EE58897E8A1A8E5AD97E6AEB5E8B685E995BFE59CBAE699AFE694AFE68C81E5AD97E6AEB5E58685E5AEB9E59088E5B9B6E5B195E7A4BAE380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3EE4BFAEE694B9E5BCB9E6A186E5A29EE5BCBAEFBC9AE8A1A5E58585E58A9FE883BDE8AFB4E6988EE38081E5AD97E6AEB5E6B3A8E8A7A3EFBC8CE5A29EE58AA0E5AD97E6AEB5E8BE93E585A5E995BFE5BAA6E99990E588B6E380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3EE8AFA6E68385E9A1B5E7BB9FE4B880E4BC98E58C96EFBC9AE5BCB9E6A186E59E8BE8AFA6E68385E8B083E695B4E5B195E7A4BAE58685E5AEB9EFBC9BE9A1B5E99DA2E59E8BE8AFA6E68385E4BC98E58C96E59FBAE7A180E4BFA1E681AFE5B195E7A4BAE4B88EE7BD91E6A0BCE5B883E5B180EFBC8CE5908CE6ADA5E69BB4E696B074616273E99DA2E69DBFE58685E5AEB9E6A0B7E5BC8FE380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3EE9A1B5E99DA2E7BAA7E8AFA6E68385E694AFE68C81E58897E8A1A8E782B9E587BBE5908DE7A7B0E79BB4E68EA5E8B7B3E8BDACE8AFA6E68385E9A1B5E99DA2E380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3EE789B9E6AE8AE9A1B5E99DA2E5908DE7A7B0E5898DE7BDAEE59BBEE6A087E6A087E8AF86EFBC8CE68F90E58D87E8BEA8E8AF86E5BAA6E380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3E4149E5BA94E794A8E9A1B5E99DA2E585A8E9878FE6A087E58786E58C96EFBC9AE7BB9FE4B880E5AD97E4BD93E5A4A7E5B08FE38081E69687E5AD97E9A29CE889B2E38081E59BBEE6A087E58F8AE7BB84E4BBB6E6A0B7E5BC8FE380823C2F703E3C68333E3C7374726F6E673E32EFB88FE283A320E59084E4B89AE58AA1E9A1B5E99DA2E4B893E9A1B9E4BC98E58C963C2F7374726F6E673E3C2F68333E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3EE9A1B9E79BAEE7AEA1E79086EFBC9AE696B0E5A29EE9A1B5E99DA2E7BAA7E8AFA6E68385E9A1B5EFBC8C546162E9A1B5E58685E7BDAEE78988E69CACE7AEA1E79086E6A8A1E59D97E380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3EE695B0E68DAEE6BA90E9A1B5E99DA2E695B4E4BD93E4BC98E58C96EFBC8CE695B0E68DAEE6BA90E7B1BBE59E8BE9858DE5A597E5A29EE58AA0E7B1BBE59E8BE59BBEE6A087E380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3EE5BBBAE6A8A1E79BAEE6A087E585B3E88194E58583E7B4A0E5B195E7A4BAE6A0B7E5BC8FE9878DE69E84E8B083E695B4E380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3EE5AFB9E8B1A1E7B1BBE59E8BE696B0E5A29EE5BCB9E6A186E9878DE69E84EFBC8CE58886E4B8BAE59FBAE7A180E4BFA1E681AFE38081E585B3E88194E5BBBAE6A8A1E79BAEE6A087E4B8A4E4B8AAE58886E7BB84E380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3EE5AFB9E8B1A1E7B1BBE59E8BE585B3E7B3BBE696B0E5A29EE5BCB9E6A186E9878DE69E84EFBC8CE58886E4B8BAE59FBAE7A180E4BFA1E681AFE38081E585B3E88194E5BBBAE6A8A1E79BAEE6A087E4B8A4E4B8AAE58886E7BB84E380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3EE6A8A1E59E8BE585ACE79086E696B0E5A29EE5BCB9E6A186EFBC9AE4B89AE58AA1E695B0E68DAEE7B1BBE59E8BE694AFE68C81E98089E68BA9E5BD93E5898DE9A1B9E79BAEE68896E585A8E5B180E9A1B9E79BAEE380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3EE99D9EE7BB93E69E84E58C96E68ABDE58F96E58897E8A1A8E696B0E5A29EE69C80E696B0E689A7E8A18CE697B6E997B4E38081E689A7E8A18CE88097E697B6E38081E8B49FE8B4A3E4BABAE5AD97E6AEB5EFBC9BE8AFA6E68385E58D87E7BAA7E4B8BAE9A1B5E99DA2E7BAA7E8AFA6E68385EFBC8C546162E9A1B5E58C85E590ABE689A7E8A18CE697A5E5BF97E380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3EE7BB93E69E84E58C96E68ABDE58F96E58897E8A1A8E696B0E5A29EE69C80E696B0E689A7E8A18CE697B6E997B4E38081E689A7E8A18CE88097E697B6E38081E8B49FE8B4A3E4BABAE5AD97E6AEB5EFBC9BE8AFA6E68385E58D87E7BAA7E4B8BAE9A1B5E99DA2E7BAA7E8AFA6E68385EFBC8C546162E9A1B5E58C85E590ABE689A7E8A18CE697A5E5BF97E380823C2F703E3C68323E3C7374726F6E673EF09F9BA0EFB88F20E997AEE9A298E4BFAEE5A48D3C2F7374726F6E673E3C2F68323E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223E312E266E6273703B3C2F7370616E3E20E8B083E695B44149E8BE85E58AA9E5BBBAE6A8A1E79A84E69687E6A1A3E4B88AE4BCA0E7B1BBE59E8BE4B88EE5AD98E582A8E4BF9DE5AD98E980BBE8BE91E380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223E322E266E6273703B3C2F7370616E3E20E4BFAEE5A48DE69CACE4BD93E5BBBAE6A8A1E58FB3E4B88AE8A792E58887E68DA2E9A1B9E79BAEE5908EEFBC8CE696B0E5BBBAE5BBBAE6A8A1E79BAEE6A087E5BD92E5B19EE9A1B9E79BAEE4B88DE6ADA3E7A1AEE79A84E997AEE9A298E380823C2F703E3C68323E3C7374726F6E673EF09F938C20E78988E69CACE680BBE7BB933C2F7374726F6E673E3C2F68323E3C703E714F6E746F6C6F67792076312E312E3120E4BBA55549E6A087E58786E58C96E694B6E6959BE38081E9A1B5E99DA2E5BDA2E68081E58D87E7BAA7E4B88EE997AEE9A298E4BFAEE5A48DE4B8BAE4B8BBEFBC8CE5AE8CE68890E585A8E5B9B3E58FB0E9809AE794A8E7BB84E4BBB6E7BB9FE4B880EFBC8CE890BDE59CB0E9A1B9E79BAEE38081E68ABDE58F96E4BBBBE58AA1E9A1B5E99DA2E7BAA7E8AFA6E68385E694B9E980A0EFBC8CE9878DE69E84E5A49AE7B1BBE696B0E5A29EE5BCB9E6A186E5B883E5B180EFBC8CE8A1A5E58585E68ABDE58F96E4BBBBE58AA1E8BF90E8A18CE68C87E6A087EFBC8CE4BC98E58C96E695B0E68DAEE6BA90E38081E5BBBAE6A8A1E585B3E88194E58583E7B4A0E5B195E7A4BAE69588E69E9CEFBC8CE8A7A3E586B34149E8BE85E58AA9E5BBBAE6A8A1E69687E6A1A3E4B88AE4BCA0E38081E5BBBAE6A8A1E79BAEE6A087E9A1B9E79BAEE5BD92E5B19EE5BC82E5B8B8E997AEE9A298EFBC8CE7958CE99DA2E8A784E88C83E5BAA6E38081E4BFA1E681AFE5AE8CE5A487E5BAA6E4B88EE6938DE4BD9CE7A8B3E5AE9AE680A7E5908CE6ADA5E68F90E58D87EFBC8CE9998DE4BD8EE69CACE4BD93E5BBBAE6A8A1E38081E68ABDE58F96E4BBBBE58AA1E8BF90E7BBB4E69FA5E79C8BE68890E69CACE380823C2F703E, '0', '吴同', '2026-11-06 18:33:49', '', NULL, NULL);
 INSERT INTO `system_notice` VALUES (8, 'qOntology 1.1.2 正式发布', '2', 0x3C68313E3C7374726F6E673EF09F9A8020714F6E746F6C6F67792076312E312E3220E69BB4E696B0E697A5E5BF973C2F7374726F6E673E3C2F68313E3C68323E3C7374726F6E673EF09FA7AD20E78988E69CACE6A682E8BFB03C2F7374726F6E673E3C2F68323E3C703EE69CACE6ACA1E78988E69CACE8819AE784A6E7B3BBE7BB9FE4BAA4E4BA92E8A784E88C83E7BB9FE4B880E38081E8AFA6E68385E9A1B5E99DA2E5AE8CE59684E4B88EE58897E8A1A8E5B195E7A4BAE4BC98E58C96EFBC8CE7BB9FE4B880E8B083E695B4E689B9E9878FE6938DE4BD9CE38081E590AFE794A8E78AB6E68081E4B88BE79A84E6938DE4BD9CE99990E588B6E58F8AE697A0E695B0E68DAEE5B195E7A4BAE69588E69E9CEFBC9BE696B0E5A29EE9A1B9E79BAEE7AEA1E79086E9A1B5E99DA2E7BAA7E8AFA6E68385E5B9B6E585B3E88194E78988E69CACE7AEA1E79086EFBC8CE4BC98E58C96E695B0E68DAEE6BA90E38081E6A8A1E59E8BE5B882E59CBAE38081E5BBBAE6A8A1E79BAEE6A087E7AD89E4B89AE58AA1E9A1B5E99DA2EFBC8CE5908CE6ADA5E4BFAEE5A48DE5BBBAE6A8A1E79BAEE6A087E8AFA6E68385E8BF94E59B9EE5908EE9A1B5E99DA2E7A9BAE799BDE79A84E997AEE9A298EFBC8CE4BBA5E58F8A4149E8BE85E58AA9E5BBBAE6A8A1E98787E7BAB3E5BC82E5B8B8E997AEE9A298EFBC8CE68F90E58D87E4BFA1E681AFE58FAFE8AFBBE680A7E4B88EE6938DE4BD9CE6B581E79585E5BAA6E380823C2F703E3C68323E3C7374726F6E673EE29CA820E7B3BBE7BB9FE4BC98E58C963C2F7374726F6E673E3C2F68323E3C68333E3C7374726F6E673E31EFB88FE283A320E9809AE794A8E4BAA4E4BA92E4BC98E58C963C2F7374726F6E673E3C2F68333E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3EE8B083E695B4E7B3BBE7BB9FE689B9E9878FE588A0E999A4E68C89E992AEE5908DE7A7B0EFBC8CE4BC98E58C96E689B9E9878FE588A0E999A4E5BCB9E6A186E79A84E5B883E5B180E4B88EE5B195E7A4BAE6A0B7E5BC8FE380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3EE7BB9FE4B880E58897E8A1A8E6938DE4BD9CE99990E588B6EFBC9AE695B0E68DAEE5A484E4BA8EE590AFE794A8E78AB6E68081E697B6EFBC8CE4BFAEE694B9E38081E588A0E999A4E6938DE4BD9CE4B88DE58FAFE794A8E380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3EE7B3BBE7BB9FE58685E9A1B5E99DA2E697A0E695B0E68DAEE697B6E7BB9FE4B880E4BDBFE794A8E7A9BAE78AB6E68081E59BBEE78987EFBC8CE4BC98E58C96E7A9BAE799BDE58CBAE59F9FE79A84E5B195E7A4BAE69588E69E9CE380823C2F703E3C68333E3C7374726F6E673E32EFB88FE283A320E59084E4B89AE58AA1E9A1B5E99DA2E4B893E9A1B9E4BC98E58C963C2F7374726F6E673E3C2F68333E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3E3C7374726F6E673EE9A1B9E79BAEE7AEA1E790863C2F7374726F6E673EEFBC9AE696B0E5A29EE9A1B5E99DA2E7BAA7E8AFA6E68385E9A1B5EFBC8CE585B3E88194E5B195E7A4BAE78988E69CACE7AEA1E79086E4BFA1E681AFEFBC8CE696B9E4BEBFE69FA5E79C8BE9A1B9E79BAEE58F8AE585B6E78988E69CACE380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3E3C7374726F6E673EE695B0E68DAEE6BA903C2F7374726F6E673EEFBC9AE58897E8A1A8E5AD97E6AEB5E2809CE5908DE7A7B0E2809DE2809CE7B1BBE59E8BE2809DE58886E588ABE8B083E695B4E4B8BAE2809CE695B0E68DAEE6BA90E5908DE7A7B0E2809DE2809CE695B0E68DAEE6BA90E7B1BBE59E8BE2809DEFBC8CE6988EE7A1AEE5AD97E6AEB5E590ABE4B989E380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3E3C7374726F6E673EE6A8A1E59E8BE5B882E59CBAE58F8AE68891E79A84E6A8A1E59E8B3C2F7374726F6E673EEFBC9AE8AFA6E68385E9A1B5E58897E8A1A8E7BB9FE4B880E4BDBFE794A82071742D7461626C6520E7BB84E4BBB6EFBC8CE5B9B6E69BBFE68DA2E697A0E695B0E68DAEE697B6E79A84E8838CE699AFE59BBEE380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3E3C7374726F6E673EE5BBBAE6A8A1E79BAEE6A0873C2F7374726F6E673EEFBC9AE9BB98E8AEA4E68C89E5889BE5BBBAE697B6E997B4E58092E5BA8FE68E92E58897EFBC8CE4BC98E58588E5B195E7A4BAE69C80E696B0E5889BE5BBBAE79A84E695B0E68DAEEFBC9BE5908CE6ADA5E4BC98E58C96E8AFA6E68385E9A1B5E58897E8A1A8E6A0B7E5BC8FE380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3E3C7374726F6E673E4149E8BE85E58AA9E5BBBAE6A8A13C2F7374726F6E673EEFBC9AE8A1A5E58585E68F8FE8BFB0E4BFA1E681AFE79A84E995BFE5BAA6E68F90E7A4BAEFBC8CE6988EE7A1AEE8BE93E585A5E8A681E6B182E380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3E3C7374726F6E673EE695B0E68DAEE8A784E588993C2F7374726F6E673EEFBC9AE8B083E695B4E8AFA6E68385E9A1B5E5A4B1E8B4A5E69DA1E4BBB6E79A84E5B195E7A4BAE6A0B7E5BC8FEFBC8CE68F90E58D87E58685E5AEB9E58FAFE8AFBBE680A7E380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3E3C7374726F6E673EE5AFB9E8B1A1E7B1BBE59E8BE585B3E7B3BB3C2F7374726F6E673EEFBC9AE8B083E695B4E58897E8A1A8E5AD97E6AEB5E9A1BAE5BA8FEFBC8CE58F8DE59091E5908DE7A7B0E4B8BAE7A9BAE697B6E7BB9FE4B880E5B195E7A4BAE2809C2DE2809DE380823C2F703E3C703E3C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223EE2978F203C2F7370616E3E3C7374726F6E673EE7BB93E69E84E58C96E68ABDE58F963C2F7374726F6E673EEFBC9AE8B083E695B4E8B083E5BAA6E591A8E69C9FE5BCB9E7AA97E6A0B7E5BC8FEFBC8CE4BC98E58C96E9858DE7BDAEE7958CE99DA2E79A84E5B883E5B180E4B88EE5B195E7A4BAE69588E69E9CE380823C2F703E3C68323E3C7374726F6E673EF09F9BA020E997AEE9A298E4BFAEE5A48D3C2F7374726F6E673E3C2F68323E3C703E312E266E6273703B20E4BFAEE5A48DE4BB8EE5BBBAE6A8A1E79BAEE6A087E8AFA6E68385E9A1B5E8BF94E59B9EE5908EE9A1B5E99DA2E7A9BAE799BDE79A84E997AEE9A298E380823C2F703E3C703E322E266E6273703B20E4BFAEE5A48D4149E8BE85E58AA9E5BBBAE6A8A1E7BB93E69E9CE98787E7BAB3E697B6E79A84E5BC82E5B8B8E997AEE9A298E380823C2F703E3C68323E3C7374726F6E673EF09F938C20E78988E69CACE680BBE7BB933C2F7374726F6E673E3C2F68323E3C703EE69CACE6ACA1E69BB4E696B0E4BBA5E4BAA4E4BA92E4BC98E58C96E38081E5B195E7A4BAE8A784E88C83E7BB9FE4B880E4B88EE997AEE9A298E4BFAEE5A48DE4B8BAE4B8BBEFBC8CE5AE8CE59684E9A1B9E79BAEE58F8AE78988E69CACE4BFA1E681AFE5B195E7A4BAEFBC8CE7BB9FE4B880E7A9BAE78AB6E68081E5928CE58897E8A1A8E6938DE4BD9CE8A784E58899EFBC8CE4BC98E58C96E5A49AE4B8AAE4B89AE58AA1E9A1B5E99DA2E79A84E5AD97E6AEB5E38081E58897E8A1A8E58F8AE5BCB9E7AA97E6A0B7E5BC8FEFBC8CE5B9B6E4BFAEE5A48DE5BBBAE6A8A1E79BAEE6A087E8AFA6E68385E8BF94E59B9EE5BC82E5B8B8E58F8A4149E8BE85E58AA9E5BBBAE6A8A1E98787E7BAB3E5BC82E5B8B8E997AEE9A298EFBC8CE68F90E58D87E697A5E5B8B8E5BBBAE6A8A1E4B88EE7AEA1E79086E6938DE4BD9CE79A84E4BDBFE794A8E4BD93E9AA8CE380823C7370616E207374796C653D22636F6C6F723A207267622835312C2035312C203531293B223E0B3C2F7370616E3E3C2F703E, '0', '吴同', '2026-11-10 19:49:24', '', NULL, NULL);
 INSERT INTO `system_notice` VALUES (9, 'qOntology 1.1.3 正式发布', '2', 0x3C68313E3C7374726F6E673EF09F9A8020714F6E746F6C6F67792076312E312E3320E69BB4E696B0E697A5E5BF973C2F7374726F6E673E3C2F68313E3C68323E3C7374726F6E673EF09FA7AD20E78988E69CACE6A682E8BFB03C2F7374726F6E673E3C2F68323E3C703EE69CACE6ACA1E78988E69CACE8819AE784A620414920E8BE85E58AA9E5BBBAE6A8A1E79A84E68ABDE58F96E7A8B3E5AE9AE680A7E5928CE58099E98089E695B0E68DAEE8B4A8E9878FEFBC8CE4BC98E58C96E58886E7AA97E68ABDE58F96E38081E5BC82E5B8B8E7AA97E58FA3E68B86E58886E9878DE8AF95E58F8AE696ADE782B9E7BBADE8B791E69CBAE588B6EFBC8CE5AE8CE59684E59B9BE8BDAEE68ABDE58F96E68F90E7A4BAE8AF8DE4B88EE58099E98089E6A0A1E9AA8CE8A784E58899E38082E5908CE6ADA5E4BC98E58C96E4BBBBE58AA1E8BF9BE5BAA6E38081E5A4B1E8B4A5E68F90E98692E5928CE58099E98089E5AEA1E6A0B8E6938DE4BD9CEFBC8CE5B9B6E68EA8E8BF9BE7B3BBE7BB9FE7AEA1E79086E88F9CE58D95E4B88BE79A84E9A1B5E99DA2E6A087E58786E58C96E4B88EE7BB84E4BBB6E8B083E695B4E380823C2F703E3C703E3C62723E3C2F703E3C68323E3C7374726F6E673EE29CA820E7B3BBE7BB9FE4BC98E58C963C2F7374726F6E673E3C2F68323E3C68333E3C7374726F6E673E31EFB88FE283A320414920E68ABDE58F96E6B581E7A88BE4BC98E58C963C2F7374726F6E673E3C2F68333E3C703EE2978F203C7374726F6E673EE58886E7AA97E68ABDE58F963C2F7374726F6E673EEFBC9AE4BC98E58C96E58886E7AA97E689A7E8A18CE6B581E7A88BEFBC8CE5BC82E5B8B8E7AA97E58FA3E58FAFE68B86E58886E5908EE9878DE8AF95EFBC8CE4BBBBE58AA1E58FAFE4BB8EE5B7B2E8AEB0E5BD95E79A84E696ADE782B9E7BBA7E7BBADE689A7E8A18CE380823C2F703E3C703EE2978F203C7374726F6E673EE6A8A1E59E8BE8B083E794A83C2F7374726F6E673EEFBC9AE5878FE5B091E9878DE5A48DE6A8A1E59E8BE8B083E794A8E5928CE697A0E69588E4B88AE4B88BE69687E4BCA0E98092EFBC8CE9998DE4BD8EE68ABDE58F96E8B685E697B6E5928CE4BBBBE58AA1E58DA1E4BD8FE79A84E6A682E78E87E380823C2F703E3C703E3C62723E3C2F703E3C68333E3C7374726F6E673E32EFB88FE283A320E68F90E7A4BAE8AF8DE4B88EE58099E98089E695B0E68DAEE4BC98E58C963C2F7374726F6E673E3C2F68333E3C703EE2978F203C7374726F6E673EE59B9BE8BDAEE68ABDE58F96E68F90E7A4BAE8AF8D3C2F7374726F6E673EEFBC9AE6988EE7A1AEE59084E998B6E6AEB5E79A84E4B89AE58AA1E8BEB9E7958CE38081E8BE93E587BAE5AD97E6AEB5E38081E8AF81E68DAEE5BC95E794A8E8A681E6B182E5928CE58099E98089E585B3E88194E8A784E58899E380823C2F703E3C703EE2978F203C7374726F6E673EE68ABDE58F96E58685E5AEB9E7BAA6E69D9F3C2F7374726F6E673EEFBC9AE58AA0E5BCBAE5BBBAE6A8A1E79BAEE6A087E38081E69CAFE8AFADE38081E69E9AE4B8BEE38081E5AFB9E8B1A1E38081E5B19EE680A7E38081E585B3E7B3BBE38081E585ACE79086E5928CE695B0E68DAEE8A784E58899E79A84E5AE8CE695B4E680A7E4B88EE58786E7A1AEE680A7E7BAA6E69D9FE380823C2F703E3C703EE2978F203C7374726F6E673EE6A8A1E59E8BE8BE93E587BAE6A0A1E9AA8C3C2F7374726F6E673EEFBC9AE58AA0E5BCBAE6A0BCE5BC8FE6A0A1E9AA8CE38081E58099E98089E58EBBE9878DE38081E585B3E88194E6A0A1E9AA8CE5928CE5BC82E5B8B8E695B0E68DAEE5A484E79086EFBC8CE6A0A1E9AA8CE5BBBAE6A8A1E79BAEE6A087E4B88DE883BDE4B8BAE7A9BAEFBC8CE5B9B6E6A380E69FA5E8B7A8E8BDAEE58099E98089E4B98BE997B4E79A84E5BC95E794A8E585B3E7B3BBE380823C2F703E3C703EE2978F203C7374726F6E673EE58099E98089E5AD97E6AEB5E5A484E790863C2F7374726F6E673EEFBC9AE8A1A5E58585E69E9AE4B8BEE68F8FE8BFB0E5AD97E6AEB5E5A484E79086EFBC8CE7BB9FE4B880E585B3E7B3BBE58FAFE98086E680A7E8A784E58899EFBC8CE4BB85E4B8BAE58FAFE98086E585B3E7B3BBE4BF9DE5AD98E58F8DE59091E5908DE7A7B0E380823C2F703E3C703E3C62723E3C2F703E3C68333E3C7374726F6E673E33EFB88FE283A320E9A1B5E99DA2E4BAA4E4BA92E4B88EE7B3BBE7BB9FE7AEA1E79086E4BC98E58C963C2F7374726F6E673E3C2F68333E3C703EE2978F203C7374726F6E673E414920E5BBBAE6A8A1E689A7E8A18C3C2F7374726F6E673EEFBC9AE4BC98E58C96E4BBBBE58AA1E8BF9BE5BAA6E5B195E7A4BAE38081E5A4B1E8B4A5E68F90E98692E5928CE8BF94E59B9EE58897E8A1A8E6938DE4BD9CEFBC8CE8B083E695B4E58099E98089E5AEA1E6A0B8E58CBAE59F9FE5B883E5B180E380823C2F703E3C703EE2978F203C7374726F6E673EE58099E98089E5AEA1E6A0B83C2F7374726F6E673EEFBC9AE5AE8CE59684E59084E58099E98089E9A1B5E7ADBEE79A84E8AFA6E68385E69FA5E79C8BE38081E4BFAEE694B9E38081E588A0E999A4E38081E7AD9BE98089E58F8AE98787E7BAB3E78AB6E68081E5B195E7A4BAE380823C2F703E3C703EE2978F203C7374726F6E673EE7B3BBE7BB9FE7AEA1E790863C2F7374726F6E673EEFBC9AE7BB9FE4B880E88F9CE58D95E4B88BE79BB8E585B3E9A1B5E99DA2E79A84E58685E5AEB9E5B195E7A4BAE8A784E88C83E5928CE7BB84E4BBB6E794A8E6B395E380823C2F703E3C703EE2978F203C7374726F6E673EE59FBAE7A180E7AEA1E79086E4B88EE69CACE4BD93E5BBBAE6A8A13C2F7374726F6E673EEFBC9AE8B083E695B4E983A8E58886E9A1B5E99DA2E79A84E8A1A8E6A0BCE38081E5BCB9E7AA97E5928CE6938DE4BD9CE6A0B7E5BC8FE380823C2F703E3C703E3C62723E3C2F703E3C68323E3C7374726F6E673EF09F9BA020E997AEE9A298E4BFAEE5A48D3C2F7374726F6E673E3C2F68323E3C6F6C3E3C6C693EE4BFAEE5A48DE68ABDE58F96E5A4B1E8B4A5E68896E697A0E6B395E7BBA7E7BBADE697B6E4BBBBE58AA1E69CAAE58F8AE697B6E7BB93E69D9FE79A84E997AEE9A298E38082E4BBBBE58AA1E7BB88E6ADA2E697B6E5908CE6ADA5E5819CE6ADA2E9A1B5E99DA2E8AEA1E697B6E5B9B6E585B3E997ADE4BBBBE58AA1E8BF9EE68EA5E380823C2F6C693E3C2F6F6C3E3C68323E3C7374726F6E673EF09F938C20E78988E69CACE680BBE7BB933C2F7374726F6E673E3C2F68323E3C703E714F6E746F6C6F67792076312E312E3320E5AE8CE59684E4BA8620414920E8BE85E58AA9E5BBBAE6A8A1E4BB8EE68ABDE58F96E689A7E8A18CE588B0E58099E98089E5AEA1E6A0B8E79A84E6B581E7A88BE38082E5BC82E5B8B8E7AA97E58FA3E58FAFE68B86E58886E9878DE8AF95EFBC8CE68ABDE58F96E58FAFE4BB8EE696ADE782B9E7BBA7E7BBADE38082E58099E98089E695B0E68DAEE7BB8FE8BF87E6A0BCE5BC8FE38081E58EBBE9878DE5928CE8B7A8E8BDAEE585B3E88194E6A0A1E9AA8CE5908EE8BF9BE585A5E5AEA1E6A0B8EFBC8CE794A8E688B7E58FAFE59CA8E59084E9A1B5E7ADBEE5A484E79086E58099E98089E5B9B6E69FA5E79C8BE98787E7BAB3E78AB6E68081E380823C2F703E, '0', '吴同', '2026-11-13 20:13:59', '吴同', '2026-11-13 20:15:12', NULL);
-INSERT INTO `system_notice` VALUES (10, 'qOntology 1.1.4 正式发布', '2', 0x3C703E2320F09F9A8020714F6E746F6C6F677920E69BB4E696B0E697A5E5BF973C2F703E3C703E3C62723E3C2F703E3C703E232320F09FA7AD20E78988E69CACE6A682E8BFB03C2F703E3C703E3C62723E3C2F703E3C703E714F6E746F6C6F67792056312E312E3420E8819AE784A620414920E8BE85E58AA9E5BBBAE6A8A1E38081E68ABDE58F96E4B88EE59BBEE8B0B1E5B195E7A4BAE38082414920E8BE85E58AA9E5BBBAE6A8A1E696B0E5A29EE7B3BBE7BB9FE69687E4BBB6E98089E68BA9E5928CE4BBBBE58AA1E68E92E9989FE689A7E8A18CEFBC8CE5AE8CE59684E8A7A3E69E90E8BF9BE5BAA6E5928CE58099E98089E695B0E68DAEE98787E7BAB3E6B581E7A88BE38082E5AFB9E8B1A1E7B1BBE59E8BE696B0E5A29EE9A29CE889B2E9858DE7BDAEEFBC8CE7BB93E69E84E58C96E5928CE99D9EE7BB93E69E84E58C96E68ABDE58F96E7BB93E69E9CE38081E59BBEE8B0B1E68EA2E7B4A2E59D87E58FAFE68C89E5AFB9E8B1A1E7B1BBE59E8BE5B195E7A4BAE9A29CE889B2E38082E5908CE697B6E4BFAEE5A48DE7BB93E69E84E58C96E68ABDE58F96E8BF9EE68EA5E695B0E68DAEE6BA90E5A4B1E8B4A5E5908EE78AB6E68081E58DA1E4BD8FE38081E58887E68DA2E4BBBBE58AA1E5908EE698BEE7A4BAE697A7E7BB93E69E9CEFBC8CE4BBA5E58F8AE79FA5E8AF86E59BBEE8B0B1E585A5E58FA3E8BF94E59B9E2034303420E7AD89E997AEE9A298E380823C2F703E3C703E3C62723E3C2F703E3C703E232320E29CA820E7B3BBE7BB9FE4BC98E58C963C2F703E3C703E3C62723E3C2F703E3C703E2323232031EFB88FE283A320414920E8BE85E58AA9E5BBBAE6A8A13C2F703E3C703E3C62723E3C2F703E3C703E2D202A2AE69687E4BBB6E69DA5E6BA902A2AEFBC9AE696B0E5BBBAE5928CE4BFAEE694B9E4BBBBE58AA1E697B6EFBC8CE58FAFE98089E68BA9E3808CE4B88AE4BCA0E69687E4BBB6E3808DE68896E3808CE7B3BBE7BB9FE69687E4BBB6E3808DE38082E4BBBBE58AA1E4BF9DE5AD98E69687E4BBB6E69DA5E6BA90EFBC8CE69687E4BBB6E6988EE7BB86E8AEB0E5BD95E7B3BBE7BB9FE69687E4BBB6E7BC96E58FB7EFBC8CE4BEBFE4BA8EE59B9EE698BEE5928CE8BFBDE6BAAFE38082E5908EE7ABAFE68C89E69687E4BBB6E7BC96E58FB7E69FA5E8AFA2E5B9B6E6A0A1E9AA8CE69687E4BBB6E69DA5E6BA90E58F8AE69C89E69588E680A7E380823C2F703E3C703E2D202A2AE4BBBBE58AA1E689A7E8A18C2A2AEFBC9AE4BBBBE58AA1E585A5E9989FE5908EE794B1E58D95E4B8AAE6B688E8B4B9E7BABFE7A88BE4BE9DE6ACA1E5A484E79086E38082E58D95E4B8AAE4BBBBE58AA1E5A4B1E8B4A5E697B6E8AEB0E5BD95E5A4B1E8B4A5E78AB6E68081EFBC8CE5868DE7BBA7E7BBADE5A484E79086E4B88BE4B880E69DA1E38082E9989FE58897E794B1E585A5E9989FE8A7A6E58F91EFBC8CE7A7BBE999A4E591A8E69C9FE680A7E69FA5E8AFA2E68E92E9989FE4BBBBE58AA1E79A84E69CBAE588B6E380823C2F703E3C703E2D202A2AE8A7A3E69E90E8BF9BE5BAA62A2AEFBC9AE8BF9BE585A5E8A7A3E69E90E9A1B5E58DB3E698BEE7A4BAE9A696E998B6E6AEB5E78AB6E68081EFBC8CE6A8A1E59E8BE6809DE88083E5928CE58886E69E90E58685E5AEB9E5AE9EE697B6E69BB4E696B0E38082E8BF9BE5BAA6E8BF9EE68EA5E4B8ADE696ADE697B6E68F90E7A4BAE9878DE696B0E8BF9EE68EA5EFBC8CE5B9B6E4BC98E58C96E8A7A3E69E90E6ADA5E9AAA4E58CBAE59F9FE79A84E8BF9EE7BABFE5928CE68A98E8A792E6A0B7E5BC8FE380823C2F703E3C703E2D202A2AE5A4A7E69687E4BBB6E5A484E790862A2AEFBC9AE69CACE59CB0E69687E4BBB6E98787E794A8E6B581E5BC8FE8AFBBE58F96E38082E68C89E6A8A1E59E8BE8BE93E585A5E9A284E7AE97E58886E7AA97E5A484E79086E8AF81E68DAEEFBC8CE5AFB9E8B685E995BFE8AF81E68DAEE8BF9BE4B880E6ADA5E58887E78987EFBC8CE68EA7E588B6E58D95E6ACA1E8AFB7E6B182E79A84E4B88AE4B88BE69687E995BFE5BAA6E380823C2F703E3C703E2D202A2AE68ABDE58F96E8B4A8E9878F2A2AEFBC9AE4BC98E58C96E59B9BE8BDAEE68ABDE58F96E68F90E7A4BAE8AF8DEFBC8CE694AFE68C81E4BE9DE68DAEE6988EE7A1AEE8AF81E68DAEE993BEE4BD9CE59088E79086E68EA8E696ADEFBC8CE5AE8CE59684E5AFB9E8B1A1E788B6E5AD90E585B3E7B3BBE38081E585B3E7B3BBE58F8DE59091E5908DE7A7B0E58F8AE5BBBAE6A8A1E79BAEE6A087E585B3E88194E79A84E68ABDE58F96E8A681E6B182EFBC8CE5878FE5B091E9878DE5A48DE58886E69E90E69687E5AD97E380823C2F703E3C703E2D202A2AE7BB93E69E9CE6A0A1E9AA8CE4B88EE5AD98E582A82A2AEFBC9AE9A1B5E99DA2E5AE9EE697B6E5B195E7A4BAE6A8A1E59E8BE6809DE88083E8BF87E7A88BEFBC8CE59084E998B6E6AEB5E79A84E6809DE88083E58685E5AEB9E59CA8E6A8A1E59E8BE8BE93E587BAE7BB93E69D9FE5908EE4BF9DE5AD98E38082E5A29EE58AA0E5AFB9E4B88DE5AE8CE695B4204A534F4E20E79A84E6A0A1E9AA8CEFBC8CE5BF85E8A681E697B6E8A681E6B182E6A8A1E59E8BE8A1A5E4BAA4E7ACA6E59088E6A0BCE5BC8FE79A84E7BB93E69E9CE380823C2F703E3C703E2D202A2AE58099E98089E695B0E68DAEE98787E7BAB32A2AEFBC9AE58D95E69DA1E38081E689B9E9878FE58F8AE585A8E983A8E98787E7BAB3E5898DEFBC8CE68F90E7A4BAE6A380E69FA5E5B9B6E8A1A5E585A8E5BF85E5A1ABE5AD97E6AEB5E38082E98787E7BAB3E5908EE588B7E696B0E7BB93E69E9CEFBC8CE59084E58099E98089E695B0E68DAEE9A1B5E5B195E7A4BAE98787E7BAB3E5A4B1E8B4A5E58E9FE59BA0E380823C2F703E3C703E2D202A2AE8BF90E8A18CE9858DE7BDAE2A2AEFBC9AE5B086E6A8A1E59E8BE38081E4B88AE4B88BE69687E5928CE8B685E697B6E58F82E695B0E99B86E4B8ADE588B0E5B8A6E6B3A8E9878AE79A842059414D4C20E9858DE7BDAEE4B8ADE380823C2F703E3C703E2D202A2AE5BCB9E7AA97E6A0B7E5BC8F2A2AEFBC9AE4BC98E58C96E5AFB9E8B1A1E7B1BBE59E8BE4BFAEE694B9E5BCB9E7AA97E4B8ADE3808CE4BB8EE69CAFE8AFADE8A1A8E98089E68BA9E3808DE5BCB9E7AA97E79A84E5B195E7A4BAE6A0B7E5BC8FE380823C2F703E3C703E3C62723E3C2F703E3C703E2323232032EFB88FE283A320E5AFB9E8B1A1E7B1BBE59E8BE9A29CE889B2E4B88EE59BBEE8B0B1E5B195E7A4BA3C2F703E3C703E3C62723E3C2F703E3C703E2D202A2AE5AFB9E8B1A1E7B1BBE59E8BE9A29CE889B22A2AEFBC9AE696B0E5A29EE9A29CE889B2E9858DE7BDAEEFBC8CE59CA8E5AFB9E8B1A1E7B1BBE59E8BE58897E8A1A8E38081E8AFA6E68385E58F8AE5BBBAE6A8A1E79BAEE6A087E8AFA6E68385E79A84E585B3E88194E5AFB9E8B1A1E7B1BBE59E8BE58897E8A1A8E4B8ADE5B195E7A4BAE380823C2F703E3C703E2D202A2A54544C20E5AFBCE587BAE4B88EE68ABDE58F96E9858DE889B22A2AEFBC9A54544C20E5AFBCE587BAE696B0E5A29EE5AFB9E8B1A1E7B1BBE59E8BE9A29CE889B2E6B3A8E8A7A3E38082E7BB93E69E84E58C96E68ABDE58F96E68C89E5AFB9E8B1A1E7B1BBE59E8BE698A0E5B084E58F96E889B2EFBC8CE99D9EE7BB93E69E84E58C96E68ABDE58F96E4BB8E2054544C20E8AFBBE58F96E9A29CE889B2E38082E68ABDE58F96E7BB93E69E9CE5B086E9A29CE889B2E4BF9DE5AD98E588B0204E656F346AEFBC8CE59BBEE8B0B1E4BDBFE794A8E88A82E782B9E4BF9DE5AD98E79A84E9A29CE889B2E6B8B2E69F93E380823C2F703E3C703E2D202A2AE59BBEE8B0B1E9A29CE889B2E59BBEE4BE8B2A2AEFBC9AE59BBEE8B0B1E68EA2E7B4A2E79A84E5B8B8E8A784E8A786E59BBEE38081E7BB93E69E84E58C96E68ABDE58F96E7BB93E69E9CE58F8AE99D9EE7BB93E69E84E58C96E68ABDE58F96E7BB93E69E9CE696B0E5A29EE58FAFE5B195E5BC80E79A84E59BBEE4BE8BEFBC8CE6A0B9E68DAEE5BD93E5898DE58AA0E8BDBDE79A84E88A82E782B9E5B195E7A4BAE5AFB9E8B1A1E7B1BBE59E8BE58F8AE5AFB9E5BA94E9A29CE889B2E380823C2F703E3C703E3C62723E3C2F703E3C703E2323232033EFB88FE283A320E5898DE7ABAFE7BB84E4BBB6E4B88EE983A8E7BDB23C2F703E3C703E3C62723E3C2F703E3C703E2D202A2AE6A091E7BB84E4BBB62A2AEFBC9AE5B086206044657074547265656020E69BB4E5908DE4B8BA206051745472656560EFBC8CE5908CE6ADA5E69BB4E696B0E79BB8E585B3E5BC95E794A8E380823C2F703E3C703E2D202A2AE695B0E68DAEE5BA93E4B88EE6BC94E7A4BAE695B0E68DAE2A2AEFBC9AE696B0E5A29E204D7953514C20E5AFB9E8B1A1E7B1BBE59E8BE9A29CE889B2E5AD97E6AEB5E79A84E8BF81E7A7BBE8849AE69CACEFBC8CE4B8BAE6BC94E7A4BAE695B0E68DAEE5889DE5A78BE58C96E9A29CE889B2E38082E69BB4E696B020446F636B657220E983A8E7BDB2E4BDBFE794A8E79A84204E656F346A20E6BC94E7A4BAE695B0E68DAEE58F8AE99D9EE7BB93E69E84E58C96E68ABDE58F96E68980E794A8E79A842054544C20E99984E4BBB6E380823C2F703E3C703E2D202A2AE983A8E7BDB2E69687E6A1A32A2AEFBC9AE8A1A5E5858520517569636B737461727420E4B8ADE79A84204E656F346A2064756D7020E5AFBCE585A5E38081E5A487E4BBBDE58F8AE78988E69CACE585BCE5AEB9E8AFB4E6988EE380823C2F703E3C703E3C62723E3C2F703E3C703E232320F09F9BA020E997AEE9A298E4BFAEE5A48D3C2F703E3C703E3C62723E3C2F703E3C703E312E20E4BFAEE5A48D20414920E8BE85E58AA9E5BBBAE6A8A1E4BBBBE58AA1E58897E8A1A8E69CAAE5B195E7A4BAE8A7A3E69E90E5A4B1E8B4A5E58E9FE59BA0EFBC8CE4BBA5E58F8AE8A7A3E69E90E68890E58A9FE5908EE4BB8DE698BEE7A4BAE58E86E58FB2E5A4B1E8B4A5E58E9FE59BA0E79A84E997AEE9A298E380823C2F703E3C703E322E20E4BFAEE5A48D20414920E8BE85E58AA9E5BBBAE6A8A1E8A7A3E69E90E9A1B5E9A696E998B6E6AEB5E78AB6E68081E7A9BAE799BDE79A84E997AEE9A298E380823C2F703E3C703E332E20E4BFAEE5A48DE7BB93E69E84E58C96E68ABDE58F96E696B0E5BBBAE9A1B5E99DA2E4B8ADE9A1B9E79BAEE5928CE9A1B9E79BAEE78988E69CACE4B88BE68B89E6A186E79A84E59B9EE698BEE997AEE9A298E380823C2F703E3C703E342E20E4BFAEE5A48DE7BB93E69E84E58C96E68ABDE58F96E782B9E587BBE3808CE7AB8BE58DB3E689A7E8A18CE3808DE5908EEFBC8CE695B0E68DAEE6BA90E8BF9EE68EA5E5A4B1E8B4A5E5AFBCE887B4E4BBBBE58AA1E58DA1E59CA8E3808CE689A7E8A18CE4B8ADE3808DE79A84E997AEE9A298E38082E5A4B1E8B4A5E58E9FE59BA0E58FAFE59CA8E68ABDE58F96E697A5E5BF97E79A84E689A7E8A18CE6ADA5E9AAA4E4B8ADE69FA5E79C8BE380823C2F703E3C703E352E20E4BFAEE5A48DE58887E68DA2E68ABDE58F96E4BBBBE58AA1E697B6E58FAFE883BDE698BEE7A4BAE4B88AE4B880E6ACA1E7BB93E69E9CE79A84E997AEE9A298EFBC8CE5B9B6E4BC98E58C96E88A82E782B9E8AFA6E68385E79A84E58AA0E8BDBDE981AEE7BDA9E380823C2F703E3C703E362E20E4BFAEE5A48DE4BB8EE3808CE79FA5E8AF86E5BA94E794A8E3808DE782B9E587BBE79FA5E8AF86E59BBEE8B0B1E79A84E3808CE7AB8BE58DB3E4BDBFE794A8E3808DE5908EE8BF94E59B9E2034303420E79A84E997AEE9A298E380823C2F703E3C703E3C62723E3C2F703E3C703E232320F09F938C20E78988E69CACE680BBE7BB933C2F703E3C703E3C62723E3C2F703E3C703EE69CACE6ACA1E69BB4E696B0E5AE8CE59684E4BA8620414920E8BE85E58AA9E5BBBAE6A8A1E79A84E4BBBBE58AA1E689A7E8A18CE38081E8A7A3E69E90E8BF9BE5BAA6E5928CE58099E98089E695B0E68DAEE98787E7BAB3E6B581E7A88BE38082E5AFB9E8B1A1E7B1BBE59E8BE9A29CE889B2E8B4AFE9809AE5BBBAE6A8A1E9858DE7BDAEE38081E68ABDE58F96E7BB93E69E9CE5928CE59BBEE8B0B1E5B195E7A4BAEFBC8CE5B9B6E58FAFE9809AE8BF87E59BBEE4BE8BE69FA5E79C8BE38082E5908CE6ADA5E69BB4E696B020446F636B657220E6BC94E7A4BAE695B0E68DAEE5928CE983A8E7BDB2E8AFB4E6988EEFBC8CE4BEBFE4BA8EE9AA8CE8AF81E696B0E78988E58A9FE883BDE380823C2F703E, '0', '超级管理员', '2026-11-20 20:20:19', '', NULL, NULL);
+INSERT INTO `system_notice` VALUES (10, 'qOntology 1.1.4 正式发布', '2', 0x3C68313E3C7374726F6E673EF09F9A8020714F6E746F6C6F67792076312E312E3420E69BB4E696B0E697A5E5BF973C2F7374726F6E673E3C2F68313E3C68323E3C7374726F6E673EF09FA7AD20E78988E69CACE6A682E8BFB03C2F7374726F6E673E3C2F68323E3C703E714F6E746F6C6F67792076312E312E3420E8819AE784A620414920E8BE85E58AA9E5BBBAE6A8A1E38081E68ABDE58F96E4B88EE59BBEE8B0B1E5B195E7A4BAE38082414920E8BE85E58AA9E5BBBAE6A8A1E696B0E5A29EE7B3BBE7BB9FE69687E4BBB6E98089E68BA9E5928CE4BBBBE58AA1E68E92E9989FE689A7E8A18CEFBC8CE5AE8CE59684E8A7A3E69E90E8BF9BE5BAA6E5928CE58099E98089E695B0E68DAEE98787E7BAB3E6B581E7A88BE38082E5AFB9E8B1A1E7B1BBE59E8BE696B0E5A29EE9A29CE889B2E9858DE7BDAEEFBC8CE7BB93E69E84E58C96E5928CE99D9EE7BB93E69E84E58C96E68ABDE58F96E7BB93E69E9CE38081E59BBEE8B0B1E68EA2E7B4A2E59D87E58FAFE68C89E5AFB9E8B1A1E7B1BBE59E8BE5B195E7A4BAE9A29CE889B2E38082E5908CE697B6E4BFAEE5A48DE7BB93E69E84E58C96E68ABDE58F96E8BF9EE68EA5E695B0E68DAEE6BA90E5A4B1E8B4A5E5908EE78AB6E68081E58DA1E4BD8FE38081E58887E68DA2E4BBBBE58AA1E5908EE698BEE7A4BAE697A7E7BB93E69E9CEFBC8CE4BBA5E58F8AE79FA5E8AF86E59BBEE8B0B1E585A5E58FA3E8BF94E59B9E2034303420E7AD89E997AEE9A298E380823C2F703E3C703E3C62723E3C2F703E3C68323E3C7374726F6E673EE29CA820E7B3BBE7BB9FE4BC98E58C963C2F7374726F6E673E3C2F68323E3C68333E3C7374726F6E673E31EFB88FE283A320414920E8BE85E58AA9E5BBBAE6A8A13C2F7374726F6E673E3C2F68333E3C756C3E3C6C693E3C7374726F6E673EE69687E4BBB6E69DA5E6BA903C2F7374726F6E673EEFBC9AE696B0E5BBBAE5928CE4BFAEE694B9E4BBBBE58AA1E697B6EFBC8CE58FAFE98089E68BA9E3808CE4B88AE4BCA0E69687E4BBB6E3808DE68896E3808CE7B3BBE7BB9FE69687E4BBB6E3808DE38082E4BBBBE58AA1E4BF9DE5AD98E69687E4BBB6E69DA5E6BA90EFBC8CE69687E4BBB6E6988EE7BB86E8AEB0E5BD95E7B3BBE7BB9FE69687E4BBB6E7BC96E58FB7EFBC8CE4BEBFE4BA8EE59B9EE698BEE5928CE8BFBDE6BAAFE38082E5908EE7ABAFE68C89E69687E4BBB6E7BC96E58FB7E69FA5E8AFA2E5B9B6E6A0A1E9AA8CE69687E4BBB6E69DA5E6BA90E58F8AE69C89E69588E680A7E380823C2F6C693E3C6C693E3C7374726F6E673EE4BBBBE58AA1E689A7E8A18C3C2F7374726F6E673EEFBC9AE4BBBBE58AA1E585A5E9989FE5908EE794B1E58D95E4B8AAE6B688E8B4B9E7BABFE7A88BE4BE9DE6ACA1E5A484E79086E38082E58D95E4B8AAE4BBBBE58AA1E5A4B1E8B4A5E697B6E8AEB0E5BD95E5A4B1E8B4A5E78AB6E68081EFBC8CE5868DE7BBA7E7BBADE5A484E79086E4B88BE4B880E69DA1E38082E9989FE58897E794B1E585A5E9989FE8A7A6E58F91EFBC8CE7A7BBE999A4E591A8E69C9FE680A7E69FA5E8AFA2E68E92E9989FE4BBBBE58AA1E79A84E69CBAE588B6E380823C2F6C693E3C6C693E3C7374726F6E673EE8A7A3E69E90E8BF9BE5BAA63C2F7374726F6E673EEFBC9AE8BF9BE585A5E8A7A3E69E90E9A1B5E58DB3E698BEE7A4BAE9A696E998B6E6AEB5E78AB6E68081EFBC8CE6A8A1E59E8BE6809DE88083E5928CE58886E69E90E58685E5AEB9E5AE9EE697B6E69BB4E696B0E38082E8BF9BE5BAA6E8BF9EE68EA5E4B8ADE696ADE697B6E68F90E7A4BAE9878DE696B0E8BF9EE68EA5EFBC8CE5B9B6E4BC98E58C96E8A7A3E69E90E6ADA5E9AAA4E58CBAE59F9FE79A84E8BF9EE7BABFE5928CE68A98E8A792E6A0B7E5BC8FE380823C2F6C693E3C6C693E3C7374726F6E673EE5A4A7E69687E4BBB6E5A484E790863C2F7374726F6E673EEFBC9AE69CACE59CB0E69687E4BBB6E98787E794A8E6B581E5BC8FE8AFBBE58F96E38082E68C89E6A8A1E59E8BE8BE93E585A5E9A284E7AE97E58886E7AA97E5A484E79086E8AF81E68DAEEFBC8CE5AFB9E8B685E995BFE8AF81E68DAEE8BF9BE4B880E6ADA5E58887E78987EFBC8CE68EA7E588B6E58D95E6ACA1E8AFB7E6B182E79A84E4B88AE4B88BE69687E995BFE5BAA6E380823C2F6C693E3C6C693E3C7374726F6E673EE68ABDE58F96E8B4A8E9878F3C2F7374726F6E673EEFBC9AE4BC98E58C96E59B9BE8BDAEE68ABDE58F96E68F90E7A4BAE8AF8DEFBC8CE694AFE68C81E4BE9DE68DAEE6988EE7A1AEE8AF81E68DAEE993BEE4BD9CE59088E79086E68EA8E696ADEFBC8CE5AE8CE59684E5AFB9E8B1A1E788B6E5AD90E585B3E7B3BBE38081E585B3E7B3BBE58F8DE59091E5908DE7A7B0E58F8AE5BBBAE6A8A1E79BAEE6A087E585B3E88194E79A84E68ABDE58F96E8A681E6B182EFBC8CE5878FE5B091E9878DE5A48DE58886E69E90E69687E5AD97E380823C2F6C693E3C6C693E3C7374726F6E673EE7BB93E69E9CE6A0A1E9AA8CE4B88EE5AD98E582A83C2F7374726F6E673EEFBC9AE9A1B5E99DA2E5AE9EE697B6E5B195E7A4BAE6A8A1E59E8BE6809DE88083E8BF87E7A88BEFBC8CE59084E998B6E6AEB5E79A84E6809DE88083E58685E5AEB9E59CA8E6A8A1E59E8BE8BE93E587BAE7BB93E69D9FE5908EE4BF9DE5AD98E38082E5A29EE58AA0E5AFB9E4B88DE5AE8CE695B4204A534F4E20E79A84E6A0A1E9AA8CEFBC8CE5BF85E8A681E697B6E8A681E6B182E6A8A1E59E8BE8A1A5E4BAA4E7ACA6E59088E6A0BCE5BC8FE79A84E7BB93E69E9CE380823C2F6C693E3C6C693E3C7374726F6E673EE58099E98089E695B0E68DAEE98787E7BAB33C2F7374726F6E673EEFBC9AE58D95E69DA1E38081E689B9E9878FE58F8AE585A8E983A8E98787E7BAB3E5898DEFBC8CE68F90E7A4BAE6A380E69FA5E5B9B6E8A1A5E585A8E5BF85E5A1ABE5AD97E6AEB5E38082E98787E7BAB3E5908EE588B7E696B0E7BB93E69E9CEFBC8CE59084E58099E98089E695B0E68DAEE9A1B5E5B195E7A4BAE98787E7BAB3E5A4B1E8B4A5E58E9FE59BA0E380823C2F6C693E3C6C693E3C7374726F6E673EE8BF90E8A18CE9858DE7BDAE3C2F7374726F6E673EEFBC9AE5B086E6A8A1E59E8BE38081E4B88AE4B88BE69687E5928CE8B685E697B6E58F82E695B0E99B86E4B8ADE588B0E5B8A6E6B3A8E9878AE79A842059414D4C20E9858DE7BDAEE4B8ADE380823C2F6C693E3C6C693E3C7374726F6E673EE5BCB9E7AA97E6A0B7E5BC8F3C2F7374726F6E673EEFBC9AE4BC98E58C96E5AFB9E8B1A1E7B1BBE59E8BE4BFAEE694B9E5BCB9E7AA97E4B8ADE3808CE4BB8EE69CAFE8AFADE8A1A8E98089E68BA9E3808DE5BCB9E7AA97E79A84E5B195E7A4BAE6A0B7E5BC8FE380823C2F6C693E3C2F756C3E3C68333E3C7374726F6E673E32EFB88FE283A320E5AFB9E8B1A1E7B1BBE59E8BE9A29CE889B2E4B88EE59BBEE8B0B1E5B195E7A4BA3C2F7374726F6E673E3C2F68333E3C756C3E3C6C693E3C7374726F6E673EE5AFB9E8B1A1E7B1BBE59E8BE9A29CE889B23C2F7374726F6E673EEFBC9AE696B0E5A29EE9A29CE889B2E9858DE7BDAEEFBC8CE59CA8E5AFB9E8B1A1E7B1BBE59E8BE58897E8A1A8E38081E8AFA6E68385E58F8AE5BBBAE6A8A1E79BAEE6A087E8AFA6E68385E79A84E585B3E88194E5AFB9E8B1A1E7B1BBE59E8BE58897E8A1A8E4B8ADE5B195E7A4BAE380823C2F6C693E3C6C693E3C7374726F6E673E54544C20E5AFBCE587BAE4B88EE68ABDE58F96E9858DE889B23C2F7374726F6E673EEFBC9A54544C20E5AFBCE587BAE696B0E5A29EE5AFB9E8B1A1E7B1BBE59E8BE9A29CE889B2E6B3A8E8A7A3E38082E7BB93E69E84E58C96E68ABDE58F96E68C89E5AFB9E8B1A1E7B1BBE59E8BE698A0E5B084E58F96E889B2EFBC8CE99D9EE7BB93E69E84E58C96E68ABDE58F96E4BB8E2054544C20E8AFBBE58F96E9A29CE889B2E38082E68ABDE58F96E7BB93E69E9CE5B086E9A29CE889B2E4BF9DE5AD98E588B0204E656F346AEFBC8CE59BBEE8B0B1E4BDBFE794A8E88A82E782B9E4BF9DE5AD98E79A84E9A29CE889B2E6B8B2E69F93E380823C2F6C693E3C6C693E3C7374726F6E673EE59BBEE8B0B1E9A29CE889B2E59BBEE4BE8B3C2F7374726F6E673EEFBC9AE59BBEE8B0B1E68EA2E7B4A2E79A84E5B8B8E8A784E8A786E59BBEE38081E7BB93E69E84E58C96E68ABDE58F96E7BB93E69E9CE58F8AE99D9EE7BB93E69E84E58C96E68ABDE58F96E7BB93E69E9CE696B0E5A29EE58FAFE5B195E5BC80E79A84E59BBEE4BE8BEFBC8CE6A0B9E68DAEE5BD93E5898DE58AA0E8BDBDE79A84E88A82E782B9E5B195E7A4BAE5AFB9E8B1A1E7B1BBE59E8BE58F8AE5AFB9E5BA94E9A29CE889B2E380823C2F6C693E3C2F756C3E3C68333E3C7374726F6E673E33EFB88FE283A320E5898DE7ABAFE7BB84E4BBB6E4B88EE983A8E7BDB23C2F7374726F6E673E3C2F68333E3C756C3E3C6C693E3C7374726F6E673EE6A091E7BB84E4BBB63C2F7374726F6E673EEFBC9AE5B086203C636F64653E44657074547265653C2F636F64653E20E69BB4E5908DE4B8BA203C636F64653E5174547265653C2F636F64653EEFBC8CE5908CE6ADA5E69BB4E696B0E79BB8E585B3E5BC95E794A8E380823C2F6C693E3C6C693E3C7374726F6E673EE695B0E68DAEE5BA93E4B88EE6BC94E7A4BAE695B0E68DAE3C2F7374726F6E673EEFBC9AE696B0E5A29E204D7953514C20E5AFB9E8B1A1E7B1BBE59E8BE9A29CE889B2E5AD97E6AEB5E79A84E8BF81E7A7BBE8849AE69CACEFBC8CE4B8BAE6BC94E7A4BAE695B0E68DAEE5889DE5A78BE58C96E9A29CE889B2E38082E69BB4E696B020446F636B657220E983A8E7BDB2E4BDBFE794A8E79A84204E656F346A20E6BC94E7A4BAE695B0E68DAEE58F8AE99D9EE7BB93E69E84E58C96E68ABDE58F96E68980E794A8E79A842054544C20E99984E4BBB6E380823C2F6C693E3C6C693E3C7374726F6E673EE983A8E7BDB2E69687E6A1A33C2F7374726F6E673EEFBC9AE8A1A5E5858520517569636B737461727420E4B8ADE79A84204E656F346A2064756D7020E5AFBCE585A5E38081E5A487E4BBBDE58F8AE78988E69CACE585BCE5AEB9E8AFB4E6988EE380823C2F6C693E3C2F756C3E3C68323E3C7374726F6E673EF09F9BA020E997AEE9A298E4BFAEE5A48D3C2F7374726F6E673E3C2F68323E3C6F6C3E3C6C693EE4BFAEE5A48D20414920E8BE85E58AA9E5BBBAE6A8A1E4BBBBE58AA1E58897E8A1A8E69CAAE5B195E7A4BAE8A7A3E69E90E5A4B1E8B4A5E58E9FE59BA0EFBC8CE4BBA5E58F8AE8A7A3E69E90E68890E58A9FE5908EE4BB8DE698BEE7A4BAE58E86E58FB2E5A4B1E8B4A5E58E9FE59BA0E79A84E997AEE9A298E380823C2F6C693E3C6C693EE4BFAEE5A48D20414920E8BE85E58AA9E5BBBAE6A8A1E8A7A3E69E90E9A1B5E9A696E998B6E6AEB5E78AB6E68081E7A9BAE799BDE79A84E997AEE9A298E380823C2F6C693E3C6C693EE4BFAEE5A48DE7BB93E69E84E58C96E68ABDE58F96E696B0E5BBBAE9A1B5E99DA2E4B8ADE9A1B9E79BAEE5928CE9A1B9E79BAEE78988E69CACE4B88BE68B89E6A186E79A84E59B9EE698BEE997AEE9A298E380823C2F6C693E3C6C693EE4BFAEE5A48DE7BB93E69E84E58C96E68ABDE58F96E782B9E587BBE3808CE7AB8BE58DB3E689A7E8A18CE3808DE5908EEFBC8CE695B0E68DAEE6BA90E8BF9EE68EA5E5A4B1E8B4A5E5AFBCE887B4E4BBBBE58AA1E58DA1E59CA8E3808CE689A7E8A18CE4B8ADE3808DE79A84E997AEE9A298E38082E5A4B1E8B4A5E58E9FE59BA0E58FAFE59CA8E68ABDE58F96E697A5E5BF97E79A84E689A7E8A18CE6ADA5E9AAA4E4B8ADE69FA5E79C8BE380823C2F6C693E3C6C693EE4BFAEE5A48DE58887E68DA2E68ABDE58F96E4BBBBE58AA1E697B6E58FAFE883BDE698BEE7A4BAE4B88AE4B880E6ACA1E7BB93E69E9CE79A84E997AEE9A298EFBC8CE5B9B6E4BC98E58C96E88A82E782B9E8AFA6E68385E79A84E58AA0E8BDBDE981AEE7BDA9E380823C2F6C693E3C6C693EE4BFAEE5A48DE4BB8EE3808CE79FA5E8AF86E5BA94E794A8E3808DE782B9E587BBE79FA5E8AF86E59BBEE8B0B1E79A84E3808CE7AB8BE58DB3E4BDBFE794A8E3808DE5908EE8BF94E59B9E2034303420E79A84E997AEE9A298E380823C2F6C693E3C2F6F6C3E3C68323E3C7374726F6E673EF09F938C20E78988E69CACE680BBE7BB933C2F7374726F6E673E3C2F68323E3C703EE69CACE6ACA1E69BB4E696B0E5AE8CE59684E4BA8620414920E8BE85E58AA9E5BBBAE6A8A1E79A84E4BBBBE58AA1E689A7E8A18CE38081E8A7A3E69E90E8BF9BE5BAA6E5928CE58099E98089E695B0E68DAEE98787E7BAB3E6B581E7A88BE38082E5AFB9E8B1A1E7B1BBE59E8BE9A29CE889B2E8B4AFE9809AE5BBBAE6A8A1E9858DE7BDAEE38081E68ABDE58F96E7BB93E69E9CE5928CE59BBEE8B0B1E5B195E7A4BAEFBC8CE5B9B6E58FAFE9809AE8BF87E59BBEE4BE8BE69FA5E79C8BE38082E5908CE6ADA5E69BB4E696B020446F636B657220E6BC94E7A4BAE695B0E68DAEE5928CE983A8E7BDB2E8AFB4E6988EEFBC8CE4BEBFE4BA8EE9AA8CE8AF81E696B0E78988E58A9FE883BDE380823C2F703E, '0', '超级管理员', '2026-11-20 20:20:19', '吴同', '2026-11-24 14:19:20', NULL);
 
 -- ----------------------------
 -- Table structure for system_oper_log
 -- ----------------------------
 DROP TABLE IF EXISTS `system_oper_log`;
 CREATE TABLE `system_oper_log`  (
-                                    `oper_id` bigint NOT NULL AUTO_INCREMENT COMMENT '日志主键',
-                                    `title` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '模块标题',
-                                    `business_type` int NULL DEFAULT 0 COMMENT '业务类型（0其它 1新增 2修改 3删除）',
-                                    `method` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '方法名称',
-                                    `request_method` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '请求方式',
-                                    `operator_type` int NULL DEFAULT 0 COMMENT '操作类别（0其它 1后台用户 2手机端用户）',
-                                    `oper_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '操作人员',
-                                    `dept_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '部门名称',
-                                    `oper_url` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '请求URL',
-                                    `oper_ip` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '主机地址',
-                                    `oper_location` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '操作地点',
-                                    `oper_param` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '请求参数',
-                                    `json_result` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '返回参数',
-                                    `status` int NULL DEFAULT 0 COMMENT '操作状态（0正常 1异常）',
-                                    `error_msg` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '错误消息',
-                                    `oper_time` datetime NULL DEFAULT NULL COMMENT '操作时间',
-                                    `cost_time` bigint NULL DEFAULT 0 COMMENT '消耗时间',
-                                    PRIMARY KEY (`oper_id`) USING BTREE,
-                                    INDEX `idx_system_oper_log_bt`(`business_type` ASC) USING BTREE,
-                                    INDEX `idx_system_oper_log_s`(`status` ASC) USING BTREE,
-                                    INDEX `idx_system_oper_log_ot`(`oper_time` ASC) USING BTREE
+  `oper_id` bigint NOT NULL AUTO_INCREMENT COMMENT '日志主键',
+  `title` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '模块标题',
+  `business_type` int NULL DEFAULT 0 COMMENT '业务类型（0其它 1新增 2修改 3删除）',
+  `method` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '方法名称',
+  `request_method` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '请求方式',
+  `operator_type` int NULL DEFAULT 0 COMMENT '操作类别（0其它 1后台用户 2手机端用户）',
+  `oper_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '操作人员',
+  `dept_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '部门名称',
+  `oper_url` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '请求URL',
+  `oper_ip` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '主机地址',
+  `oper_location` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '操作地点',
+  `oper_param` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '请求参数',
+  `json_result` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '返回参数',
+  `status` int NULL DEFAULT 0 COMMENT '操作状态（0正常 1异常）',
+  `error_msg` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '错误消息',
+  `oper_time` datetime NULL DEFAULT NULL COMMENT '操作时间',
+  `cost_time` bigint NULL DEFAULT 0 COMMENT '消耗时间',
+  PRIMARY KEY (`oper_id`) USING BTREE,
+  INDEX `idx_system_oper_log_bt`(`business_type` ASC) USING BTREE,
+  INDEX `idx_system_oper_log_s`(`status` ASC) USING BTREE,
+  INDEX `idx_system_oper_log_ot`(`oper_time` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 11 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '操作日志记录' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3954,17 +4040,17 @@ INSERT INTO `system_oper_log` VALUES (10, '业务数据类型状态', 2, 'tech.q
 -- ----------------------------
 DROP TABLE IF EXISTS `system_post`;
 CREATE TABLE `system_post`  (
-                                `post_id` bigint NOT NULL AUTO_INCREMENT COMMENT '岗位ID',
-                                `post_code` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '岗位编码',
-                                `post_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '岗位名称',
-                                `post_sort` int NOT NULL COMMENT '显示顺序',
-                                `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '状态（0正常 1停用）',
-                                `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
-                                `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
-                                `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
-                                `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
-                                `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                PRIMARY KEY (`post_id`) USING BTREE
+  `post_id` bigint NOT NULL AUTO_INCREMENT COMMENT '岗位ID',
+  `post_code` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '岗位编码',
+  `post_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '岗位名称',
+  `post_sort` int NOT NULL COMMENT '显示顺序',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '状态（0正常 1停用）',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`post_id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 9 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '岗位信息表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -3984,21 +4070,21 @@ INSERT INTO `system_post` VALUES (8, 'CM', '客户经理', 8, '0', '吴同', '20
 -- ----------------------------
 DROP TABLE IF EXISTS `system_role`;
 CREATE TABLE `system_role`  (
-                                `role_id` bigint NOT NULL AUTO_INCREMENT COMMENT '角色ID',
-                                `role_name` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '角色名称',
-                                `role_key` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '角色权限字符串',
-                                `role_sort` int NOT NULL COMMENT '显示顺序',
-                                `data_scope` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '1' COMMENT '数据范围（1：全部数据权限 2：自定数据权限 3：本部门数据权限 4：本部门及以下数据权限）',
-                                `menu_check_strictly` tinyint(1) NULL DEFAULT 1 COMMENT '菜单树选择项是否关联显示',
-                                `dept_check_strictly` tinyint(1) NULL DEFAULT 1 COMMENT '部门树选择项是否关联显示',
-                                `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '角色状态（0正常 1停用）',
-                                `del_flag` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '删除标志（0代表存在 2代表删除）',
-                                `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
-                                `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
-                                `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
-                                `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
-                                `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                PRIMARY KEY (`role_id`) USING BTREE
+  `role_id` bigint NOT NULL AUTO_INCREMENT COMMENT '角色ID',
+  `role_name` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '角色名称',
+  `role_key` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '角色权限字符串',
+  `role_sort` int NOT NULL COMMENT '显示顺序',
+  `data_scope` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '1' COMMENT '数据范围（1：全部数据权限 2：自定数据权限 3：本部门数据权限 4：本部门及以下数据权限）',
+  `menu_check_strictly` tinyint(1) NULL DEFAULT 1 COMMENT '菜单树选择项是否关联显示',
+  `dept_check_strictly` tinyint(1) NULL DEFAULT 1 COMMENT '部门树选择项是否关联显示',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '角色状态（0正常 1停用）',
+  `del_flag` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '删除标志（0代表存在 2代表删除）',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`role_id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 5 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '角色信息表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -4014,9 +4100,9 @@ INSERT INTO `system_role` VALUES (4, '体验用户', 'guest', 4, '1', 1, 1, '0',
 -- ----------------------------
 DROP TABLE IF EXISTS `system_role_dept`;
 CREATE TABLE `system_role_dept`  (
-                                     `role_id` bigint NOT NULL COMMENT '角色ID',
-                                     `dept_id` bigint NOT NULL COMMENT '部门ID',
-                                     PRIMARY KEY (`role_id`, `dept_id`) USING BTREE
+  `role_id` bigint NOT NULL COMMENT '角色ID',
+  `dept_id` bigint NOT NULL COMMENT '部门ID',
+  PRIMARY KEY (`role_id`, `dept_id`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '角色和部门关联表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -4028,9 +4114,9 @@ CREATE TABLE `system_role_dept`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `system_role_menu`;
 CREATE TABLE `system_role_menu`  (
-                                     `role_id` bigint NOT NULL COMMENT '角色ID',
-                                     `menu_id` bigint NOT NULL COMMENT '菜单ID',
-                                     PRIMARY KEY (`role_id`, `menu_id`) USING BTREE
+  `role_id` bigint NOT NULL COMMENT '角色ID',
+  `menu_id` bigint NOT NULL COMMENT '菜单ID',
+  PRIMARY KEY (`role_id`, `menu_id`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '角色和菜单关联表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -4683,26 +4769,26 @@ INSERT INTO `system_role_menu` VALUES (4, 1222);
 -- ----------------------------
 DROP TABLE IF EXISTS `system_user`;
 CREATE TABLE `system_user`  (
-                                `user_id` bigint NOT NULL AUTO_INCREMENT COMMENT '用户ID',
-                                `dept_id` bigint NULL DEFAULT NULL COMMENT '部门ID',
-                                `user_name` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '用户账号',
-                                `nick_name` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '用户昵称',
-                                `user_type` varchar(2) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '00' COMMENT '用户类型（00系统用户）',
-                                `email` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '用户邮箱',
-                                `phonenumber` varchar(11) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '手机号码',
-                                `sex` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '用户性别（0男 1女 2未知）',
-                                `avatar` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '头像地址',
-                                `password` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '密码',
-                                `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '账号状态（0正常 1停用）',
-                                `del_flag` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '删除标志（0代表存在 2代表删除）',
-                                `login_ip` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '最后登录IP',
-                                `login_date` datetime NULL DEFAULT NULL COMMENT '最后登录时间',
-                                `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
-                                `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
-                                `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
-                                `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
-                                `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
-                                PRIMARY KEY (`user_id`) USING BTREE
+  `user_id` bigint NOT NULL AUTO_INCREMENT COMMENT '用户ID',
+  `dept_id` bigint NULL DEFAULT NULL COMMENT '部门ID',
+  `user_name` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '用户账号',
+  `nick_name` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '用户昵称',
+  `user_type` varchar(2) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '00' COMMENT '用户类型（00系统用户）',
+  `email` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '用户邮箱',
+  `phonenumber` varchar(11) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '手机号码',
+  `sex` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '用户性别（0男 1女 2未知）',
+  `avatar` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '头像地址',
+  `password` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '密码',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '账号状态（0正常 1停用）',
+  `del_flag` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '0' COMMENT '删除标志（0代表存在 2代表删除）',
+  `login_ip` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '最后登录IP',
+  `login_date` datetime NULL DEFAULT NULL COMMENT '最后登录时间',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`user_id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '用户信息表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -4716,9 +4802,9 @@ INSERT INTO `system_user` VALUES (2, 100, 'qOntology', '吴同', '00', 'support@
 -- ----------------------------
 DROP TABLE IF EXISTS `system_user_post`;
 CREATE TABLE `system_user_post`  (
-                                     `user_id` bigint NOT NULL COMMENT '用户ID',
-                                     `post_id` bigint NOT NULL COMMENT '岗位ID',
-                                     PRIMARY KEY (`user_id`, `post_id`) USING BTREE
+  `user_id` bigint NOT NULL COMMENT '用户ID',
+  `post_id` bigint NOT NULL COMMENT '岗位ID',
+  PRIMARY KEY (`user_id`, `post_id`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '用户与岗位关联表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
@@ -4732,9 +4818,9 @@ INSERT INTO `system_user_post` VALUES (2, 2);
 -- ----------------------------
 DROP TABLE IF EXISTS `system_user_role`;
 CREATE TABLE `system_user_role`  (
-                                     `user_id` bigint NOT NULL COMMENT '用户ID',
-                                     `role_id` bigint NOT NULL COMMENT '角色ID',
-                                     PRIMARY KEY (`user_id`, `role_id`) USING BTREE
+  `user_id` bigint NOT NULL COMMENT '用户ID',
+  `role_id` bigint NOT NULL COMMENT '角色ID',
+  PRIMARY KEY (`user_id`, `role_id`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '用户和角色关联表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
