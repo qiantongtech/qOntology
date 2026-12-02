@@ -13,6 +13,7 @@ set -e  # 任意步骤失败时立即退出，避免只重置了一部分数据
 COMPOSE_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 PROJECT_NAME=${QONTOLOGY_PROJECT_NAME:-qontology}
 COMPOSE_KIND=plugin
+COMPOSE_LEGACY=0
 NEO4J_CHOWN=1
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*)
@@ -38,11 +39,41 @@ compose_binary() {
     if [ "$COMPOSE_KIND" = plugin ]; then docker compose "$@"; else docker-compose "$@"; fi
 }
 compose() {
-    compose_binary --project-directory "$COMPOSE_DIR" --env-file "$COMPOSE_DIR/.env" \
-        -p "$PROJECT_NAME" -f "$COMPOSE_DIR/docker-compose.yml" --profile all "$@"
+    if [ "$COMPOSE_LEGACY" -eq 1 ]; then
+        compose_binary --project-directory "$COMPOSE_DIR" --env-file "$COMPOSE_DIR/.env" \
+            -p "$PROJECT_NAME" -f "$COMPOSE_DIR/docker-compose-base.yml" \
+            -f "$COMPOSE_DIR/docker-compose-qontology.yml" --profile all "$@"
+    else
+        compose_binary --project-directory "$COMPOSE_DIR" --env-file "$COMPOSE_DIR/.env" \
+            -p "$PROJECT_NAME" -f "$COMPOSE_DIR/docker-compose.yml" --profile all "$@"
+    fi
 }
 version_ge() {
     awk -v a="$1" -v b="$2" 'BEGIN {split(a,x,".");split(b,y,".");for(i=1;i<=3;i++){if(x[i]+0>y[i]+0)exit 0;if(x[i]+0<y[i]+0)exit 1}exit 0}'
+}
+compose_up() {
+    reset_wait_seconds=$1
+    reset_service=$2
+    if [ "$COMPOSE_LEGACY" -eq 0 ]; then
+        compose up -d --pull never --wait --wait-timeout "$reset_wait_seconds" "$reset_service"
+        return
+    fi
+    compose up -d "$reset_service" || return 1
+    reset_deadline=$(($(date +%s) + reset_wait_seconds))
+    while :; do
+        reset_container=$(compose ps -a -q "$reset_service") || return 1
+        if [ -n "$reset_container" ]; then
+            reset_state=$(docker inspect --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "$reset_container") || return 1
+            case "$reset_state" in
+                'running healthy'|'running ') return 0;;
+                'exited '*|'dead '*|'running unhealthy')
+                    echo "❌ 服务 $reset_service 状态异常：$reset_state" >&2
+                    return 1;;
+            esac
+        fi
+        [ "$(date +%s)" -lt "$reset_deadline" ] || { echo "❌ 服务 $reset_service 在 $reset_wait_seconds 秒内未就绪" >&2; return 1; }
+        sleep 5
+    done
 }
 
 # 基础环境和重置文件检查。
@@ -50,9 +81,10 @@ command -v docker >/dev/null 2>&1 || { echo "❌ 未安装 Docker"; exit 1; }
 docker info >/dev/null 2>&1 || { echo "❌ Docker 未启动或无法访问"; exit 1; }
 if docker compose version >/dev/null 2>&1; then COMPOSE_KIND=plugin
 elif command -v docker-compose >/dev/null 2>&1; then COMPOSE_KIND=standalone
-else echo "❌ 需要 Docker Compose v2（最低 2.20.2）"; exit 1; fi
+else echo "❌ 需要 Docker Compose v2（最低 2.6.0）"; exit 1; fi
 COMPOSE_VERSION=$(compose_binary version --short | sed 's/^v//;s/[^0-9.].*$//')
-version_ge "$COMPOSE_VERSION" 2.20.2 || { echo "❌ Docker Compose $COMPOSE_VERSION 过旧，最低需要 2.20.2"; exit 1; }
+version_ge "$COMPOSE_VERSION" 2.6.0 || { echo "❌ Docker Compose $COMPOSE_VERSION 过旧，最低需要 2.6.0"; exit 1; }
+if ! version_ge "$COMPOSE_VERSION" 2.20.2; then COMPOSE_LEGACY=1; fi
 [ -f "./.env" ] || { echo "❌ 缺少 .env 文件"; exit 1; }
 [ -f "./qOntology/mysql/init/init-show.sql" ] || { echo "❌ 缺少 init-show.sql"; exit 1; }
 [ -f "./qOntology/neo4j/neo4j.dump" ] || { echo "❌ 缺少 neo4j.dump"; exit 1; }
@@ -146,7 +178,7 @@ MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' docker run --rm --user "$QONTOLOGY_NE
     load --database=neo4j --from=/dump/neo4j.dump --force
 
 echo "   → 启动 Neo4j 服务并等待健康检查..."
-compose up -d --pull never --wait --wait-timeout 600 neo4j
+compose_up 600 neo4j
 
 # 导入后必须检查节点数量，防止空 dump 或残留空库被当成成功。
 NODE_COUNT=$(compose exec -T neo4j cypher-shell -u neo4j -p InC3tmU4bijT4vkl \
@@ -197,10 +229,10 @@ echo "----------------------------------------"
 
 # Compose 中 Nginx 依赖 API healthy；这里显式分阶段启动，输出更直观。
 echo "   → 启动 qOntology API 服务..."
-compose up -d --pull never --wait --wait-timeout 800 qontology-api
+compose_up 800 qontology-api
 
 echo "   → API 已通过健康检查，启动 Nginx 网关..."
-compose up -d --pull never --wait --wait-timeout 300 nginx
+compose_up 300 nginx
 
 # ==================================================================
 # 完成提示

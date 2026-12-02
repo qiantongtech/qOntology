@@ -14,3 +14,11 @@ Windows 请双击 start-all.bat 启动，uninstall.bat 完整卸载；
 超级管理员：admin/qOntology123
 
 5、系统启动后，需要登陆超级管理员，进入“基础管理-模型市场-模型市场”配置大模型，否则会导致一些功能无法正常使用。
+
+
+注：初次部署到服务器启动，会因为脚本中符号问题导致启动报错。需要执行下面两个命令：
+
+# 删除全部 \r 回车符
+sed -i 's/\r$//' qontology.sh
+# 顺带把 reset.sh 也修复
+sed -i 's/\r$//' reset.sh

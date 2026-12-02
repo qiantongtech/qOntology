@@ -23,15 +23,3 @@
 include:
   - path: ./docker-compose-base.yml
   - path: ./docker-compose-qontology.yml
-
-networks:
-  ssrf_proxy_network:
-    driver: bridge
-    internal: true
-  milvus:
-    driver: bridge
-  opensearch-net:
-    driver: bridge
-    internal: true
-  qontology_net:
-    driver: bridge

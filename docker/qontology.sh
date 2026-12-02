@@ -7,6 +7,7 @@ PROJECT_NAME=${QONTOLOGY_PROJECT_NAME:-qontology}
 OFFLINE=0
 FORCE=0
 COMPOSE_KIND=plugin
+COMPOSE_LEGACY=0
 fail() { printf '错误：%s\n' "$*" >&2; exit 1; }
 warn() { printf '警告：%s\n' "$*" >&2; }
 set_neo4j_user() {
@@ -47,7 +48,52 @@ compose() {
 }
 # 所有 Compose 操作统一使用脚本目录、.env、项目名和 all profile。
 stack() {
-    compose --project-directory "$SCRIPT_DIR" --env-file "$SCRIPT_DIR/.env" -p "$PROJECT_NAME" -f "$SCRIPT_DIR/docker-compose.yml" --profile all "$@"
+    if [ "$COMPOSE_LEGACY" -eq 1 ]; then
+        # Compose 2.6 不支持 include，直接合并已有的两个服务文件。
+        compose --project-directory "$SCRIPT_DIR" --env-file "$SCRIPT_DIR/.env" -p "$PROJECT_NAME" \
+            -f "$SCRIPT_DIR/docker-compose-base.yml" -f "$SCRIPT_DIR/docker-compose-qontology.yml" \
+            --profile all "$@"
+    else
+        compose --project-directory "$SCRIPT_DIR" --env-file "$SCRIPT_DIR/.env" -p "$PROJECT_NAME" \
+            -f "$SCRIPT_DIR/docker-compose.yml" --profile all "$@"
+    fi
+}
+# 旧版 Compose 不支持 up 的 --pull/--wait 参数；镜像已在启动前逐个准备。
+stack_up() {
+    wait_seconds=$1
+    shift
+    if [ "$COMPOSE_LEGACY" -eq 0 ]; then
+        stack up -d --pull never --wait --wait-timeout "$wait_seconds" "$@"
+        return
+    fi
+    stack up -d "$@" || return 1
+    if [ "$#" -gt 0 ]; then
+        services="$*"
+    else
+        services=$(stack config --services) || return 1
+    fi
+    deadline=$(($(date +%s) + wait_seconds))
+    while :; do
+        ready=1
+        for service in $services; do
+            container=$(stack ps -a -q "$service") || return 1
+            if [ -z "$container" ]; then
+                ready=0
+                continue
+            fi
+            state=$(docker inspect --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "$container") || return 1
+            case "$state" in
+                'running healthy'|'running ') ;;
+                'exited '*|'dead '*|'running unhealthy')
+                    warn "服务 $service 状态异常：$state"
+                    return 1;;
+                *) ready=0;;
+            esac
+        done
+        [ "$ready" -eq 0 ] || return 0
+        [ "$(date +%s)" -lt "$deadline" ] || { warn "服务在 $wait_seconds 秒内未全部就绪。"; return 1; }
+        sleep 5
+    done
 }
 # 仅读取预检所需的配置；shell 环境变量优先，不执行 .env 中的内容。
 config_value() {
@@ -87,9 +133,12 @@ init() {
     command -v docker >/dev/null 2>&1 || fail '未安装 Docker，请安装 Docker Engine 或 Docker Desktop。'
     if docker compose version >/dev/null 2>&1; then COMPOSE_KIND=plugin
     elif command -v docker-compose >/dev/null 2>&1; then COMPOSE_KIND=standalone
-    else fail '未安装 Docker Compose v2（最低 2.20.2，配置使用 include）。'; fi
+    else fail '未安装 Docker Compose v2（最低 2.6.0）。'; fi
     version=$(compose version --short | sed 's/^v//;s/[^0-9.].*$//')
-    version_ge "$version" 2.20.2 || fail "Compose $version 过旧，最低需要 2.20.2。"
+    version_ge "$version" 2.6.0 || fail "Compose $version 过旧，最低需要 2.6.0。"
+    if ! version_ge "$version" 2.20.2; then
+        COMPOSE_LEGACY=1
+    fi
     docker info >/dev/null 2>&1 || fail '无法连接 Docker，请启动 Docker 并检查当前用户权限。'
     engine=$(docker version --format '{{.Server.Version}}')
     version_ge "$engine" 20.10.0 || fail 'Docker Engine 最低需要 20.10.0。'
@@ -121,7 +170,7 @@ init_weaviate_backup() {
     mkdir -p "$live"
     [ -z "$(find "$live" -mindepth 1 -print -quit)" ] || fail 'Weaviate 运行目录已有不完整数据，请备份并检查。'
     cp -R "$seed/." "$live/" || fail '复制 Weaviate 初始快照失败。'
-    stack up -d --pull never --wait --wait-timeout 180 weaviate || fail 'Weaviate 初始快照启动失败。'
+    stack_up 180 weaviate || fail 'Weaviate 初始快照启动失败。'
     command -v curl >/dev/null 2>&1 || fail '验证 Weaviate 初始数据需要 curl。'
     key=$(config_value QONTOLOGY_WEAVIATE_API_KEY)
     [ -n "$key" ] || fail '缺少 QONTOLOGY_WEAVIATE_API_KEY。'
@@ -274,7 +323,7 @@ verify_neo4j_data() {
     [ ! -e "$data_dir" ] || mv "$data_dir" "$backup_dir"
     mkdir -p "$data_dir"
     init_neo4j_dump
-    stack up -d --pull never --wait --wait-timeout 800
+    stack_up 800
     node_count=$(neo4j_node_count)
     [ -n "$node_count" ] && [ "$node_count" -gt 0 ] \
         || fail '重新导入后 Neo4j 仍然没有节点。'
@@ -289,7 +338,7 @@ start() {
     init_neo4j_dump
     init_weaviate_backup
     # 即使在线也禁止 up 隐式拉取，确保所有镜像在创建容器前已准备好。
-    if ! stack up -d --pull never --wait --wait-timeout 800; then
+    if ! stack_up 800; then
         stack ps -a
         fail '服务未在 800 秒内就绪，请运行 logs 检查；容器和数据已保留。'
     fi
@@ -320,7 +369,7 @@ main() {
             init_neo4j_dump
             stack stop
             init_weaviate_backup
-            stack up -d --pull never --wait --wait-timeout 800
+            stack_up 800
             verify_neo4j_data
             printf '已按健康检查依赖顺序重启，请使用 status 和 logs 检查应用状态。\n';;
         uninstall)
