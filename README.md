@@ -1,4 +1,4 @@
-![qOntology 本体工程平台横幅](.gitee/banner.jpg)
+![qOntology Ontology Engineering Platform Banner](.gitee/banner-en.png)
 
 <p align="center">
  <img src="https://img.shields.io/badge/JDK-17+-brightgreen.svg" alt="JDK">
@@ -7,183 +7,186 @@
  <img src="https://img.shields.io/badge/license-Apache--2.0-green" alt="License">
  <img src="https://img.shields.io/badge/qOntology-Ontology%20Engineering-blue.svg" alt="qOntology">
  <img src="https://gitee.com/qiantongtech/qOntology/badge/star.svg" alt="Gitee Stars"/>
- <img src="https://img.shields.io/github/stars/qiantongtech/qOntology?label=Github%20Stars" alt=""/>
-<a href="https://atomgit.com/qiantongtech/qOntology">
-  <img src="https://atomgit.com/qiantongtech/qOntology/star/badge.svg" alt="AtomGit Star"/>
-</a>
+ <img src="https://img.shields.io/github/stars/qiantongtech/qOntology?label=Github%20Stars" alt="GitHub Stars"/>
+ <a href="https://atomgit.com/qiantongtech/qOntology">
+  <img src="https://atomgit.com/qiantongtech/qOntology/star/badge.svg" alt="AtomGit Stars"/>
+ </a>
 </p>
 
 <p align="center">
-  📖简体中文 | <a href="README.en.md">📖English</a>
+  <a href="README.zh-CN.md">📖简体中文</a> | 📖English | <a href="README.ja-JP.md">📖日本語</a>
 </p>
 
-## 平台简介
+## Overview
 
-**围绕业务对象统一语义、关联数据，为应用与 AI 提供可复用的业务能力。**
+**Unify business semantics and connect data around business objects to provide reusable business capabilities for applications and AI.**
 
-qOntology 是一款面向企业级知识工程的开源本体工程平台，聚焦 **业务语义治理与数据关联**。它将业务中的对象、属性、关系和规则，与数据库、API 和文档中的真实数据建立联系，为开发者提供从领域建模、对象构建到查询、计算和业务执行的完整能力。
+qOntology is an open-source ontology engineering platform for enterprise knowledge engineering, focused on **business semantics governance and data integration**. It connects business objects, properties, relationships, and rules to real data in databases, APIs, and documents, giving developers a complete set of capabilities—from domain modeling and object construction to querying, computation, and business execution.
 
-你可以用 qOntology 建立项目的领域模型、组织跨来源的业务数据，开发本体驱动的问答、智能体和业务应用；也可以通过 API、SDK 或 MCP，把模型、数据和业务逻辑接入已有系统。多个应用能够复用同一套业务定义、对象关系与调用规则。
+Use qOntology to build domain models, organize business data across sources, and develop ontology-driven Q&A, agents, and business applications. You can also connect models, data, and business logic to existing systems through APIs, SDKs, or MCP. Multiple applications can reuse the same business definitions, object relationships, and invocation rules.
 
-✨✨✨**在线文档**✨✨✨ <a href="https://docs.qontology.cn/" target="_blank">https://docs.qontology.cn/</a>
+✨✨✨**Documentation**✨✨✨ <a href="https://docs.qontology.cn/" target="_blank">https://docs.qontology.cn/</a>
 
-✨✨✨**演示地址**✨✨✨ <a href="https://demo.qontology.cn" target="_blank"> https://demo.qontology.cn </a> ，账号：`qOntology` 密码：`qOntology123`
+✨✨✨**Open-Source Edition Demo**✨✨✨ <a href="https://demo.qontology.cn" target="_blank">https://demo.qontology.cn</a> (username: `qOntology` password: `qOntology123`)
 
-> 如果 qOntology 对您有帮助，请点个 **Star ⭐️**，这是我们持续更新的最大动力！ 🚀
+> If you find qOntology useful, give us a **Star ⭐️**! Your support keeps us building and improving. 🚀
 
-## 从一个业务对象开始
+## Start with a Business Object
 
-在 qOntology 中，**对象类型**定义一类业务事物的含义与结构，**对象实例**对应现实中的具体设备、订单或客户。数据映射与知识抽取将真实记录关联到对象，函数和 Action 则让对象具备可调用的业务能力。
+In qOntology, an **object type** defines the meaning and structure of a category of business entities, while an **object instance** represents a specific real-world asset, order, or customer. Data mapping and knowledge extraction connect actual records to objects, while functions and Actions give those objects callable business capabilities.
 
-以设备运维为例，你可以这样组织自己的业务：
+For equipment maintenance, you can organize your business as follows:
 
-| 围绕设备组织什么 | 如何表达或实现 |
+| What to Organize Around Equipment | How to Model or Implement It |
 | --- | --- |
-| **业务定义** | 定义设备、工单和维修单位，描述设备编号、运行状态、所属单位及关联工单。 |
-| **真实数据** | 将设备台账、工单表和检修文档中的信息关联到同一设备，保留属性与关系的来源。 |
-| **查询与计算** | 查询存在未关闭工单的设备，通过自定义函数计算待处理工单数量或维修优先级。 |
-| **业务动作** | 将已对接的工单 API 封装为 Action，按授权创建跟进任务，查看执行结果与外部回执。 |
+| **Business definitions** | Define equipment, work orders, and maintenance providers, including equipment IDs, operating status, responsible organizations, and related work orders. |
+| **Real data** | Link information from equipment registers, work order tables, and maintenance documents to the same equipment object, preserving the sources of its properties and relationships. |
+| **Queries and calculations** | Find equipment with open work orders and use custom functions to calculate pending work order counts or maintenance priorities. |
+| **Business actions** | Wrap an integrated work order API as an Action, create follow-up tasks within the authorized scope, and inspect execution results and responses from external systems. |
 
-这套对象模型和业务能力可以同时供业务页面、外部应用与智能体使用。
+The same object model and business capabilities can serve business interfaces, external applications, and agents.
 
-## 快速开始
+## Quick Start
 
-### 在线体验
+### Try It Online
 
-访问 [qOntology 演示环境](https://demo.qontology.cn)，无需安装即可了解产品。
+Visit the [qOntology Demo](https://demo.qontology.cn) to explore the platform without installing anything.
 
-**账号：`qOntology`　密码：`qOntology123`**
+**Username: `qOntology`　Password: `qOntology123`**
 
-推荐先查看项目中的对象类型、属性与关系，再查看抽取结果和知识图谱，了解业务定义与实际数据之间的联系。
+Start by exploring the object types, properties, and relationships in a project. Then review extraction results and knowledge graphs to understand how business definitions connect to actual data.
 
-### 选择部署方式
+### Choose a Deployment Method
 
-- **[Docker Compose 部署](https://docs.qontology.cn/deploy/docker-compose-deployment.html)**：按文档配置并启动本地环境，适合快速体验与部署。
-- **[源码启动](https://docs.qontology.cn/deploy/build-from-source.html)**：启动前后端开发环境，开展二次开发与功能扩展。
-- **[自主部署](https://docs.qontology.cn/deploy/manual-deployment/)**：自行安装与管理服务，适合已有基础设施及个性化部署需求。
+- **[Docker Compose Deployment](https://docs.qontology.cn/deploy/docker-compose-deployment.html)**: Follow the guide to configure and start a local environment for quick evaluation and deployment.
+- **[Build from Source](https://docs.qontology.cn/deploy/build-from-source.html)**: Set up the backend and frontend development environments to customize and extend the platform.
+- **[Manual Deployment](https://docs.qontology.cn/deploy/manual-deployment/)**: Install and manage services yourself to accommodate existing infrastructure and custom deployment requirements.
 
-环境要求、安装步骤、组件配置与常见问题，统一查阅[部署指南](https://docs.qontology.cn/deploy/deploy-open-source.html)。
+For environment requirements, installation steps, component configuration, and troubleshooting, see the [Deployment Guide](https://docs.qontology.cn/docs/deploy/deploy-open-source.html).
 
-## 产品功能架构
+## Product Architecture
 
-![qData 数据中台开源版产品功能架构图](.gitee/architecture.jpg)
+![qOntology Ontology Engineering Platform Architecture](.gitee/architecture-en.png)
 
-## 系统配图
+## Screenshots
 
-<table>
-    <tr>
-        <td><img src=".gitee/system/home.png" alt="系统首页" width="400"/></td>
-        <td><img src=".gitee/system/projectOverview.png" alt="本体建模－项目概览" width="400"/></td>
-    </tr>
-    <tr>
-        <td><img src=".gitee/system/project.png" alt="基础管理－新增项目" width="400"/></td>
-        <td><img src=".gitee/system/modelingGoal.png" alt="本体建模－建模目标详情与关联对象类型" width="400"/></td>
-    </tr>
-    <tr>
-        <td><img src=".gitee/system/term.png" alt="语义资产－术语管理" width="400"/></td>
-        <td><img src=".gitee/system/objectType.png" alt="本体建模－对象类型详情与属性配置" width="400"/></td>
-    </tr>
-    <tr>
-        <td><img src=".gitee/system/objectRelation.png" alt="本体建模－对象关系编辑与建模目标关联" width="400"/></td>
-        <td><img src=".gitee/system/knowledgeGraph.png" alt="本体应用－知识图谱" width="400"/></td>
-    </tr>
-    <tr>
-        <td><img src=".gitee/system/unstructuredExtraction.png" alt="本体应用－非结构化抽取结果" width="400"/></td>
-        <td><img src=".gitee/system/structuredExtraction.png" alt="本体应用－结构化抽取字段映射" width="400"/></td>
-    </tr>
-</table>
+![Home](.gitee/system/home.png)
 
-## 能力概览
+![Ontology Modeling — Project Overview](.gitee/system/projectOverview.png)
 
-| 能力模块 | 主要功能 |
+![Basic Management — Create Project](.gitee/system/project.png)
+
+![Ontology Modeling — Modeling Goal Details and Associated Object Types](.gitee/system/modelingGoal.png)
+
+![Semantic Assets — Terminology Management](.gitee/system/term.png)
+
+![Ontology Modeling — Object Type Details and Property Configuration](.gitee/system/objectType.png)
+
+![Ontology Modeling — Object Relationship Editing and Modeling Goal Associations](.gitee/system/objectRelation.png)
+
+![Ontology Applications — Knowledge Graph](.gitee/system/knowledgeGraph.png)
+
+![Ontology Applications — Unstructured Data Extraction Results](.gitee/system/unstructuredExtraction.png)
+
+![Ontology Applications — Structured Data Extraction Field Mapping](.gitee/system/structuredExtraction.png)
+
+## Capabilities at a Glance
+
+| Module | Key Capabilities |
 | --- | --- |
-| **工作空间与资产管理** | 组织项目与本体空间，管理项目概览和业务资料，维护共享术语、属性、类型、参考数据及模型与映射模板，支持跨项目引用和资产复用。 |
-| **本体建模** | 围绕业务目标维护语义资产，定义对象类型、属性、关系、本体接口契约与约束，结合可视化画布和 AI 建议构建模型，支持结构验证、目标覆盖检查及导入导出。 |
-| **数据集成与知识构建** | 连接数据源，管理数据集与本体映射，完成知识抽取、实体对齐、冲突处理和质量校验，构建业务对象，按连接能力刷新或同步，追踪来源血缘与任务状态。 |
-| **对象与知识服务** | 提供对象搜索、详情、关系探索、对象集、图谱探索、向量相似性检索与语义查询，通过 REST API、SDK、建模 MCP 和业务本体 MCP 提供服务，管理调用范围、权限与记录。 |
-| **业务逻辑与执行** | 使用 TypeScript、Python 函数组织计算，配置指标、规则和 Action，开展动作测试、批量执行、审批与自动化，通过执行中心查看参数、状态、结果和外部回执，处理运行异常。 |
-| **本体应用** | 构建智能问答、业务智能体、分析看板与场景推演，组合列表、详情、表单和图表组件，绑定指标与授权 Action，支持应用管理、交互配置、预览、发布与访问控制。 |
-| **治理与平台管理** | 管理组织、角色与资源权限，覆盖敏感数据控制、协作审批、版本发布、依赖检查、审计追溯、服务监控与运行配置，支撑模型、数据和业务能力的持续维护。 |
+| **Workspace and Asset Management** | Organize projects and ontology spaces, manage project overviews and business materials, and maintain shared terminology, properties, types, reference data, and model and mapping templates. Support cross-project references and asset reuse. |
+| **Ontology Modeling** | Maintain semantic assets around business goals. Define object types, properties, relationships, ontology interface contracts, and constraints. Build models using a visual canvas and AI suggestions, with structural validation, goal coverage checks, and import/export support. |
+| **Data Integration and Knowledge Construction** | Connect data sources, manage datasets and ontology mappings, and perform knowledge extraction, entity alignment, conflict resolution, and quality validation to build business objects. Refresh or synchronize data according to connector capabilities, and track source lineage and task status. |
+| **Object and Knowledge Services** | Provide object search, detail views, relationship exploration, object sets, graph exploration, vector similarity search, and semantic queries. Expose services through REST APIs, SDKs, Modeling MCP, and Business Ontology MCP, with control over invocation scope, permissions, and logs. |
+| **Business Logic and Execution** | Implement calculations with TypeScript and Python functions. Configure metrics, rules, and Actions, with support for action testing, batch execution, approvals, and automation. Use the Execution Center to inspect parameters, status, results, and external responses, and handle runtime exceptions. |
+| **Ontology Applications** | Build intelligent Q&A, business agents, analytics dashboards, and scenario simulations. Combine list, detail, form, and chart components, and bind metrics and authorized Actions. Support application management, interaction configuration, previews, publishing, and access control. |
+| **Governance and Platform Management** | Manage organizations, roles, and resource permissions, including sensitive data controls, collaborative approvals, version releases, dependency checks, audit trails, service monitoring, and runtime configuration to support ongoing maintenance of models, data, and business capabilities. |
 
-功能配置、使用流程和接口说明请查阅[文档中心](https://docs.qontology.cn/)。
+For configuration, workflows, and API details, visit the [Documentation](https://docs.qontology.cn/).
 
-## 定义业务语义
+## Define Business Semantics
 
-从业务问题出发，明确“有哪些对象、它们如何关联、需要满足哪些规则”，把这些定义沉淀为可复用的模型。
+Start with business questions: What objects exist? How are they related? What rules must they follow? Capture these definitions in reusable models.
 
-- **建立领域模型**：定义对象类型、继承关系、属性、对象关系与约束；通过本体接口契约约定多个对象类型共有的属性和语义。
-- **统一业务含义**：维护术语、别名、共享属性、数据类型、枚举与参考数据，关联建模目标和对应的本体元素，检查模型对业务问题的覆盖情况。
-- **可视化与 AI 辅助建模**：在画布中创建和组织对象与关系；依据文档、数据表字段或自然语言生成候选模型，经人工确认后纳入草稿，并进行结构与约束校验。
-- **组织和复用模型资产**：按项目管理资料与语义资产，引用模型和映射模板，通过导入导出交换本体定义。
+- **Build domain models**: Define object types, inheritance, properties, object relationships, and constraints. Use ontology interface contracts to specify properties and semantics shared by multiple object types.
+- **Establish consistent business meaning**: Maintain terminology, aliases, shared properties, data types, enumerations, and reference data. Link modeling goals to the corresponding ontology elements and check how well the model covers business questions.
+- **Model visually with AI assistance**: Create and organize objects and relationships on a canvas. Generate candidate models from documents, database table fields, or natural language, add them to a draft after human review, and validate their structure and constraints.
+- **Organize and reuse model assets**: Manage materials and semantic assets by project, reference model and mapping templates, and exchange ontology definitions through import and export.
 
-## 关联真实数据
+## Connect Real Data
 
-让业务模型对应实际对象，需要明确对象身份、字段含义、关系来源，以及多个来源之间的取值规则。qOntology 将这些配置与对象构建过程连接起来。
+Connecting business models to actual objects requires clear object identities, field meanings, relationship sources, and rules for resolving values across sources. qOntology connects these configurations to the object construction process.
 
-- **连接数据并建立映射**：接入数据库、文件、云存储和业务 API，发现数据集，通过业务主键确定对象身份，将源字段、外键和中间表映射为对象属性与关系。
-- **从文档补充业务信息**：依据本体抽取候选对象、属性和关系，查看原文依据，校验并确认结果后送入对象构建流程。
-- **识别同一实体，处理不同取值**：根据业务标识和属性比较识别跨来源的同一对象，核对匹配依据，配置属性来源优先级，处理冲突并保留人工确认记录。
-- **构建和更新对象**：根据映射与抽取结果生成对象实例，按连接能力配置定期刷新、增量更新或按需读取，查看对象更新时间及构建批次。
-- **检查质量与追溯来源**：校验必填、唯一性、类型及关系完整性；从对象属性追溯源字段或文档片段，结合血缘定位映射和上游数据问题。
+- **Connect data and define mappings**: Connect databases, files, cloud storage, and business APIs, discover datasets, identify objects through business keys, and map source fields, foreign keys, and junction tables to object properties and relationships.
+- **Enrich business information from documents**: Extract candidate objects, properties, and relationships according to the ontology, inspect supporting source passages, and submit validated and confirmed results for object construction.
+- **Resolve entities and conflicting values**: Identify the same object across sources using business identifiers and property comparisons. Review matching evidence, configure property source priorities, resolve conflicts, and retain records of human confirmation.
+- **Build and update objects**: Generate object instances from mappings and extraction results. Configure scheduled refreshes, incremental updates, or on-demand reads according to connector capabilities, and inspect object update times and construction batches.
+- **Validate quality and trace sources**: Check required fields, uniqueness, types, and relationship integrity. Trace object properties back to source fields or document passages, and use lineage to locate mapping issues and upstream data problems.
 
-## 接入应用与 AI
+## Connect Applications and AI
 
-应用可以围绕业务对象使用数据：通过对象服务读取信息，通过函数与规则计算和判断，通过 Action 执行业务修改或外部调用。
+Applications can work with data through business objects: read information through object services, calculate and evaluate conditions through functions and rules, and use Actions to make business changes or invoke external services.
 
-### 查询对象，复用业务计算
+### Query Objects and Reuse Business Calculations
 
-通过对象搜索、详情和关系遍历获取业务信息，将查询结果或筛选条件保存为对象集，供后续分析和批量操作复用。支持图谱探索、语义查询与向量相似性检索，帮助用户发现关联对象和来源资料。
+Retrieve business information through object search, detail views, and relationship traversal. Save query results or filter criteria as object sets for reuse in analysis and batch operations. Graph exploration, semantic queries, and vector similarity search help users discover related objects and source materials.
 
-使用 **TypeScript、Python 业务函数**读取对象属性、遍历关系和组合计算，声明输入、输出与依赖；结合指标与规则，把计算口径和判断逻辑提供给看板、业务页面与智能体。
+Use **TypeScript and Python business functions** to read object properties, traverse relationships, and combine calculations, with declared inputs, outputs, and dependencies. Combine these functions with metrics and rules to make calculation definitions and decision logic available to dashboards, business interfaces, and agents.
 
-### 通过 Action 执行业务操作
+### Execute Business Operations with Actions
 
-将业务函数、HTTP API 或 MCP 工具绑定到 **Action（业务动作）**，配置参数、前置条件与执行授权，按需要增加确认或审批。动作可以修改对象与关系，也可以调用已对接的外部业务系统。
+Bind business functions, HTTP APIs, or MCP tools to **Actions**, configure parameters, preconditions, and execution permissions, and add confirmation or approval steps as needed. Actions can modify objects and relationships or invoke integrated external business systems.
 
-支持动作测试、批量执行与自动化流程，在执行中心查看输入参数、执行状态、结果和回执，定位失败原因并处理异常。查询、计算与执行各有明确入口，业务操作可以持续追踪。
+Test Actions, execute them in batches, and incorporate them into automated workflows. In the Execution Center, inspect input parameters, execution status, results, and external responses to diagnose failures and handle exceptions. Queries, calculations, and execution each have clearly defined entry points, keeping business operations traceable.
 
-### 选择应用和 AI 的接入方式
+### Choose How Applications and AI Connect
 
-| 接入方式 | 使用范围 |
+| Integration Method | Scope |
 | --- | --- |
-| **REST API / SDK** | 在已有应用中查询对象、遍历关系和调用预定义 Action；通过 REST API 调用业务函数，复用本体中的数据与逻辑。 |
-| **建模 MCP** | 向 AI 开发工具提供本体发现、语义导航与受控编辑能力，辅助理解和维护模型定义。 |
-| **业务本体 MCP** | 向智能体提供真实对象查询、函数和预定义 Action，在授权范围内使用业务数据与执行能力。 |
+| **REST API / SDK** | Query objects, traverse relationships, and invoke predefined Actions from existing applications. Call business functions through REST APIs to reuse ontology data and logic. |
+| **Modeling MCP** | Provide AI development tools with ontology discovery, semantic navigation, and controlled editing capabilities to help understand and maintain model definitions. |
+| **Business Ontology MCP** | Expose queries over real business objects, functions, and predefined Actions to agents, enabling access to business data and execution capabilities within authorized boundaries. |
 
-也可以直接在平台内构建本体应用：组织智能问答、智能体、分析看板与场景推演，组合对象列表、详情、表单和图表，绑定指标及 Action，发布面向具体业务的交互页面。
+You can also build ontology applications directly in the platform: bring together intelligent Q&A, agents, analytics dashboards, and scenario simulations; combine object lists, detail views, forms, and charts; bind metrics and Actions; and publish interactive interfaces for specific business needs.
 
-服务配置、调用方式和功能使用说明见[文档中心](https://docs.qontology.cn/)。
+For service configuration, invocation methods, and feature guides, see the [Documentation](https://docs.qontology.cn/).
 
-## 持续治理模型、数据与执行
+## Continuously Govern Models, Data, and Execution
 
-模型、数据映射和应用会不断变化。qOntology 将语义资产的维护、发布和使用联系起来，支持团队持续管理这些依赖。
+Models, data mappings, and applications evolve over time. qOntology connects the maintenance, release, and use of semantic assets so teams can manage these dependencies continuously.
 
-- **版本与变更影响**：管理模型、映射、函数和 Action 的版本，对比修改内容，检查依赖与兼容性，定位可能受影响的服务和应用。
-- **审核与发布**：结合质量检查、发布审批和历史记录管理变更，让共享业务定义和调用契约有据可查。
-- **分层授权**：按项目和角色管理协作，分别控制模型编辑、对象及敏感字段访问、业务动作执行权限。
-- **运行与审计**：查看集成任务、对象构建和动作执行记录，追踪服务调用与人工修改，结合日志、状态和运行指标排查问题。
+- **Versions and change impact**: Manage versions of models, mappings, functions, and Actions. Compare changes, check dependencies and compatibility, and identify potentially affected services and applications.
+- **Review and release**: Combine quality checks, release approvals, and historical records to manage changes and maintain traceable shared business definitions and invocation contracts.
+- **Layered permissions**: Manage collaboration by project and role, with separate controls for model editing, object and sensitive field access, and business action execution.
+- **Operations and auditing**: Inspect integration tasks, object construction records, and action execution logs. Track service calls and manual changes, and use logs, status information, and operational metrics to troubleshoot issues.
 
+## Development and Extension
 
-## 开发与扩展
+qOntology uses a decoupled frontend and backend architecture. Developers can start with domain models and data mappings, then add business functions, Actions, and integrations incrementally, or customize the frontend and backend code.
 
-qOntology 采用前后端分离架构。开发者可以从领域模型与数据映射开始，逐步增加业务函数、动作和接口集成，也可以定制前后端代码。
-
-| 层次 | 主要技术 |
+| Layer | Technologies |
 | --- | --- |
-| 后端 | JDK 17、Spring Boot 3、Spring Security、MyBatis 相关组件 |
-| 前端 | Vue 3、Vite、Element Plus、Pinia、ECharts |
-| 数据存储与基础服务 | MySQL、Redis、Neo4j，按启用能力与部署配置准备 |
+| Backend | JDK 17, Spring Boot 3, Spring Security, MyBatis-related components |
+| Frontend | Vue 3, Vite, Element Plus, Pinia, ECharts |
+| Data Storage and Infrastructure Services | MySQL, Redis, and Neo4j, as required by the enabled capabilities and deployment configuration |
 
-## QQ交流群
+## Other open-source projects from Qiantong Tech
 
-欢迎加入 qOntology 官方 QQ 交流群，交流本体建模、数据关联、接口集成与应用实践，反馈使用问题并了解项目动态。
+- [qData](https://github.com/qiantongtech/qData) - A lightweight, easy-to-use, AI-native open-source data platform
+- [qData-mdm](https://github.com/qiantongtech/qData-mdm) - An open-source master data management platform for unified coding and cross-system data sharing
+- [qKnow](https://github.com/qiantongtech/qKnow) - An open-source platform for building knowledge-enhanced AI agents
+- [qModel](https://github.com/qiantongtech/qModel) - An open-source model management platform for exposing existing algorithms as APIs
 
-👉 **<a href="https://docs.qontology.cn/discuss.html">点击加入 QQ 交流群</a>**
+## QQ Community
+
+Join the official qOntology QQ group to discuss ontology modeling, data integration, API integration, and application development, report issues, and keep up with project updates.
+
+👉 **<a href="https://docs.qontology.cn/discuss.html">Join the QQ Group</a>**
 
 <a id="license-and-services"></a>
 
-## 许可与商业服务
+## License and Commercial Services
 
-qOntology 由[江苏千桐科技有限公司](https://qiantong.tech/)维护，按 **Apache License 2.0 及项目附加条件**提供，支持商业使用。使用时需遵守 [LICENSE](LICENSE)，保留其中要求的 Logo、版权、许可与署名信息。
+qOntology is maintained by [Jiangsu Qiantong Technology Co., Ltd.](https://qiantong.tech/) and is provided under the **Apache License 2.0 with additional project terms**. Commercial use is permitted. You must comply with [LICENSE](LICENSE) and retain the logos, copyright notices, license notices, and attribution it requires.
 
-如需去除或修改相关标识、白标、OEM 或重新包装为其他产品，请取得相应商业授权。品牌定制授权、专业版与技术服务咨询，请查看[商业合作说明](https://docs.qontology.cn/business/policy.html)。
+An appropriate commercial license is required to remove or modify these identifiers, white-label the platform, offer it as an OEM solution, or repackage it as another product. For brand customization licensing, the Professional Edition, and technical services, see [Commercial Cooperation](https://docs.qontology.cn/business/policy.html).
