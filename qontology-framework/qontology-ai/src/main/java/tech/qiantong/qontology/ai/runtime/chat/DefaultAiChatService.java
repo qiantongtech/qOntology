@@ -36,6 +36,8 @@ import tech.qiantong.qontology.ai.core.spi.AiProviderAdapter;
 import tech.qiantong.qontology.ai.runtime.governance.AiInvocation;
 import tech.qiantong.qontology.ai.runtime.governance.GovernedInvocationExecutor;
 
+import javax.net.ssl.SSLHandshakeException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 /**
@@ -71,10 +73,23 @@ public final class DefaultAiChatService implements AiChatService {
         AiModelConfig config = configProvider.getModelConfig(request.model());
         AiProviderAdapter adapter = providerRegistry.require(config.providerCode(), AiCapability.CHAT_STREAM);
         AiInvocation invocation = invocation(config, request, AiCapability.CHAT_STREAM);
-        invocationExecutor.executeOnce(invocation, () -> {
-            adapter.stream(config, request, consumer);
+        AtomicBoolean emitted = new AtomicBoolean();
+        invocationExecutor.executeStream(invocation, () -> {
+            adapter.stream(config, request, chunk -> {
+                emitted.set(true);
+                consumer.accept(chunk);
+            });
             return null;
-        });
+        }, failure -> !emitted.get() && isHandshakeFailure(failure));
+    }
+
+    private static boolean isHandshakeFailure(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SSLHandshakeException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static AiInvocation invocation(AiModelConfig config, AiChatRequest request, AiCapability capability) {

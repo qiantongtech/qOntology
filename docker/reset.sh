@@ -56,9 +56,12 @@ version_ge "$COMPOSE_VERSION" 2.20.2 || { echo "❌ Docker Compose $COMPOSE_VERS
 [ -f "./.env" ] || { echo "❌ 缺少 .env 文件"; exit 1; }
 [ -f "./qOntology/mysql/init/init-show.sql" ] || { echo "❌ 缺少 init-show.sql"; exit 1; }
 [ -f "./qOntology/neo4j/neo4j.dump" ] || { echo "❌ 缺少 neo4j.dump"; exit 1; }
+[ -f "./qOntology/weaviate-init/raft/raft.db" ] && \
+    [ -f "./qOntology/weaviate-init/schema.db" ] \
+    || { echo "❌ Weaviate 初始备份不完整"; exit 1; }
 compose config --quiet
 
-echo "🔄 开始执行系统重置流程（共 4 个阶段）..."
+echo "🔄 开始执行系统重置流程（共 5 个阶段）..."
 echo "========================================"
 
 # ==================================================================
@@ -73,6 +76,10 @@ compose stop nginx >/dev/null 2>&1 || true
 # 停止 API，释放 MySQL 和 Neo4j 的连接。
 echo "   → 停止 qOntology API 服务..."
 compose stop qontology-api >/dev/null 2>&1 || true
+
+# Weaviate 必须停止后才能安全替换运行目录。
+echo "   → 停止 Weaviate 服务..."
+compose stop weaviate >/dev/null 2>&1 || true
 
 # Neo4j 必须停止后才能安全替换 data 目录。
 echo "   → 停止 Neo4j 服务..."
@@ -150,9 +157,27 @@ echo "✅ 阶段 C 完成：Neo4j 已重置，共 ${NODE_COUNT} 个节点"
 echo "----------------------------------------"
 
 # ==================================================================
-# 阶段 D: 重置 upload 数据
+# 阶段 D: 从固定初始快照重置 Weaviate
 # ==================================================================
-echo "🔄 阶段 D: 重置 upload 数据"
+echo "🔄 阶段 D: 从 weaviate-init 恢复 Weaviate 数据"
+WEAVIATE_DATA="$COMPOSE_DIR/qOntology/weaviate"
+WEAVIATE_INIT="$COMPOSE_DIR/qOntology/weaviate-init"
+[ -f "$WEAVIATE_INIT/raft/raft.db" ] && \
+    [ -f "$WEAVIATE_INIT/schema.db" ] \
+    || { echo "❌ Weaviate 初始备份不完整，保留现有运行数据"; exit 1; }
+[ ! -L "$WEAVIATE_DATA" ] || { echo "❌ Weaviate 运行目录不能是符号链接"; exit 1; }
+MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' docker run --rm --user 0:0 \
+    -v "$COMPOSE_DIR/qOntology:/package" --entrypoint sh "$NEO4J_IMAGE" \
+    -c 'rm -rf -- /package/weaviate'
+mkdir -p -- "$WEAVIATE_DATA"
+sh "$COMPOSE_DIR/qontology.sh" restore-weaviate
+echo "✅ 阶段 D 完成：Weaviate 已恢复初始向量数据"
+echo "----------------------------------------"
+
+# ==================================================================
+# 阶段 E: 重置 upload 数据
+# ==================================================================
+echo "🔄 阶段 E: 重置 upload 数据"
 
 # 只清理 upload 目录，不影响 server 下的配置文件和日志目录。
 rm -rf ./qOntology/server/upload
@@ -163,7 +188,7 @@ if [ -d ./qOntology/server/upload-init ]; then
     cp -R ./qOntology/server/upload-init/. ./qOntology/server/upload/
 fi
 
-echo "✅ 阶段 D 完成：upload 数据已初始化"
+echo "✅ 阶段 E 完成：upload 数据已初始化"
 echo "----------------------------------------"
 
 # ==================================================================

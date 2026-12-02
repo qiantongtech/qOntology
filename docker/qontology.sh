@@ -30,6 +30,7 @@ Windows 请双击 start-all.bat 启动，uninstall.bat 完整卸载。
   doctor [--force]            检查环境、配置、部署文件、资源及端口
   check-images               逐个检查远程镜像，汇总无法访问的镜像
   status | logs | stop | restart
+  restore-weaviate             从初始备份恢复空的 Weaviate 运行目录（供 reset.sh 调用）
   uninstall                  确认后删除容器和网络，保留数据卷及挂载数据
 --offline 仅使用本地镜像，启动时禁止拉取
 --force 仅放行 CPU/内存不足；不会跳过配置、端口、缺失文件检查
@@ -54,6 +55,8 @@ config_value() {
         DB_TYPE) [ "${DB_TYPE+x}" != x ] || { printf '%s\n' "$DB_TYPE"; return; } ;;
         EXPOSE_NGINX_PORT) [ "${EXPOSE_NGINX_PORT+x}" != x ] || { printf '%s\n' "$EXPOSE_NGINX_PORT"; return; } ;;
         EXPOSE_REDIS_PORT) [ "${EXPOSE_REDIS_PORT+x}" != x ] || { printf '%s\n' "$EXPOSE_REDIS_PORT"; return; } ;;
+        EXPOSE_WEAVIATE_PORT) [ "${EXPOSE_WEAVIATE_PORT+x}" != x ] || { printf '%s\n' "$EXPOSE_WEAVIATE_PORT"; return; } ;;
+        QONTOLOGY_WEAVIATE_API_KEY) [ "${QONTOLOGY_WEAVIATE_API_KEY+x}" != x ] || { printf '%s\n' "$QONTOLOGY_WEAVIATE_API_KEY"; return; } ;;
         *) fail "不支持读取配置项：$1" ;;
     esac
     awk -v key="$1" '
@@ -101,10 +104,35 @@ init() {
 }
 # 检查所有运行时必须挂载的配置、SQL、前端文件和 Neo4j dump。
 check_package() {
-    for file in qOntology/nginx/dist/index.html qOntology/nginx/nginx.conf qOntology/nginx/sites/qontology.conf qOntology/server/application.yml qOntology/server/application-prod.yml qOntology/mysql/conf.d/my.cnf qOntology/mysql/init/init-system.sql qOntology/mysql/init/init-show.sql qOntology/neo4j/neo4j.dump; do
+    for file in qOntology/nginx/dist/index.html qOntology/nginx/nginx.conf qOntology/nginx/sites/qontology.conf qOntology/server/application.yml qOntology/server/application-prod.yml qOntology/server/application-ai-prod.yml qOntology/mysql/conf.d/my.cnf qOntology/mysql/init/init-system.sql qOntology/mysql/init/init-show.sql qOntology/neo4j/neo4j.dump; do
         require_file "$file"
     done
+    require_file qOntology/weaviate-init/raft/raft.db
+    require_file qOntology/weaviate-init/schema.db
     printf '部署文件检查通过。\n'
+}
+
+# 首次启动时复制固定原始快照；已有运行目录保留后续变更。
+init_weaviate_backup() {
+    live="$SCRIPT_DIR/qOntology/weaviate"
+    seed="$SCRIPT_DIR/qOntology/weaviate-init"
+    [ -f "$live/raft/raft.db" ] && [ -f "$live/schema.db" ] && return 0
+    [ ! -L "$live" ] || fail 'Weaviate 运行目录不能是符号链接。'
+    mkdir -p "$live"
+    [ -z "$(find "$live" -mindepth 1 -print -quit)" ] || fail 'Weaviate 运行目录已有不完整数据，请备份并检查。'
+    cp -R "$seed/." "$live/" || fail '复制 Weaviate 初始快照失败。'
+    stack up -d --pull never --wait --wait-timeout 180 weaviate || fail 'Weaviate 初始快照启动失败。'
+    command -v curl >/dev/null 2>&1 || fail '验证 Weaviate 初始数据需要 curl。'
+    key=$(config_value QONTOLOGY_WEAVIATE_API_KEY)
+    [ -n "$key" ] || fail '缺少 QONTOLOGY_WEAVIATE_API_KEY。'
+    port=$(config_value EXPOSE_WEAVIATE_PORT)
+    base="http://127.0.0.1:${port:-18080}"
+    query=$(curl -fsS -X POST -H "Authorization: Bearer $key" -H 'Content-Type: application/json' \
+        --data '{"query":"{ Aggregate { SpringAiWeaviate { meta { count } } } }"}' "$base/v1/graphql") \
+        || fail '无法查询 Weaviate 初始向量。'
+    printf '%s' "$query" | grep -Eq '"count"[[:space:]]*:[[:space:]]*154' \
+        || fail '初始向量数量不是预期的 154 条。'
+    printf 'Weaviate 初始快照已加载并验证：154 条向量。\n'
 }
 # 检查 Docker CPU、内存、磁盘空间和 CPU 架构。
 check_resources() {
@@ -126,10 +154,11 @@ host_listening() {
     else return 1; fi
 }
 check_ports() {
-    # 两个端口来自 .env，其余为当前 Compose 固定映射。
+    # 三个端口来自 .env，其余为当前 Compose 固定映射。
     nginx=$(config_value EXPOSE_NGINX_PORT)
     redis=$(config_value EXPOSE_REDIS_PORT)
-    for port in "${nginx:-80}" "${redis:-6379}" 33067 17474 17687 8017; do
+    weaviate=$(config_value EXPOSE_WEAVIATE_PORT)
+    for port in "${nginx:-80}" "${redis:-6379}" "${weaviate:-18080}" 33067 17474 17687 8017; do
         owners=$(docker ps --filter "publish=$port" --format '{{.Label "com.docker.compose.project"}}')
         if [ -n "$owners" ]; then
             for owner in $owners; do [ "$owner" = "$PROJECT_NAME" ] || fail "端口 $port 已被其他 Docker 项目占用。"; done
@@ -258,6 +287,7 @@ start() {
     else prepare_online_images
     fi
     init_neo4j_dump
+    init_weaviate_backup
     # 即使在线也禁止 up 隐式拉取，确保所有镜像在创建容器前已准备好。
     if ! stack up -d --pull never --wait --wait-timeout 800; then
         stack ps -a
@@ -274,7 +304,7 @@ main() {
         start|doctor) for option in "$@"; do
             case "$option" in --offline) [ "$action" = start ] || fail '仅 start 支持 --offline。'; OFFLINE=1;; --force) FORCE=1;; *) fail "未知参数：$option";; esac
         done;;
-        check-images|status|logs|stop|restart|uninstall) [ $# -eq 0 ] || fail "$action 不接受额外参数。";;
+        check-images|status|logs|stop|restart|restore-weaviate|uninstall) [ $# -eq 0 ] || fail "$action 不接受额外参数。";;
         *) usage; fail "未知命令：$action";; esac
     init
     case "$action" in
@@ -284,10 +314,12 @@ main() {
         status) stack ps -a;;
         logs) stack logs --tail 200;;
         stop) stack stop;;
+        restore-weaviate) init_weaviate_backup;;
         restart)
             preflight
             init_neo4j_dump
             stack stop
+            init_weaviate_backup
             stack up -d --pull never --wait --wait-timeout 800
             verify_neo4j_data
             printf '已按健康检查依赖顺序重启，请使用 status 和 logs 检查应用状态。\n';;

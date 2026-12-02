@@ -168,7 +168,7 @@ qOntology uses a decoupled frontend and backend architecture. Developers can sta
 | --- | --- |
 | Backend | JDK 17, Spring Boot 3, Spring Security, MyBatis-related components |
 | Frontend | Vue 3, Vite, Element Plus, Pinia, ECharts |
-| Data Storage and Infrastructure Services | MySQL, Redis, and Neo4j, as required by the enabled capabilities and deployment configuration |
+| Data Storage and Infrastructure Services | MySQL, Redis, Neo4j, and Weaviate as required by the enabled capabilities and deployment configuration |
 
 ## Other open-source projects from Qiantong Tech
 

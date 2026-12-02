@@ -33,6 +33,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Predicate;
 
 /**
  * 受治理的调用执行器，负责超时控制和重试。
@@ -55,14 +56,20 @@ public final class GovernedInvocationExecutor {
     }
 
     public <T> T execute(AiInvocation invocation, Callable<T> operation) {
-        return execute(invocation, operation, policy.maxAttempts());
+        return execute(invocation, operation, policy.maxAttempts(), failure -> true);
     }
 
     public <T> T executeOnce(AiInvocation invocation, Callable<T> operation) {
-        return execute(invocation, operation, 1);
+        return execute(invocation, operation, 1, failure -> false);
     }
 
-    private <T> T execute(AiInvocation invocation, Callable<T> operation, int maxAttempts) {
+    public <T> T executeStream(AiInvocation invocation, Callable<T> operation,
+                               Predicate<Throwable> retryableFailure) {
+        return execute(invocation, operation, policy.maxAttempts(), retryableFailure);
+    }
+
+    private <T> T execute(AiInvocation invocation, Callable<T> operation, int maxAttempts,
+                          Predicate<Throwable> retryableFailure) {
         long startedAt = System.nanoTime();
         Throwable lastFailure = null;
         int attempts = 0;
@@ -84,6 +91,9 @@ public final class GovernedInvocationExecutor {
                 break;
             } catch (ExecutionException exception) {
                 lastFailure = exception.getCause() == null ? exception : exception.getCause();
+            }
+            if (attempts < maxAttempts && !retryableFailure.test(lastFailure)) {
+                break;
             }
         }
         observer.onFailure(invocation, elapsedMillis(startedAt), attempts, lastFailure);

@@ -31,6 +31,7 @@ services:
     env_file: .env
     environment:
       - TZ=Asia/Shanghai
+      - SPRING_PROFILES_ACTIVE=prod
       - SPRING_CONFIG_LOCATION=file:/usr/app/jar/
       - SPRING_CONFIG_NAME=application
     # ports:
@@ -41,6 +42,7 @@ services:
       - ./qOntology/server/logs:/usr/app/jar/logs
       - ./qOntology/server/upload:/usr/app/jar/upload
       - ./qOntology/server/application-prod.yml:/usr/app/jar/application-prod.yml
+      - ./qOntology/server/application-ai-prod.yml:/usr/app/jar/application-ai-prod.yml
       - ./qOntology/server/application.yml:/usr/app/jar/application.yml
     healthcheck:
       # 应用镜像包含 bash；端口开始接受连接后才允许 Nginx 启动。
@@ -55,6 +57,8 @@ services:
       mysql57:
         condition: service_healthy
       neo4j:
+        condition: service_healthy
+      weaviate:
         condition: service_healthy
     networks:
       - qontology_net

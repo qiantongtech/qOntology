@@ -43,6 +43,10 @@ REM 首次启动时从完整 neo4j.dump 初始化数据库；已有数据库不�
 call :init_neo4j_dump
 if errorlevel 1 goto :failed
 
+REM 首次部署从可迁移备份恢复 Weaviate；已有运行数据不会覆盖。
+call :init_weaviate_backup
+if errorlevel 1 goto :failed
+
 REM Start the complete qOntology application stack.
 echo [信息] 正在启动 qOntology 全部服务...
 docker compose --env-file "%QONTOLOGY_ENV%" -p "%QONTOLOGY_PROJECT%" -f "%QONTOLOGY_COMPOSE%" --profile "%QONTOLOGY_MODE%" up -d --pull never --wait --wait-timeout 1200
@@ -111,12 +115,21 @@ for %%F in (
     "qOntology\nginx\sites\qontology.conf"
     "qOntology\server\application.yml"
     "qOntology\server\application-prod.yml"
+    "qOntology\server\application-ai-prod.yml"
     "qOntology\mysql\conf.d\my.cnf"
     "qOntology\mysql\init\init-system.sql"
     "qOntology\mysql\init\init-show.sql"
     "qOntology\neo4j\neo4j.dump"
 ) do if not exist "%%~F" (
     echo [错误] 缺少 %%~F，部署包不完整。
+    exit /b 1
+)
+if not exist "qOntology\weaviate-init\raft\raft.db" (
+    echo [错误] 缺少 Weaviate 初始快照 raft.db。
+    exit /b 1
+)
+if not exist "qOntology\weaviate-init\schema.db" (
+    echo [错误] 缺少 Weaviate 初始快照 schema.db。
     exit /b 1
 )
 
@@ -127,6 +140,45 @@ echo [错误] Compose 配置校验失败，建议使用 Docker Compose 2.20.2 �
     exit /b 1
 )
 
+exit /b 0
+
+:init_weaviate_backup
+REM 首次部署复制固定快照；已有运行数据由 Weaviate 持续维护。
+if exist "qOntology\weaviate\raft\raft.db" if exist "qOntology\weaviate\schema.db" exit /b 0
+if not exist "qOntology\weaviate" mkdir "qOntology\weaviate"
+set "QONTOLOGY_WEAVIATE_HAS_DATA="
+for /f "delims=" %%F in ('dir /a /b "qOntology\weaviate" 2^>nul') do set "QONTOLOGY_WEAVIATE_HAS_DATA=1"
+if defined QONTOLOGY_WEAVIATE_HAS_DATA (
+    echo [错误] Weaviate 运行目录已有不完整数据，请先检查该目录。
+    exit /b 1
+)
+echo [信息] 正在从 weaviate-init 复制初始向量快照...
+robocopy "qOntology\weaviate-init" "qOntology\weaviate" /E /COPY:DAT /DCOPY:DAT /R:1 /W:1 /NFL /NDL /NJH /NJS >nul
+if errorlevel 8 (
+    echo [错误] 复制 Weaviate 初始快照失败。
+    exit /b 1
+)
+docker compose --env-file "%QONTOLOGY_ENV%" -p "%QONTOLOGY_PROJECT%" -f "%QONTOLOGY_COMPOSE%" --profile "%QONTOLOGY_MODE%" up -d --pull never --wait --wait-timeout 180 weaviate
+if errorlevel 1 exit /b 1
+REM 查询初始向量数量，确保新容器已加载集合且 Raft leader 可用。
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+    "$ErrorActionPreference='Stop';" ^
+    "$lines=Get-Content '.env';" ^
+    "$key=(($lines | Where-Object { $_.StartsWith('QONTOLOGY_WEAVIATE_API_KEY=') } | Select-Object -Last 1) -split '=',2)[1];" ^
+    "if (-not $key) { throw 'Missing Weaviate API key in .env' };" ^
+    "$port=(($lines | Where-Object { $_.StartsWith('EXPOSE_WEAVIATE_PORT=') } | Select-Object -Last 1) -split '=',2)[1];" ^
+    "if (-not $port) { $port='18080' };" ^
+    "$base='http://127.0.0.1:'+$port;" ^
+    "$headers=@{Authorization='Bearer '+$key};" ^
+    "$body=@{query='{ Aggregate { SpringAiWeaviate { meta { count } } } }'} | ConvertTo-Json -Compress;" ^
+    "$result=Invoke-RestMethod -Uri ($base+'/v1/graphql') -Method Post -Headers $headers -ContentType 'application/json' -Body $body;" ^
+    "if ($result.errors -or $result.data.Aggregate.SpringAiWeaviate.meta.count -ne 154) { throw 'Weaviate vector count is not 154' };" ^
+    "exit 0"
+if errorlevel 1 (
+    echo [错误] Weaviate 初始快照加载失败，请查看上方错误和 Weaviate 日志。
+    exit /b 1
+)
+echo [成功] Weaviate 初始快照已加载并验证：154 条向量。
 exit /b 0
 
 :init_neo4j_dump

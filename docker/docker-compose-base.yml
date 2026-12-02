@@ -113,6 +113,37 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
+  weaviate:
+    image: semitechnologies/weaviate:1.32.23
+    profiles: ["all", "base"]
+    restart: always
+    hostname: weaviate
+    ports:
+      - "127.0.0.1:${EXPOSE_WEAVIATE_PORT:-18080}:8080"
+    volumes:
+      - ./qOntology/weaviate:/var/lib/weaviate
+    environment:
+      PERSISTENCE_DATA_PATH: /var/lib/weaviate
+      QUERY_DEFAULTS_LIMIT: 25
+      CLUSTER_ENABLED: "false"
+      CLUSTER_HOSTNAME: weaviate
+      DEFAULT_VECTORIZER_MODULE: none
+      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: "false"
+      AUTHENTICATION_APIKEY_ENABLED: "true"
+      AUTHENTICATION_APIKEY_ALLOWED_KEYS: ${QONTOLOGY_WEAVIATE_API_KEY:?Set QONTOLOGY_WEAVIATE_API_KEY in .env}
+      AUTHENTICATION_APIKEY_USERS: qontology
+      AUTHORIZATION_ADMINLIST_ENABLED: "true"
+      AUTHORIZATION_ADMINLIST_USERS: qontology
+    healthcheck:
+      # /v1/meta 只代表 HTTP 进程存活；读取 schema 会经过 Raft 强一致性检查。
+      test: ["CMD", "wget", "--quiet", "--spider", "--header", "Authorization: Bearer ${QONTOLOGY_WEAVIATE_API_KEY}", "http://localhost:8080/v1/schema"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - qontology_net
+
   kkfileview:
     image: ${QONTOLOGY_HUB}/kkfileview:latest
     profiles: [ "all", "base" ]
