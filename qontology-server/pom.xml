@@ -76,13 +76,6 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
             <version>${qontology.version}</version>
         </dependency>
 
-        <!-- 本体应用业务模块 -->
-        <dependency>
-            <groupId>tech.qiantong</groupId>
-            <artifactId>qontology-module-app-biz</artifactId>
-            <version>${qontology.version}</version>
-        </dependency>
-
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-thymeleaf</artifactId>
