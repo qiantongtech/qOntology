@@ -117,7 +117,9 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
                 <template #default="scope">
                   <el-input
                     v-model="scope.row.apiKey"
-                    type="text"
+                    :type="scope.row.id && scope.row.apiKey?.includes('********************') ? 'text' : 'password'"
+                    show-password
+                    autocomplete="new-password"
                     placeholder="请填写密钥"
                   />
                 </template>
@@ -291,7 +293,6 @@ function handleUpdate(row) {
   }
   keyTableTitle.value = "密钥设置";
   currentPlatform.value = row.platform;
-  console.log("form.value", form.value);
   listByPlatform(row.platform).then((response) => {
     form.value.platformKeyList = response.data;
     showKeyOpen.value = true;
@@ -443,6 +444,4 @@ getList();
   background-color: #ffffff;
   border-radius: 2px;
 }
-
-
 </style>

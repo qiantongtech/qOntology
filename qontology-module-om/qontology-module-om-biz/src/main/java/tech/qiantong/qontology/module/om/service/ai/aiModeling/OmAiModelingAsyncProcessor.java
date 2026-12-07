@@ -113,6 +113,7 @@ import tech.qiantong.qontology.module.om.enums.ai.OmAiEvidenceRoleEnum;
 import tech.qiantong.qontology.module.om.enums.ai.OmAiFileParseStatusEnum;
 import tech.qiantong.qontology.module.om.enums.ai.OmAiStageStatusEnum;
 import tech.qiantong.qontology.module.om.enums.ai.OmAiTaskStatusEnum;
+import tech.qiantong.qontology.module.om.util.OmPromptLoader;
 
 /**
  * AI 辅助建模异步解析处理器。
@@ -161,14 +162,39 @@ public class OmAiModelingAsyncProcessor {
     @Resource
     private AiChatService chatService;
 
-    @Resource
-    private OmAiModelingProperties modelingProperties;
+    /** 模型配置记录 ID。 */
+    @Value("${qontology.text-model.model-key-id}")
+    private Long modelKeyId;
+
+    /** 模型名称。 */
+    @Value("${qontology.text-model.model-name}")
+    private String modelName;
+
+    /** 单次模型请求的总输入字符预算。 */
+    @Value("${qontology.ai-modeling.input-max-chars}")
+    private int configuredInputMaxChars;
+
+    /** 每个证据窗口的最大字符数。 */
+    @Value("${qontology.ai-modeling.evidence-window-max-chars}")
+    private int configuredEvidenceWindowMaxChars;
+
+    /** 单次请求的模型思考 token 上限。 */
+    @Value("${qontology.ai-modeling.thinking-token-budget}")
+    private int configuredThinkingTokenBudget;
+
+    /** 单阶段累计保留的思考过程字符数。 */
+    @Value("${qontology.ai-modeling.reasoning-max-chars}")
+    private int configuredReasoningMaxChars;
+
+    /** 单次流式调用的总保护时长。 */
+    @Value("${qontology.ai-modeling.stream-timeout}")
+    private java.time.Duration streamTimeout;
 
     @Resource(name = "aiModelingStreamExecutor")
     private TaskExecutor streamExecutor;
 
     @Resource
-    private OmAiPromptLoader promptLoader;
+    private OmPromptLoader promptLoader;
 
     @Resource
     private OmAiDocumentParser documentParser;
@@ -492,20 +518,20 @@ public class OmAiModelingAsyncProcessor {
             String prompt = "请识别这张业务文档图片中的全部可见文字、表格字段、流程节点和关系。"
                     + "按原始阅读顺序输出纯文本并保留关键换行；不要编造不可见内容，不要输出Markdown代码块。";
             AiChatRequest request = new AiChatRequest(
-                    modelApi.getModelRef(modelingProperties.getModelKeyId(), modelingProperties.getModelName()),
+                    modelApi.getModelRef(modelKeyId, modelName),
                     List.of(AiChatMessage.system(CHINESE_OUTPUT_SYSTEM_PROMPT),
                             AiChatMessage.user(prompt, List.of(new AiChatMedia(
                                     media.mimeType(), media.data(), media.name())))),
                     0.0, 4000, Map.of("enable_thinking", false));
             String content = Optional.ofNullable(chatService.chat(request).content()).orElse("").trim();
             return content.isBlank() ? null : "【" + media.description() + "识别结果】\n"
-                    + trim(content, modelingProperties.singleEvidenceMaxChars() * 2);
+                    + trim(content, singleEvidenceMaxChars() * 2);
         } catch (Exception exception) {
             if (isImageCapabilityUnsupported(exception)) {
                 currentImageRecognitionEnabled.set(false);
-                addWarning("当前抽取模型“" + modelingProperties.getModelName() + "”不支持图片输入，已跳过文档内图片识别。");
+                addWarning("当前抽取模型“" + modelName + "”不支持图片输入，已跳过文档内图片识别。");
                 log.info("主抽取模型不支持图片输入，当前任务后续图片将跳过，model={}, fileId={}, cause={}",
-                        modelingProperties.getModelName(), file.getId(), rootCauseMessage(exception));
+                        modelName, file.getId(), rootCauseMessage(exception));
                 return null;
             }
             throw new IllegalStateException("文档内图片识别失败：" + media.name() + "，"
@@ -554,12 +580,12 @@ public class OmAiModelingAsyncProcessor {
             throw new IllegalStateException("没有可用于本轮抽取的证据，任务已终止");
         }
         List<EvidenceWindow> windows = buildEvidenceWindows(
-                splitOversizedEvidence(evidenceList, modelingProperties.singleEvidenceMaxChars()),
-                modelingProperties.getEvidenceWindowMaxChars());
+                splitOversizedEvidence(evidenceList, singleEvidenceMaxChars()),
+                evidenceWindowMaxChars());
         int totalCalls = windows.size();
         log.info("AI 建模文本证据已按上下文预算分窗，taskId={}, round={}, evidenceBlocks={}, windows={}, windowCharBudget={}",
                 task.getId(), round.getCode(), evidenceList.size(), totalCalls,
-                modelingProperties.getEvidenceWindowMaxChars());
+                evidenceWindowMaxChars());
         int[] completedCalls = {0};
         for (int index = 0; index < windows.size(); index++) {
             executeWindow(task, round, windows.get(index), index + 1, totalCalls, completedCalls);
@@ -579,21 +605,21 @@ public class OmAiModelingAsyncProcessor {
         long startedAt = System.currentTimeMillis();
         try {
             String prompt = buildRoundPrompt(task.getId(), round, window.evidence());
-            if (prompt.length() > modelingProperties.getInputMaxChars()) {
+            if (prompt.length() > inputMaxChars()) {
                 throw new EvidenceWindowTooLargeException("证据窗口输入超出配置预算，实际 " + prompt.length()
-                        + " 字符，预算 " + modelingProperties.getInputMaxChars() + " 字符");
+                        + " 字符，预算 " + inputMaxChars() + " 字符");
             }
             updateStageProgress(callProgress(completedCalls[0], totalCalls),
                     "正在分析证据窗口 " + windowNo + "，包含 " + window.evidence().size()
                             + " 个证据块、约 " + window.characterCount() + " 个字符，重点识别："
                             + stageThinking(round.getStage().getCode()),
-                    modelingProperties.getModelName(), window.evidence().size(), completedCalls[0]);
+                    modelName, window.evidence().size(), completedCalls[0]);
             AiChatRequest request = auditableStreamingRequest(
-                    modelApi.getModelRef(modelingProperties.getModelKeyId(), modelingProperties.getModelName()),
+                    modelApi.getModelRef(modelKeyId, modelName),
                     List.of(AiChatMessage.user(prompt)), maxOutputTokens(round));
             String batchName = "文本证据窗口 " + windowNo;
             String responseContent = streamModelResponse(
-                    request, round, modelingProperties.getModelName(),
+                    request, round, modelName,
                     callProgress(completedCalls[0], totalCalls), batchName);
             handleRoundResponse(task, round, responseContent);
             log.info("AI 建模窗口完成，taskId={}, round={}, window={}, blocks={}, promptChars={}, responseChars={}, elapsedMs={}",
@@ -605,7 +631,7 @@ public class OmAiModelingAsyncProcessor {
             stage.setReasoningContent(joinReasoning(stage.getReasoningContent(), "分析结论", analysisSummary));
             applyStageProgress(stage, callProgress(completedCalls[0], totalCalls),
                     "证据窗口 " + windowNo + " 分析完成。模型分析摘要：" + analysisSummary,
-                    modelingProperties.getModelName(), window.evidence().size(), completedCalls[0]);
+                    modelName, window.evidence().size(), completedCalls[0]);
             persistStageSnapshot(currentStageId.get(), stage);
             streamPublisher.publishStage(stage);
         } catch (Exception exception) {
@@ -649,7 +675,7 @@ public class OmAiModelingAsyncProcessor {
             if (retryable && retryCount == 0 && !isContextLengthFailure(exception)) {
                 updateStageProgress(callProgress(completedCalls[0], totalCalls),
                         "证据窗口 " + windowNo + " 的模型输出未完成，正在重试当前窗口。",
-                        modelingProperties.getModelName(), window.evidence().size(), completedCalls[0]);
+                        modelName, window.evidence().size(), completedCalls[0]);
                 executeWindow(task, round, window, windowNo, totalCalls, completedCalls, 1);
                 return;
             }
@@ -703,7 +729,7 @@ public class OmAiModelingAsyncProcessor {
     /** 构建当前轮次的文本提示词。 */
     private String buildRoundPrompt(Long taskId, OmAiExtractionRoundEnum round,
                                     List<OmAiEvidenceDO> evidenceWindow) {
-        String roundPrompt = promptLoader.load(round.getPromptResource());
+        String roundPrompt = promptLoader.load("ai-modeling/" + round.getPromptResource());
         StringBuilder source = new StringBuilder();
         for (OmAiEvidenceDO evidence : evidenceWindow) {
             source.append("[block=")
@@ -716,8 +742,8 @@ public class OmAiModelingAsyncProcessor {
                     .append(evidence.getContent())
                     .append('\n');
         }
-        int candidateBudget = Math.max(1500, Math.min(modelingProperties.candidateContextMaxChars(),
-                modelingProperties.getInputMaxChars() - CHINESE_OUTPUT_SYSTEM_PROMPT.length()
+        int candidateBudget = Math.max(1500, Math.min(candidateContextMaxChars(),
+                inputMaxChars() - CHINESE_OUTPUT_SYSTEM_PROMPT.length()
                         - roundPrompt.length() - source.length() - 500));
         return roundPrompt
                 + "\n\n前序候选上下文（包含全局精简目录和与当前证据相关的候选明细）："
@@ -1287,7 +1313,7 @@ public class OmAiModelingAsyncProcessor {
             candidate.setAbbr(object.getString("abbr"));
             candidate.setSource(resolveEvidenceSource(
                     taskId, object.getJSONArray("evidenceBlockNos"), object.getString("source")));
-            candidate.setDescription(object.getString("description"));
+            candidate.setDescription(trim(object.getString("description"), 512));
             candidate.setAdoptStatus(OmAiAdoptStatusEnum.PENDING.getCode());
             candidate.setConfidence(object.getBigDecimal("confidence"));
             candidate.setDelFlag(false);
@@ -1364,7 +1390,7 @@ public class OmAiModelingAsyncProcessor {
                 color = String.format(Locale.ROOT, "#%06X", ThreadLocalRandom.current().nextInt(0x1000000));
             }
             candidate.setColor(color.toUpperCase(Locale.ROOT));
-            candidate.setDescription(object.getString("description"));
+            candidate.setDescription(trim(object.getString("description"), 512));
             candidate.setOrderNum(++nextOrderNum);
             candidate.setAdoptStatus(OmAiAdoptStatusEnum.PENDING.getCode());
             candidate.setConfidence(object.getBigDecimal("confidence"));
@@ -1511,13 +1537,13 @@ public class OmAiModelingAsyncProcessor {
             }), streamExecutor);
             while (!streamFuture.isDone()) {
                 long now = System.currentTimeMillis();
-                if (!receivedChunk.get() && now - startedAt > modelingProperties.firstChunkTimeoutMillis()) {
+                if (!receivedChunk.get() && now - startedAt > firstChunkTimeoutMillis()) {
                     throw new IllegalStateException("等待模型首个分片超时：" + batchName);
                 }
-                if (receivedChunk.get() && now - lastChunkAt[0] > modelingProperties.idleTimeoutMillis()) {
+                if (receivedChunk.get() && now - lastChunkAt[0] > idleTimeoutMillis()) {
                     throw new IllegalStateException("模型流式输出长时间无新分片：" + batchName);
                 }
-                if (now - startedAt > modelingProperties.streamMaxMillis()) {
+                if (now - startedAt > streamMaxMillis()) {
                     throw new IllegalStateException("模型思考超过保护时长：" + batchName);
                 }
                 try {
@@ -1564,7 +1590,7 @@ public class OmAiModelingAsyncProcessor {
         }
         updateStageProgress(streamingStageId, streamingStage, progress,
                 "模型未返回完整候选 JSON，正在进行一次格式补交（最多等待"
-                        + modelingProperties.recoveryTimeoutMillis() / 1000 + "秒）。",
+                        + recoveryTimeoutMillis() / 1000 + "秒）。",
                 modelName, null, modelReasoning.length() + content.length());
         log.info("AI 建模触发结构化补交，round={}, batch={}, partialChars={}, mainFailure={}",
                 round.getCode(), batchName,
@@ -1590,9 +1616,9 @@ public class OmAiModelingAsyncProcessor {
             return "【分析过程】\n" + analysis;
         }
         if (analysis.isBlank()) {
-            return "【模型思考过程】\n" + trim(reasoning, modelingProperties.visibleReasoningMaxChars());
+            return "【模型思考过程】\n" + trim(reasoning, visibleReasoningMaxChars());
         }
-        return "【模型思考过程】\n" + trim(reasoning, modelingProperties.visibleReasoningMaxChars())
+        return "【模型思考过程】\n" + trim(reasoning, visibleReasoningMaxChars())
                 + "\n\n【分析过程】\n" + analysis;
     }
 
@@ -1651,12 +1677,12 @@ public class OmAiModelingAsyncProcessor {
                 long now = System.currentTimeMillis();
                 // 结构化输出可能在供应商完成整个 JSON 校验后才返回首个分片，
                 // 因此补交阶段只受总时长保护，不能沿用普通思考流的首包超时。
-                if (receivedChunk.get() && now - lastChunkAt[0] > modelingProperties.idleTimeoutMillis()) {
+                if (receivedChunk.get() && now - lastChunkAt[0] > idleTimeoutMillis()) {
                     throw new IllegalStateException("模型 JSON 补交长时间无新分片：" + batchName);
                 }
-                if (now - startedAt > modelingProperties.recoveryTimeoutMillis()) {
+                if (now - startedAt > recoveryTimeoutMillis()) {
                     throw new IllegalStateException("模型 JSON 补交超过 "
-                            + modelingProperties.recoveryTimeoutMillis() / 1000 + " 秒保护时长：" + batchName);
+                            + recoveryTimeoutMillis() / 1000 + " 秒保护时长：" + batchName);
                 }
                 try {
                     future.get(500, TimeUnit.MILLISECONDS);
@@ -1785,11 +1811,11 @@ public class OmAiModelingAsyncProcessor {
         }
         String prefix = previous == null || previous.isBlank() ? "" : previous + "\n\n";
         String combined = prefix + "【" + batchName + "】\n" + current;
-        if (combined.length() <= modelingProperties.getReasoningMaxChars()) {
+        if (combined.length() <= reasoningMaxChars()) {
             return combined;
         }
         return "【较早的思考过程已省略，仅保留最近内容】\n"
-                + tail(combined, modelingProperties.getReasoningMaxChars());
+                + tail(combined, reasoningMaxChars());
     }
 
     /**
@@ -1804,7 +1830,7 @@ public class OmAiModelingAsyncProcessor {
         Map<String, Object> attributes = new LinkedHashMap<>();
         attributes.put("enable_thinking", true);
         attributes.put("response_format", Map.of("type", "json_object"));
-        attributes.put("thinking_budget", modelingProperties.getThinkingTokenBudget());
+        attributes.put("thinking_budget", thinkingTokenBudget());
         return new AiChatRequest(model, requestMessages, 0.0, maxTokens, attributes);
     }
 
@@ -2047,7 +2073,7 @@ public class OmAiModelingAsyncProcessor {
             candidate.setObjectCandidateId(objectId);
             candidate.setName(name);
             candidate.setCode(object.getString("code"));
-            candidate.setDescription(object.getString("description"));
+            candidate.setDescription(trim(object.getString("description"), 512));
             AttributeTypeConfiguration typeConfiguration = resolveAttributeTypeConfiguration(taskId, object);
             candidate.setTypeCategory(typeConfiguration.typeCategory());
             candidate.setBasicTypeCode(typeConfiguration.basicTypeCode());
@@ -2156,7 +2182,7 @@ public class OmAiModelingAsyncProcessor {
                     }
                     if ((existing.getDescription() == null || existing.getDescription().isBlank())
                             && object.getString("description") != null) {
-                        existing.setDescription(object.getString("description"));
+                        existing.setDescription(trim(object.getString("description"), 512));
                         changed = true;
                     }
                     if (changed) {
@@ -2171,7 +2197,7 @@ public class OmAiModelingAsyncProcessor {
             OmAiRelationDO candidate = new OmAiRelationDO();
             candidate.setTaskId(taskId);
             candidate.setName(name);
-            candidate.setDescription(object.getString("description"));
+            candidate.setDescription(trim(object.getString("description"), 512));
             candidate.setStartObjectCandidateId(startId);
             candidate.setEndObjectCandidateId(endId);
             candidate.setReversibleFlag(reversibleFlag);
@@ -2255,7 +2281,7 @@ public class OmAiModelingAsyncProcessor {
             OmAiAxiomDO candidate = new OmAiAxiomDO();
             candidate.setTaskId(taskId);
             candidate.setName(object.getString("name"));
-            candidate.setDescription(object.getString("description"));
+            candidate.setDescription(trim(object.getString("description"), 512));
             candidate.setType(type);
             candidate.setLevel(Optional.ofNullable(object.getString("level")).orElse("INFO"));
             candidate.setObjectCandidateId(objectId);
@@ -2331,7 +2357,7 @@ public class OmAiModelingAsyncProcessor {
             OmAiDataRuleDO candidate = new OmAiDataRuleDO();
             candidate.setTaskId(taskId);
             candidate.setName(object.getString("name"));
-            candidate.setDescription(object.getString("description"));
+            candidate.setDescription(trim(object.getString("description"), 512));
             candidate.setType(type);
             candidate.setLevel(Optional.ofNullable(object.getString("level")).orElse("INFO"));
             candidate.setConditionRelation(
@@ -2889,9 +2915,58 @@ public class OmAiModelingAsyncProcessor {
         candidate.setCreateBy(currentCreateBy.get());
     }
 
+    /** 保持模型输入预算至少为 8000 字符。 */
+    private int inputMaxChars() {
+        return Math.max(8000, configuredInputMaxChars);
+    }
+
+    /** 证据窗口不超过输入预算的一半，且至少为 3000 字符。 */
+    private int evidenceWindowMaxChars() {
+        return Math.max(3000, Math.min(configuredEvidenceWindowMaxChars, inputMaxChars() / 2));
+    }
+
+    private int thinkingTokenBudget() {
+        return Math.max(0, configuredThinkingTokenBudget);
+    }
+
+    private int reasoningMaxChars() {
+        return Math.max(5000, configuredReasoningMaxChars);
+    }
+
+    private int candidateContextMaxChars() {
+        return Math.max(1500, inputMaxChars() / 3);
+    }
+
+    private int singleEvidenceMaxChars() {
+        return Math.max(2000, evidenceWindowMaxChars() * 2 / 3);
+    }
+
+    private int visibleReasoningMaxChars() {
+        return Math.max(3000, reasoningMaxChars() * 2 / 5);
+    }
+
+    private long streamMaxMillis() {
+        if (streamTimeout == null || streamTimeout.isZero() || streamTimeout.isNegative()) {
+            throw new IllegalStateException("qontology.ai-modeling.stream-timeout 必须为正数");
+        }
+        return streamTimeout.toMillis();
+    }
+
+    private long firstChunkTimeoutMillis() {
+        return Math.max(10000L, streamMaxMillis() / 6);
+    }
+
+    private long idleTimeoutMillis() {
+        return Math.max(15000L, streamMaxMillis() / 4);
+    }
+
+    private long recoveryTimeoutMillis() {
+        return streamMaxMillis();
+    }
+
     /** 截断文本。 */
     private static String trim(String value, int maxLength) {
-        if (value == null) {
+        if (value == null || value.isBlank()) {
             return null;
         }
         return value.length() > maxLength ? value.substring(0, maxLength) : value;

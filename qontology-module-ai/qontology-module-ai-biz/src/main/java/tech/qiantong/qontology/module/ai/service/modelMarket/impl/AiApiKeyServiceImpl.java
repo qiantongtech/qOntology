@@ -128,29 +128,29 @@ public class AiApiKeyServiceImpl extends ServiceImpl<AiApiKeyMapper, AiApiKeyDO>
     }
 
     /**
-     * 给 apiKey 字段加密显示
+     * 查询接口只返回首尾片段，中间字符使用星号遮挡。
      *
      * @param apiKeyDO do 对象
      */
-    private void apiKeyEncrypt(AiApiKeyDO apiKeyDO) {
-        if (StrUtil.isBlank(apiKeyDO.getApiKey()) || apiKeyDO.getApiKey().length() <= 4) {
-            return;
-        }
-        String apiKey = apiKeyDO.getApiKey();
-        String s = apiKey.substring(0, 4)
-                + "*****************"
-                + apiKey.substring(apiKey.length() - 3);
-        apiKeyDO.setApiKey(s);
+    private void maskApiKey(AiApiKeyDO apiKeyDO) {
+        apiKeyDO.setApiKey(maskValue(apiKeyDO.getApiKey()));
+    }
 
+    private String maskValue(String apiKey) {
+        if (StrUtil.isBlank(apiKey)) return apiKey;
+        if (apiKey.length() <= 8) return "********************";
+        int visible = apiKey.length() > 16 ? 8 : 4;
+        return apiKey.substring(0, visible) + "********************"
+                + apiKey.substring(apiKey.length() - visible);
     }
 
     @Override
     public int updateAiApiKey(AiApiKeySaveReqVO updateReqVO) {
         // 更新API秘钥
         AiApiKeyDO updateObj = BeanUtils.toBean(updateReqVO, AiApiKeyDO.class);
-        if (StrUtil.isNotBlank(updateObj.getApiKey())
-                && updateObj.getApiKey().contains("*****************")) {
-            // 如果是加密的数据，那么就不更新这个字段了
+        AiApiKeyDO existing = updateReqVO.getId() == null ? null : aiApiKeyMapper.selectById(updateReqVO.getId());
+        if (existing != null && Objects.equals(maskValue(existing.getApiKey()), updateObj.getApiKey())) {
+            // 回传的脱敏值表示密钥未修改。
             updateObj.setApiKey(null);
         }
         updateObj.setStatus(ApiKeyStatus.CONFIG.getCode());
@@ -161,7 +161,7 @@ public class AiApiKeyServiceImpl extends ServiceImpl<AiApiKeyMapper, AiApiKeyDO>
     @Override
     public AiApiKeyDO getAiApiKeyById(Long id) {
         AiApiKeyDO aiApiKeyDO = aiApiKeyMapper.selectById(id);
-//        this.apiKeyEncrypt(aiApiKeyDO);
+        if (aiApiKeyDO != null) this.maskApiKey(aiApiKeyDO);
         return aiApiKeyDO;
     }
 
@@ -189,7 +189,7 @@ public class AiApiKeyServiceImpl extends ServiceImpl<AiApiKeyMapper, AiApiKeyDO>
         LambdaQueryWrapper<AiApiKeyDO> queryWrapper = Wrappers.<AiApiKeyDO>lambdaQuery()
                 .eq(AiApiKeyDO::getPlatform, platform);
         List<AiApiKeyDO> list = super.list(queryWrapper);
-//        list.forEach(this::apiKeyEncrypt);
+        list.forEach(this::maskApiKey);
         return list;
     }
 
@@ -312,13 +312,17 @@ public class AiApiKeyServiceImpl extends ServiceImpl<AiApiKeyMapper, AiApiKeyDO>
             if (Objects.isNull(sqlDO)) {
                 continue;
             }
-            if (Objects.equals(sqlDO.getApiKey(), vo.getApiKey())
+            if ((Objects.equals(maskValue(sqlDO.getApiKey()), vo.getApiKey())
+                    || Objects.equals(sqlDO.getApiKey(), vo.getApiKey()))
                     && Objects.equals(sqlDO.getName(), vo.getName())
                     && Objects.equals(sqlDO.getUrl(), vo.getUrl())) {
                 continue;
             }
             // 需要修改的
             AiApiKeyDO keyDO = BeanUtils.toBean(vo, AiApiKeyDO.class);
+            if (Objects.equals(maskValue(sqlDO.getApiKey()), vo.getApiKey())) {
+                keyDO.setApiKey(sqlDO.getApiKey());
+            }
             keyDO.setStatus(ApiKeyStatus.CONFIG.getCode());
             updateList.add(keyDO);
         }

@@ -1245,7 +1245,9 @@ public class OmAiModelingServiceImpl implements IOmAiModelingService {
     /** 读取可空字符串值。 */
     private String stringValue(Map<String, Object> row, String key) {
         Object value = mapValue(row, key);
-        return value == null ? null : String.valueOf(value);
+        if (value == null) return null;
+        String text = String.valueOf(value);
+        return text.isBlank() ? null : text;
     }
 
     /**

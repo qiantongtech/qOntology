@@ -249,11 +249,7 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
      * 统一的抽取任务执行方法
      */
     private void execStructTaskInternal(String taskId, boolean isIncrement) {
-        execStructTaskInternal(taskId, isIncrement, null);
-    }
-
-    /** 立即执行传入开始时间，以记录该入口的数据源连接失败。 */
-    private void execStructTaskInternal(String taskId, boolean isIncrement, Date immediateStartTime) {
+        long startedAt = System.currentTimeMillis();
         // 1. 初始化
         AppStructTaskDO task = appStructTaskMapper.selectById(Long.valueOf(taskId));
         if (task == null) throw new DataQueryException("抽取任务不存在");
@@ -270,23 +266,16 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
         BasicDatasourceRespDTO datasource;
         DbQueryProperty dbQueryProperty;
         DbQuery dbQuery;
-        try {
-            datasource = basicDatasourceApiService.getDatasourceById(task.getDatasourceId());
-            if (datasource == null) throw new DataQueryException("未查到数据源信息");
+        datasource = basicDatasourceApiService.getDatasourceById(task.getDatasourceId());
+        if (datasource == null) throw new DataQueryException("未查到数据源信息");
 
-            dbQueryProperty = new DbQueryProperty(
-                    datasource.getDatasourceType(), datasource.getIp(),
-                    datasource.getPort(), datasource.getDatasourceConfig());
-            dbQuery = dataSourceFactory.createDbQuery(dbQueryProperty);
-            if (!dbQuery.valid()) {
-                dbQuery.close();
-                throw new DataQueryException("数据库连接失败");
-            }
-        } catch (RuntimeException exception) {
-            if (immediateStartTime != null) {
-                recordConnectionFailure(task, immediateStartTime, exception);
-            }
-            throw exception;
+        dbQueryProperty = new DbQueryProperty(
+                datasource.getDatasourceType(), datasource.getIp(),
+                datasource.getPort(), datasource.getDatasourceConfig());
+        dbQuery = dataSourceFactory.createDbQuery(dbQueryProperty);
+        if (!dbQuery.valid()) {
+            dbQuery.close();
+            throw new DataQueryException("数据库连接失败");
         }
 
         try {
@@ -328,6 +317,8 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
 
             // 6. 更新任务状态
             task.setStatus(AppTaskStatus.EXECUTED.getValue());
+            task.setLastExecuteTime(new Date());
+            task.setExecuteDuration((int) ((System.currentTimeMillis() - startedAt) / 1000));
             appStructTaskMapper.updateById(task);
 
         } finally {
@@ -1647,21 +1638,25 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
         CompletableFuture.runAsync(() -> {
             Date startTime = new Date();
             // 判断是全量更新还是增量更新
-            if (appStructTask.getUpdateType().equals(AppTaskUpdateType.FULLUPDATE.getValue())) {
-                this.execStructTaskInternal(String.valueOf(appStructTask.getTaskId()), false, startTime);
-            } else if (appStructTask.getUpdateType().equals(AppTaskUpdateType.INCREMENTUDATE.getValue())) {
-                this.execStructTaskInternal(String.valueOf(appStructTask.getTaskId()), true, startTime);
-            } else {
-                throw new IllegalArgumentException("无效的更新类型");
+            try {
+                if (appStructTask.getUpdateType().equals(AppTaskUpdateType.FULLUPDATE.getValue())) {
+                    this.execStructTaskInternal(String.valueOf(appStructTask.getTaskId()), false);
+                } else if (appStructTask.getUpdateType().equals(AppTaskUpdateType.INCREMENTUDATE.getValue())) {
+                    this.execStructTaskInternal(String.valueOf(appStructTask.getTaskId()), true);
+                } else {
+                    throw new IllegalArgumentException("无效的更新类型");
+                }
+            } catch (RuntimeException exception) {
+                recordExecutionFailure(appStructTaskDO, startTime, exception);
             }
         });
     }
 
-    /** 记录立即执行的数据源连接失败，结束任务的执行中状态。 */
-    private void recordConnectionFailure(AppStructTaskDO task, Date startTime, RuntimeException exception) {
+    /** 记录立即执行失败，结束任务的执行中状态。 */
+    private void recordExecutionFailure(AppStructTaskDO task, Date startTime, RuntimeException exception) {
         Date endTime = new Date();
         String reason = StringUtils.defaultIfBlank(exception.getMessage(), exception.getClass().getSimpleName());
-        log.error("结构化抽取数据源连接失败，任务 ID：{}", task.getId(), exception);
+        log.error("结构化抽取失败，任务 ID：{}", task.getId(), exception);
         try {
             AppTaskLogSaveReqVO failureLog = new AppTaskLogSaveReqVO();
             failureLog.setWorkspaceId(task.getWorkspaceId());
@@ -1675,7 +1670,7 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
             failureLog.setCreateBy(task.getCreateBy());
             failureLog.setCreatorId(task.getCreatorId());
             Long logId = appTaskLogService.createAppTaskLog(failureLog);
-            appTaskLogService.recordStep(logId, "数据源连接失败（数据源 ID：" + task.getDatasourceId() + "）：" + reason);
+            appTaskLogService.recordStep(logId, "结构化抽取失败：" + reason);
         } finally {
             AppStructTaskDO failure = new AppStructTaskDO();
             failure.setId(task.getId());

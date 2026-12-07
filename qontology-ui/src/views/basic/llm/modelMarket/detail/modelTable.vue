@@ -28,12 +28,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
       <dict-tag :options="ai_model_tag" :value="row.type" />
     </template>
     <template #status="{ row }">
-      <el-switch
-        v-model="row.status"
-        :active-value="1"
-        :inactive-value="0"
-        @change="changeModel(row.status, row)"
-      />
+      <el-switch v-model="row.status" :active-value="1" :inactive-value="0" @change="changeModel(row.status, row)" />
     </template>
     <template #handle>
       <el-button link type="primary" icon="Edit" :disabled="true">编辑</el-button>
@@ -74,7 +69,6 @@ function fetchModelList(params) {
 const tableStore = reactive({
   config: {
     sort: true,
-    initResquest: false,
     table: {
       stripe: true,
       rowKey: "id",
@@ -82,16 +76,37 @@ const tableStore = reactive({
     },
   },
   columns: [
-    { label: "编号", prop: "id", align: "center", width: 85, sortable: true },
-    { label: "模型名称", prop: "name", align: "center", sortable: true },
+    {
+      label: "编号", prop: "id", align: "center", width: 55,
+      minWidth: 55, sortable: true
+    },
+    { label: "模型名称", prop: "name", align: "left"},
     { label: "模型类型", prop: "type", slot: "type", align: "center" },
     { label: "启用/禁用", prop: "status", slot: "status", align: "center" },
     {
+      label: "创建人",
+      prop: "createBy",
+      width: 120,
+      minWidth: 120,
+      align: "left",
+    },
+    {
+      label: "创建时间",
+      prop: "createTime",
+      date: true,
+      width: 180,
+      minWidth: 180,
+      align: "center",
+      sortable: "custom",
+      sortOrders: ["descending", "ascending", null],
+    },
+    {
       label: "操作",
       slot: "handle",
+      width: 240,
+      minWidth: 240,
       align: "center",
       fixed: "right",
-      width: 240,
     },
   ],
   func: fetchModelList,

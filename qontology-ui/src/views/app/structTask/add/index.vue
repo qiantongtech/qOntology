@@ -231,6 +231,9 @@ const data = reactive({
     { label: "多对多", value: 2 },
   ],
   rules: {
+    responsibleUserId: [
+      { required: true, message: "请选择责任人", trigger: "change" },
+    ],
     name: [{ required: true, message: "任务名称不能为空", trigger: "blur" }],
     projectId: [{ required: true, message: "项目不能为空", trigger: "change" }],
     projectVersionId: [

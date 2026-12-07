@@ -499,7 +499,7 @@ const tableStore = reactive({
       label: "描述",
       prop: "description",
       slot: "description",
-      minWidth: 260,
+      minWidth: 250,
       align: "left",
       showOverflowTooltip: { effect: "light" },
     },

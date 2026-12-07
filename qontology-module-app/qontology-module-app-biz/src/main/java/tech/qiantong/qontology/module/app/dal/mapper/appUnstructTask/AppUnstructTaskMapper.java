@@ -53,6 +53,6 @@ public interface AppUnstructTaskMapper extends BaseMapperX<AppUnstructTaskDO> {
                 .orderBy(reqVO.getOrderByColumn(), reqVO.getIsAsc(), allowedColumns));
     }
     /** 选择性更新任务执行状态。 */
-    @Update("<script>UPDATE app_unstruct_task <set><if test='status != null'>status=#{status},</if></set> WHERE id=#{id}</script>")
+    @Update("<script>UPDATE app_unstruct_task <set><if test='status != null'>status=#{status},</if><if test='lastExecuteTime != null'>last_execute_time=#{lastExecuteTime},</if><if test='executeDuration != null'>execute_duration=#{executeDuration},</if></set> WHERE id=#{id}</script>")
     int updateAppUnstructTask(AppUnstructTaskDO taskDO);
 }

@@ -25,15 +25,18 @@
 package tech.qiantong.qontology.module.om.service.ai.aiModeling;
 
 import java.util.concurrent.ThreadPoolExecutor;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 /** AI 建模专用执行器，隔离长耗时模型调用与系统公共线程池。 */
 @Configuration
-@EnableConfigurationProperties(OmAiModelingProperties.class)
 public class OmAiModelingExecutorConfig {
+
+    /** 单个任务可占用的模型流线程上限。 */
+    @Value("${qontology.ai-modeling.stream-max-concurrency}")
+    private int streamMaxConcurrency;
 
     @Bean(name = "aiModelingTaskExecutor")
     public ThreadPoolTaskExecutor aiModelingTaskExecutor() {
@@ -50,10 +53,10 @@ public class OmAiModelingExecutorConfig {
     }
 
     @Bean(name = "aiModelingStreamExecutor")
-    public ThreadPoolTaskExecutor aiModelingStreamExecutor(OmAiModelingProperties properties) {
+    public ThreadPoolTaskExecutor aiModelingStreamExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.setCorePoolSize(1);
-        executor.setMaxPoolSize(properties.getStreamMaxConcurrency());
+        executor.setMaxPoolSize(Math.max(4, streamMaxConcurrency));
         executor.setQueueCapacity(0);
         executor.setThreadNamePrefix("ai-modeling-stream-");
         executor.setRejectedExecutionHandler(new ThreadPoolExecutor.AbortPolicy());

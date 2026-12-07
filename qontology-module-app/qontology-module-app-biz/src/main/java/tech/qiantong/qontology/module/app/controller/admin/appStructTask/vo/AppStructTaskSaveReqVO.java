@@ -127,9 +127,8 @@ public class AppStructTaskSaveReqVO extends BaseEntity {
     @Schema(description = "调度状态", example = "")
     private Integer schedulingStatus;
 
-    /**
-     * 责任人用户编号；允许显式更新为空，以支持清除责任人。
-     */
+    /** 责任人用户编号。 */
+    @NotNull(message = "责任人不能为空")
     private Long responsibleUserId;
 
     /**

@@ -25,6 +25,7 @@
 package tech.qiantong.qontology.module.om.listener;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import tech.qiantong.qontology.ai.api.knowledge.AiKnowledgeService;
@@ -44,11 +45,15 @@ import java.util.List;
 @RequiredArgsConstructor
 public class OmVectorIndexListener {
 
-    private static final Long EMBEDDING_MODEL_KEY_ID = 1L;
-    private static final String EMBEDDING_MODEL_NAME = "text-embedding-v3";
-
     private final AiKnowledgeService aiKnowledgeService;
     private final IAiModelApiService aiModelApiService;
+
+    /** 向量索引使用的模型配置记录 ID，须与问答检索一致。 */
+    @Value("${qontology.qa.embedding-model-key-id}")
+    private Long embeddingModelKeyId;
+    /** 向量索引使用的模型名称，须与问答检索一致。 */
+    @Value("${qontology.qa.embedding-model-name}")
+    private String embeddingModelName;
 
 
     /**
@@ -58,7 +63,8 @@ public class OmVectorIndexListener {
      */
     @EventListener
     public void onVectorIndex(OmVectorIndexEvent event) {
-        aiKnowledgeService.index(aiModelApiService.getModelRef(EMBEDDING_MODEL_KEY_ID, EMBEDDING_MODEL_NAME),
+        aiKnowledgeService.index(aiModelApiService.getModelRef(
+                        embeddingModelKeyId, embeddingModelName),
                 List.of(event.document()));
     }
 

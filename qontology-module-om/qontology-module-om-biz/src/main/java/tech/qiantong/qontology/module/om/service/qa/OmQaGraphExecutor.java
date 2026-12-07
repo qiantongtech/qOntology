@@ -33,6 +33,7 @@ import org.neo4j.driver.types.Node;
 import org.neo4j.driver.types.Path;
 import org.neo4j.driver.types.Relationship;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.neo4j.core.Neo4jClient;
 import org.springframework.stereotype.Component;
 import tech.qiantong.qontology.common.exception.ServiceException;
@@ -42,9 +43,11 @@ import tech.qiantong.qontology.common.exception.ServiceException;
 @RequiredArgsConstructor
 public class OmQaGraphExecutor {
 
-    private static final int ROW_LIMIT = 100;
-
     private final ObjectProvider<Neo4jClient> neo4jClientProvider;
+
+    /** Neo4j 查询结果允许返回的最大行数。 */
+    @Value("${qontology.qa.row-limit}")
+    private int rowLimit;
 
     /**
      * 在固定项目版本范围内执行查询。
@@ -52,7 +55,7 @@ public class OmQaGraphExecutor {
      * @param cypher    已通过白名单校验的 Cypher
      * @param projectId 项目编号
      * @param versionId 项目版本编号
-     * @return 最多 100 行可序列化结果
+     * @return 配置上限内的可序列化结果
      */
     public List<Map<String, Object>> execute(String cypher, Long projectId, Long versionId) {
         Neo4jClient client = neo4jClientProvider.getIfAvailable();
@@ -62,10 +65,10 @@ public class OmQaGraphExecutor {
         List<Map<String, Object>> rows = new ArrayList<>(client.query(cypher).bindAll(Map.of(
                 "projectId", projectId,
                 "versionId", versionId,
-                "rowLimit", ROW_LIMIT)).fetch().all());
+                "rowLimit", rowLimit)).fetch().all());
         List<Map<String, Object>> result = new ArrayList<>();
         for (Map<String, Object> row : rows) {
-            if (result.size() >= ROW_LIMIT) {
+            if (result.size() >= rowLimit) {
                 break;
             }
             result.add(toMap(row));
