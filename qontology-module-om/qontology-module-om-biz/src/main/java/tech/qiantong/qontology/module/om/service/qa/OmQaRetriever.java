@@ -37,13 +37,11 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tech.qiantong.qontology.ai.api.knowledge.AiKnowledgeService;
 import tech.qiantong.qontology.ai.api.knowledge.AiSearchRequest;
 import tech.qiantong.qontology.ai.api.knowledge.AiSearchResult;
 import tech.qiantong.qontology.ai.api.model.AiModelRef;
-import tech.qiantong.qontology.module.ai.api.modelMarket.IAiModelApiService;
 import tech.qiantong.qontology.module.basic.dal.dataobject.project.BasicProjectVersionDO;
 import tech.qiantong.qontology.module.om.dal.dataobject.object.OmObjectTypeAttributeDO;
 import tech.qiantong.qontology.module.om.dal.dataobject.object.OmObjectTypeDO;
@@ -58,6 +56,7 @@ import tech.qiantong.qontology.module.om.dal.mapper.omtarget.OmRelationTargetMap
 import tech.qiantong.qontology.module.om.dal.mapper.omtarget.OmTargetMapper;
 import tech.qiantong.qontology.module.om.dal.mapper.relation.OmObjectTypeRelationMapper;
 import tech.qiantong.qontology.module.om.listener.OmVectorDocuments;
+import tech.qiantong.qontology.module.ai.api.modelMarket.IAiModelApiService;
 
 /** 本体元素直检、建模目标桥接及对象类型层级扩展。 */
 @Component
@@ -65,38 +64,13 @@ import tech.qiantong.qontology.module.om.listener.OmVectorDocuments;
 public class OmQaRetriever {
 
     private final AiKnowledgeService knowledgeService;
-    private final IAiModelApiService modelApiService;
     private final OmObjectTypeMapper objectTypeMapper;
     private final OmObjectTypeAttributeMapper attributeMapper;
     private final OmObjectTypeRelationMapper relationMapper;
     private final OmTargetMapper targetMapper;
     private final OmObjectTypeTargetMapper objectTypeTargetMapper;
     private final OmRelationTargetMapper relationTargetMapper;
-
-    /** 向量索引和检索共用的模型配置记录 ID。 */
-    @Value("${qontology.qa.embedding-model-key-id}")
-    private Long embeddingModelKeyId;
-    /** 向量索引和检索共用的模型名称。 */
-    @Value("${qontology.qa.embedding-model-name}")
-    private String embeddingModelName;
-    /** 本体元素直接检索的最大召回条数。 */
-    @Value("${qontology.qa.direct-top-k}")
-    private int directTopK;
-    /** 建模目标检索的最大召回条数。 */
-    @Value("${qontology.qa.target-top-k}")
-    private int targetTopK;
-    /** 两路向量检索的最低相似度分数。 */
-    @Value("${qontology.qa.search-min-score}")
-    private double searchMinScore;
-    /** 纳入本体上下文的对象类型上限。 */
-    @Value("${qontology.qa.max-types}")
-    private int maxTypes;
-    /** 纳入本体上下文的属性上限。 */
-    @Value("${qontology.qa.max-attributes}")
-    private int maxAttributes;
-    /** 纳入本体上下文的关系上限。 */
-    @Value("${qontology.qa.max-relations}")
-    private int maxRelations;
+    private final IAiModelApiService modelApiService;
 
     /**
      * 执行两路向量检索，并补齐绑定元素和类层级上下文。
@@ -106,7 +80,9 @@ public class OmQaRetriever {
      * @param question 原始问题
      * @return 可审计的本体上下文
      */
-    public OmQaContext retrieve(BasicProjectVersionDO version, OmQaSemantic semantic, String question) {
+    public OmQaContext retrieve(BasicProjectVersionDO version, OmQaSemantic semantic, String question,
+                                AiModelRef embeddingModel) {
+        var config = modelApiService.getSystemModelConfig();
         String query = java.util.stream.Stream.concat(
                         java.util.stream.Stream.of(question),
                         java.util.stream.Stream.concat(semantic.concepts().stream(), semantic.mentions().stream()))
@@ -118,11 +94,12 @@ public class OmQaRetriever {
                 "project_id", version.getProjectId(),
                 "version_id", version.getVersion(),
                 "element_type", "TARGET");
-        AiModelRef embeddingModel = modelApiService.getModelRef(embeddingModelKeyId, embeddingModelName);
         List<AiSearchResult> direct = knowledgeService.search(new AiSearchRequest(
-                embeddingModel, query, directTopK, searchMinScore, versionScope));
+                embeddingModel, query,
+                config.getDirectTopK(), config.getSearchMinScore(), versionScope));
         List<AiSearchResult> targetHits = knowledgeService.search(new AiSearchRequest(
-                embeddingModel, query, targetTopK, searchMinScore, targetScope));
+                embeddingModel, query,
+                config.getTargetTopK(), config.getSearchMinScore(), targetScope));
 
         List<OmObjectTypeDO> types = objectTypeMapper.selectList(new QueryWrapper<OmObjectTypeDO>()
                 .eq("version_id", version.getId()).eq("valid_flag", true).orderByAsc("id"));
@@ -171,7 +148,7 @@ public class OmQaRetriever {
 
         List<OmQaContext.Element> typeElements = types.stream()
                 .filter(type -> expandedTypes.contains(type.getId()))
-                .limit(maxTypes)
+                .limit(config.getMaxTypes())
                 .map(type -> element(type, typeMap,
                         typeSeeds.contains(type.getId())
                                 ? source(directTypes.contains(type.getId()), bridgeTypes.contains(type.getId()))
@@ -180,7 +157,7 @@ public class OmQaRetriever {
         List<OmQaContext.Element> attributeElements = attributes.stream()
                 .filter(attribute -> directAttributes.contains(attribute.getId())
                         || expandedTypes.contains(attribute.getObjectTypeId()))
-                .limit(maxAttributes)
+                .limit(config.getMaxAttributes())
                 .map(attribute -> element(attribute, typeMap,
                         source(directAttributes.contains(attribute.getId()), false)))
                 .toList();
@@ -189,7 +166,7 @@ public class OmQaRetriever {
                         || bridgeRelations.contains(relation.getId())
                         || expandedTypes.contains(relation.getStartTypeId())
                         || expandedTypes.contains(relation.getEndTypeId()))
-                .limit(maxRelations)
+                .limit(config.getMaxRelations())
                 .map(relation -> element(relation, typeMap,
                         source(directRelations.contains(relation.getId()), bridgeRelations.contains(relation.getId()))))
                 .toList();

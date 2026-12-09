@@ -24,7 +24,6 @@
 
 package tech.qiantong.qontology.module.ai.api.modelMarket;
 
-import com.alibaba.fastjson2.JSONArray;
 import tech.qiantong.qontology.ai.api.model.AiModelRef;
 
 
@@ -37,20 +36,17 @@ import tech.qiantong.qontology.ai.api.model.AiModelRef;
 public interface IAiModelApiService {
 
 
-    /**
-     * 获取 qontology-ai 使用的模型引用。
-     *
-     * @param keyId     模型凭证配置 id
-     * @param modelName 模型名称
-     * @return 模型引用
-     */
-    AiModelRef getModelRef(Long keyId, String modelName);
+    /** 默认向量模型对应的索引是否可用于问答检索。 */
+    boolean isDefaultEmbeddingIndexReady();
 
-    /**
-     * 获取模型字典
-     *
-     * @param type 模型类型
-     */
-    JSONArray getModelDict(Integer type);
+    /** 向量索引重建成功后确认当前默认模型已就绪。 */
+    void markDefaultEmbeddingIndexReady(AiModelRef model);
+
+    AiSystemModelConfigDTO getSystemModelConfig();
+
+    AiModelRef getDefaultChatModelRef();
+
+    AiModelRef getDefaultEmbeddingModelRef();
+
 
 }

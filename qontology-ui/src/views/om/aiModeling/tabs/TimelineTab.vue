@@ -45,7 +45,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
             {{ stage.errorMessage || stage.summary || stageDefaultText(stage) }}
           </div>
           <el-collapse
-            v-if="stage.reasoningContent || stage.modelName"
+            v-if="stage.reasoningContent"
             v-model="expandedReasoning"
             class="reasoning-collapse"
           >
@@ -54,12 +54,15 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
                 <span class="reasoning-title">
                   <el-icon class="reasoning-icon"><ChatLineSquare /></el-icon>
                   {{
-                    stage.reasoningContent ? "查看思考过程" : "模型正在思考..."
+                    stage.reasoningContent ? "查看思考过程" : stage.status === 1 ? "模型正在思考..." : "未返回思考过程"
                   }}
                 </span>
               </template>
-              <div class="reasoning-content">
-                {{ stage.reasoningContent || "正在等待首个思考内容分片..." }}
+              <div
+                :ref="(element) => bindReasoningContainer(stage.id, element)"
+                class="reasoning-content"
+              >
+                {{ stage.reasoningContent || (stage.status === 1 ? "正在等待首个思考内容分片..." : "当前模型未返回思考过程或分析内容。") }}
               </div>
             </el-collapse-item>
           </el-collapse>
@@ -68,9 +71,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
             class="stage-meta"
           >
             <span v-if="stage.modelName">模型：{{ stage.modelName }}</span>
-            <span v-if="stage.durationMs"
-              >耗时：{{ formatDuration(stage.durationMs) }}</span
-            >
+            <span v-if="stage.durationMs">耗时：{{ formatDuration(stage.durationMs) }}</span>
           </div>
         </el-card>
       </el-timeline-item>
@@ -84,15 +85,41 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
 
 <script setup>
 import { ChatLineSquare } from "@element-plus/icons-vue";
-import { getAiStages } from "@/api/om/aiModeling";
+import { getAiStages, streamAiTaskAnalysis } from "@/api/om/aiModeling";
 
 const props = defineProps({ taskId: { type: Number, required: true } });
+const emit = defineEmits(["taskUpdate", "streamState"]);
 const { proxy } = getCurrentInstance();
 const { om_ai_stage_status } = proxy.useDict("om_ai_stage_status");
 
 const stages = ref([]);
 const loading = ref(false);
 const expandedReasoning = ref([]);
+let streamController = null;
+let streamConnected = false;
+let streamFailed = false;
+let active = true;
+const reasoningContainers = new Map();
+
+function bindReasoningContainer(stageId, element) {
+  if (element) reasoningContainers.set(stageId, element);
+  else reasoningContainers.delete(stageId);
+}
+
+function scrollReasoningToBottom(stageId) {
+  nextTick(() => {
+    const container = reasoningContainers.get(stageId);
+    if (container) container.scrollTop = container.scrollHeight;
+  });
+}
+
+function setStreamConnected(connected) {
+  if (streamConnected === connected) return;
+  streamConnected = connected;
+  emit("streamState", connected);
+  if (connected) clearTimeout(refreshTimer);
+  else scheduleRefresh();
+}
 
 function formatStageTime(stage) {
   const t = stage.startedTime || stage.createTime;
@@ -128,30 +155,125 @@ function stageDefaultText(stage) {
 }
 
 async function load() {
-  if (!props.taskId) return;
+  if (!props.taskId || !active) return;
   loading.value = true;
   try {
     const response = await getAiStages(props.taskId);
-    stages.value = response.data || [];
+    if (!active) return;
+    stages.value = (response.data || []).map((stage) => {
+      const current = stages.value.find((item) => item.id === stage.id);
+      return current?.reasoningContent &&
+        current.reasoningContent.length > (stage.reasoningContent?.length || 0)
+        ? { ...stage, reasoningContent: current.reasoningContent }
+        : stage;
+    });
+    if (stages.value.some((stage) => stage.status === 1)) startStream();
   } finally {
     loading.value = false;
   }
   scheduleRefresh();
 }
 
+/** 详情页接收流式阶段更新，避免轮询只能读到模型调用结束后的思考快照。 */
+async function startStream() {
+  if (streamController || streamFailed || !active) return;
+  const controller = new AbortController();
+  streamController = controller;
+  try {
+    await streamAiTaskAnalysis(
+      props.taskId,
+      controller,
+      (message) => {
+        if (!active || controller.signal.aborted || !message.data) return;
+        const event = JSON.parse(message.data.replace(/^data:/, ""));
+        setStreamConnected(true);
+        if (event.eventType === "snapshot") {
+          for (const stage of event.stages || []) mergeStage(stage);
+          if (event.task) emit("taskUpdate", event.task);
+        } else if (event.eventType === "task") {
+          if (event.task) emit("taskUpdate", event.task);
+        } else if (event.eventType === "stage" && event.stage) {
+          mergeStage(event.stage);
+        }
+        if (event.task && [2, 3].includes(event.task.status)) controller.abort();
+      },
+      (error) => {
+        if (controller.signal.aborted) throw error;
+        setStreamConnected(false);
+        if (/\b(400|401|403|404)\b/.test(error?.message || "")) {
+          streamFailed = true;
+          throw error;
+        }
+        return 3000;
+      },
+      () => setStreamConnected(false)
+    );
+  } catch {
+    // 连接失败时仍由阶段轮询显示已保存的进度。
+  } finally {
+    setStreamConnected(false);
+    if (streamController === controller) streamController = null;
+  }
+}
+
+function mergeStage(stage) {
+  const index = stages.value.findIndex((item) => item.id === stage.id);
+  if (index < 0) {
+    stages.value.push(stage);
+    stages.value.sort((left, right) => left.sequenceNo - right.sequenceNo);
+    return;
+  }
+  const current = stages.value[index];
+  stages.value.splice(index, 1, {
+    ...current,
+    ...stage,
+    reasoningContent: stage.reasoningContent?.length >= (current.reasoningContent?.length || 0)
+      ? stage.reasoningContent
+      : current.reasoningContent,
+  });
+  if (stage.reasoningContent && stage.reasoningContent !== current.reasoningContent) {
+    scrollReasoningToBottom(stage.id);
+  }
+}
+
 /** 存在执行中的阶段时轮询刷新，解析结束后自动停止。 */
 let refreshTimer = null;
 function scheduleRefresh() {
   clearTimeout(refreshTimer);
-  if (stages.value.some((stage) => stage.status === 1)) {
-    refreshTimer = setTimeout(load, 2500);
+  if (active && !streamConnected && stages.value.some((stage) => stage.status === 1)) {
+    refreshTimer = setTimeout(load, 10000);
   }
 }
-onUnmounted(() => clearTimeout(refreshTimer));
+function stopLiveUpdates() {
+  active = false;
+  clearTimeout(refreshTimer);
+  streamController?.abort();
+  streamController = null;
+  setStreamConnected(false);
+}
+onDeactivated(stopLiveUpdates);
+onUnmounted(stopLiveUpdates);
+onActivated(() => {
+  if (active) return;
+  active = true;
+  load();
+});
+
+watch(expandedReasoning, (stageIds) => {
+  for (const stageId of stageIds) scrollReasoningToBottom(stageId);
+});
 
 watch(
   () => props.taskId,
-  () => load(),
+  () => {
+    clearTimeout(refreshTimer);
+    streamController?.abort();
+    streamController = null;
+    streamFailed = false;
+    setStreamConnected(false);
+    stages.value = [];
+    load();
+  },
   { immediate: true }
 );
 </script>

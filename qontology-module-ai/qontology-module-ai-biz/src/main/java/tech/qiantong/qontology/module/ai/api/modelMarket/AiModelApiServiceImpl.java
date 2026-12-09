@@ -24,11 +24,11 @@
 
 package tech.qiantong.qontology.module.ai.api.modelMarket;
 
-import com.alibaba.fastjson2.JSONArray;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 import tech.qiantong.qontology.ai.api.model.AiModelRef;
 import tech.qiantong.qontology.module.ai.service.modelMarket.IAiModelService;
 
@@ -46,26 +46,30 @@ public class AiModelApiServiceImpl implements IAiModelApiService {
     @Resource
     private IAiModelService aiModelService;
 
-    /**
-     * 获取具体的聊天模型
-     *
-     * @param keyId     模型平台id
-     * @param modelName 模型名称
-     * @return chatModel 对象
-     */
     @Override
-    public AiModelRef getModelRef(Long keyId, String modelName) {
-        return aiModelService.getModelRef(keyId, modelName);
+    public boolean isDefaultEmbeddingIndexReady() {
+        return aiModelService.isDefaultEmbeddingIndexReady();
     }
 
-    /**
-     * 获取模型字典
-     *
-     * @param type 模型类型
-     */
     @Override
-    public JSONArray getModelDict(Integer type) {
-        return aiModelService.getModelDict(type);
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markDefaultEmbeddingIndexReady(AiModelRef model) {
+        aiModelService.markDefaultEmbeddingIndexReady(model);
+    }
+
+    @Override
+    public AiSystemModelConfigDTO getSystemModelConfig() {
+        return aiModelService.getSystemModelConfig();
+    }
+
+    @Override
+    public AiModelRef getDefaultChatModelRef() {
+        return aiModelService.getDefaultChatModelRef();
+    }
+
+    @Override
+    public AiModelRef getDefaultEmbeddingModelRef() {
+        return aiModelService.getDefaultEmbeddingModelRef();
     }
 
 }

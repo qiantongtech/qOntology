@@ -41,6 +41,30 @@ export function getChatModelDict() {
     });
 }
 
+export function getSystemModelOptions(type) {
+    return request({
+        url: '/ai/model/options',
+        method: 'get',
+        params: { type }
+    });
+}
+
+export function getSystemModelConfig() {
+    return request({
+        url: '/ai/system-model-config',
+        method: 'get'
+    });
+}
+
+export function updateSystemModelConfig(data) {
+    return request({
+        url: '/ai/system-model-config',
+        method: 'put',
+        data,
+        timeout: 10 * 60 * 1000
+    });
+}
+
 // 获取平台下模型列表
 export function getModelPage(query) {
     return request({

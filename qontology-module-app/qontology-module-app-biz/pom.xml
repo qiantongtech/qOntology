@@ -112,6 +112,12 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
             <artifactId>qontology-ai</artifactId>
             <version>${qontology.version}</version>
         </dependency>
+        <!-- 系统默认对话模型由 AI 模块统一解析 -->
+        <dependency>
+            <groupId>tech.qiantong</groupId>
+            <artifactId>qontology-module-ai-api</artifactId>
+            <version>${qontology.version}</version>
+        </dependency>
 
         <!-- 基础管理 API：复用文件管理能力 -->
         <dependency>

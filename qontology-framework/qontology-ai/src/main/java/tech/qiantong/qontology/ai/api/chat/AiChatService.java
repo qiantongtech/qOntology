@@ -25,6 +25,7 @@
 package tech.qiantong.qontology.ai.api.chat;
 
 import java.util.function.Consumer;
+import tech.qiantong.qontology.ai.api.model.AiModelRef;
 
 /**
  * AI 对话服务接口。
@@ -36,4 +37,9 @@ public interface AiChatService {
     AiChatResponse chat(AiChatRequest request);
 
     void stream(AiChatRequest request, Consumer<AiChatChunk> consumer);
+
+    /** 模型明确拒绝思考参数后，当前进程是否已记录该能力限制。 */
+    default boolean isThinkingUnsupported(AiModelRef model) {
+        return false;
+    }
 }

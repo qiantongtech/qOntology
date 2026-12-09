@@ -25,6 +25,8 @@
 package tech.qiantong.qontology.module.ai.service.modelMarket.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
@@ -38,9 +40,11 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import tech.qiantong.qontology.ai.api.model.AiModelRef;
+import tech.qiantong.qontology.ai.api.chat.AiChatService;
 import tech.qiantong.qontology.common.exception.ServiceException;
 import tech.qiantong.qontology.core.page.PageResult;
 import tech.qiantong.qontology.core.utils.object.BeanUtils;
@@ -48,11 +52,15 @@ import tech.qiantong.qontology.module.ai.controller.admin.modelMarket.vo.AiModel
 import tech.qiantong.qontology.module.ai.controller.admin.modelMarket.vo.AiModelSaveReqVO;
 import tech.qiantong.qontology.module.ai.dal.dataobject.modelMarket.AiApiKeyDO;
 import tech.qiantong.qontology.module.ai.dal.dataobject.modelMarket.AiModelDO;
+import tech.qiantong.qontology.module.ai.dal.dataobject.modelMarket.AiSystemModelConfigDO;
+import tech.qiantong.qontology.module.ai.api.modelMarket.AiSystemModelConfigDTO;
+import tech.qiantong.qontology.module.ai.api.modelMarket.AiSystemModelConfigChangedEvent;
 import tech.qiantong.qontology.module.ai.dal.enums.AiModelTypeEnum;
 import tech.qiantong.qontology.module.ai.dal.enums.AiPlatformEnum;
 import tech.qiantong.qontology.module.ai.dal.enums.ApiKeyStatus;
 import tech.qiantong.qontology.module.ai.dal.mapper.modelMarket.AiApiKeyMapper;
 import tech.qiantong.qontology.module.ai.dal.mapper.modelMarket.AiModelMapper;
+import tech.qiantong.qontology.module.ai.dal.mapper.modelMarket.AiSystemModelConfigMapper;
 import tech.qiantong.qontology.module.ai.service.modelMarket.IAiModelService;
 import tech.qiantong.qontology.redis.service.IRedisService;
 
@@ -73,9 +81,15 @@ public class AiModelServiceImpl extends ServiceImpl<AiModelMapper, AiModelDO> im
     @Resource
     private AiModelMapper modelMapper;
     @Resource
+    private AiSystemModelConfigMapper systemModelConfigMapper;
+    @Resource
+    private ApplicationEventPublisher applicationEventPublisher;
+    @Resource
     private AiApiKeyMapper apiKeyMapper;
     @Resource
     private IRedisService redisService;
+    @Resource
+    private AiChatService chatService;
 
     private static final Integer STATUS_ENABLE = 1;// 状态-启用
     private static final Integer STATUS_DISABLE = 0;// 状态-未启用
@@ -129,6 +143,101 @@ public class AiModelServiceImpl extends ServiceImpl<AiModelMapper, AiModelDO> im
     }
 
     @Override
+    public boolean isDefaultEmbeddingIndexReady() {
+        return !Boolean.FALSE.equals(getSystemConfigRow().getEmbeddingIndexReady());
+    }
+
+    @Override
+    public void markDefaultEmbeddingIndexReady(AiModelRef model) {
+        AiSystemModelConfigDO config = getSystemConfigRow();
+        AiModelDO selected = modelMapper.selectById(config.getEmbeddingModelId());
+        if (selected != null && Objects.equals(selected.getKeyId(), Long.valueOf(model.configId()))
+                && Objects.equals(selected.getName(), model.modelName())) {
+            config.setEmbeddingIndexReady(true);
+            systemModelConfigMapper.updateById(config);
+        }
+    }
+
+    @Override
+    public AiSystemModelConfigDTO getSystemModelConfig() {
+        return BeanUtils.toBean(getSystemConfigRow(), AiSystemModelConfigDTO.class);
+    }
+
+    @Override
+    public AiModelRef getDefaultChatModelRef() {
+        return resolveEnabledModelRef(getSystemConfigRow().getChatModelId(), AiModelTypeEnum.CHAT.getType());
+    }
+
+    @Override
+    public AiModelRef getDefaultEmbeddingModelRef() {
+        return resolveEnabledModelRef(getSystemConfigRow().getEmbeddingModelId(), AiModelTypeEnum.EMBEDDING.getType());
+    }
+
+    @Override
+    public void saveSystemModelConfig(AiSystemModelConfigDTO dto) {
+        if (dto == null || dto.getChatModelId() == null) {
+            throw new ServiceException("请选择对话模型");
+        }
+        if (dto.getEmbeddingModelId() == null) {
+            throw new ServiceException("请选择向量模型");
+        }
+        AiSystemModelConfigDO previous = getSystemConfigRow();
+        AiSystemModelConfigDO config = new AiSystemModelConfigDO();
+        org.springframework.beans.BeanUtils.copyProperties(previous, config);
+        BeanUtil.copyProperties(dto, config, CopyOptions.create().ignoreNullValue());
+        config.setId(1);
+        AiModelDO chatModel = requireEnabledModel(config.getChatModelId(), AiModelTypeEnum.CHAT.getType());
+        requireEnabledModel(config.getEmbeddingModelId(), AiModelTypeEnum.EMBEDDING.getType());
+        if (chatService.isThinkingUnsupported(new AiModelRef(String.valueOf(chatModel.getKeyId()), chatModel.getName()))) {
+            config.setEnableThinking(false);
+        }
+        if (config.getStreamMaxConcurrency() == null) {
+            throw new ServiceException("请先初始化模型流并发上限");
+        }
+        if (!Objects.equals(config.getEmbeddingModelId(), previous.getEmbeddingModelId())) {
+            config.setEmbeddingIndexReady(false);
+        } else {
+            config.setEmbeddingIndexReady(previous.getEmbeddingIndexReady());
+        }
+        if (systemModelConfigMapper.updateById(config) != 1) {
+            throw new ServiceException("系统模型配置修改失败，请刷新后重试");
+        }
+        applicationEventPublisher.publishEvent(new AiSystemModelConfigChangedEvent(previous.getEmbeddingModelId(),
+                config.getEmbeddingModelId(), config.getStreamMaxConcurrency(),
+                Boolean.TRUE.equals(config.getEmbeddingIndexReady())));
+    }
+
+    @Override
+    public AiModelRef resolveEnabledModelRef(Long modelId, Integer modelType) {
+        AiModelDO model = requireEnabledModel(modelId, modelType);
+        return getModelRef(model.getKeyId(), model.getName());
+    }
+
+    private AiModelDO requireEnabledModel(Long modelId, Integer modelType) {
+        if (modelId == null) {
+            throw new ServiceException("请先配置系统默认模型");
+        }
+        AiModelDO model = modelMapper.selectOne(Wrappers.<AiModelDO>lambdaQuery()
+                .eq(AiModelDO::getId, modelId)
+                .eq(AiModelDO::getType, modelType)
+                .eq(AiModelDO::getStatus, STATUS_ENABLE)
+                .eq(AiModelDO::getValidFlag, true)
+                .last("LIMIT 1"));
+        if (model == null) {
+            throw new ServiceException("系统默认模型不存在、类型不匹配或已停用");
+        }
+        return model;
+    }
+
+    private AiSystemModelConfigDO getSystemConfigRow() {
+        AiSystemModelConfigDO config = systemModelConfigMapper.selectById(1);
+        if (config == null) {
+            throw new ServiceException("系统模型配置不存在，请先执行 change.sql 初始化配置");
+        }
+        return config;
+    }
+
+    @Override
     public AiModelRef getModelRef(Long keyId, String modelName) {
         AiApiKeyDO aiApiKeyDO = apiKeyMapper.selectById(keyId);
         if (aiApiKeyDO == null) {
@@ -145,16 +254,31 @@ public class AiModelServiceImpl extends ServiceImpl<AiModelMapper, AiModelDO> im
      */
     @Override
     public JSONArray getModelDict(Integer type) {
+        return getModelDict(type, null);
+    }
+
+    @Override
+    public JSONArray getModelDict(Integer type, Long workspaceId) {
         LambdaQueryWrapper<AiModelDO> queryWrapper = Wrappers.<AiModelDO>lambdaQuery()
-                .eq(AiModelDO::getType, type);
+                .eq(AiModelDO::getType, type)
+                .eq(AiModelDO::getStatus, STATUS_ENABLE)
+                .eq(AiModelDO::getValidFlag, true)
+                .orderByAsc(AiModelDO::getSort, AiModelDO::getId);
+        if (workspaceId != null) {
+            queryWrapper.eq(AiModelDO::getWorkspaceId, workspaceId);
+        }
         if (Objects.equals(type, AiModelTypeEnum.RERANK.getType())) {
             queryWrapper.eq(AiModelDO::getPlatform, AiPlatformEnum.TONG_YI.getPlatform());
         }
         Map<Long, String> apiKeyMap = apiKeyMapper.selectList().stream()
                 .collect(Collectors.toMap(AiApiKeyDO::getId, AiApiKeyDO::getName));
         List<AiModelDO> modelDOList = baseMapper.selectList(queryWrapper);
+        AiSystemModelConfigDO config = getSystemConfigRow();
+        Long defaultModelId = Objects.equals(type, AiModelTypeEnum.CHAT.getType())
+                ? config.getChatModelId() : Objects.equals(type, AiModelTypeEnum.EMBEDDING.getType())
+                    ? config.getEmbeddingModelId() : null;
         JSONArray result = new JSONArray();
-        Map<JSONObject, List<JSONObject>> resultMap = new HashMap<>();
+        Map<JSONObject, List<JSONObject>> resultMap = new LinkedHashMap<>();
         for (AiModelDO aiModelDO : modelDOList) {
             JSONObject key = new JSONObject();
             String label = apiKeyMap.get(aiModelDO.getKeyId());
@@ -169,6 +293,12 @@ public class AiModelServiceImpl extends ServiceImpl<AiModelMapper, AiModelDO> im
             }
             JSONObject valObj = new JSONObject();
             valObj.put("model", aiModelDO.getName());
+            valObj.put("modelId", aiModelDO.getId());
+            valObj.put("defaultModel", Objects.equals(defaultModelId, aiModelDO.getId()));
+            if (Objects.equals(type, AiModelTypeEnum.CHAT.getType())) {
+                valObj.put("thinkingUnavailable", chatService.isThinkingUnsupported(
+                        new AiModelRef(String.valueOf(aiModelDO.getKeyId()), aiModelDO.getName())));
+            }
             valueList.add(valObj);
             resultMap.put(key, valueList);
         }

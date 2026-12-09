@@ -37,6 +37,7 @@ import tech.qiantong.qontology.ai.api.chat.AiChatService;
 import tech.qiantong.qontology.ai.api.model.AiModelRef;
 import tech.qiantong.qontology.common.exception.ServiceException;
 import tech.qiantong.qontology.common.utils.StringUtils;
+import tech.qiantong.qontology.module.ai.api.modelMarket.IAiModelApiService;
 
 import java.util.List;
 import java.util.Map;
@@ -48,10 +49,6 @@ import java.util.LinkedHashMap;
 @Slf4j
 @Service
 public class AppExtractionModelService {
-    /** 模型平台配置编号，对应 ai_api_key 表主键。 */
-    private static final String MODEL_PLATFORM_ID = "1";
-    /** 知识抽取使用的大模型名称。 */
-    private static final String MODEL_NAME = "qwen-max";
     /** 按完整 TTL 内容缓存，修改本体后自动失效，限制缓存数量防止无限增长。 */
     private final Map<String, String> schemaCache = new LinkedHashMap<>(16, 0.75f, true);
     private volatile String promptTemplate;
@@ -59,7 +56,10 @@ public class AppExtractionModelService {
     @Resource
     private AiChatService aiChatService;
 
-    @Value("classpath:prompts/extraction-prompt.txt")
+    @Resource
+    private IAiModelApiService modelApiService;
+
+    @Value("classpath:prompts/extraction-prompt.md")
     private org.springframework.core.io.Resource extractionPrompt;
 
     /**
@@ -72,10 +72,11 @@ public class AppExtractionModelService {
     public JSONObject extract(String ttl, String segment) {
         String schema = compactSchema(ttl);
         String prompt = buildPrompt(schema);
+        AiModelRef model = modelApiService.getDefaultChatModelRef();
         log.info("开始知识抽取，模型={}，原本体字符数={}，压缩后字符数={}，文本字符数={}，请求字符数={}",
-                MODEL_NAME, ttl.length(), schema.length(), segment.length(), prompt.length() + segment.length());
+                model.modelName(), ttl.length(), schema.length(), segment.length(), prompt.length() + segment.length());
         AiChatRequest request = new AiChatRequest(
-                new AiModelRef(MODEL_PLATFORM_ID, MODEL_NAME),
+                model,
                 List.of(AiChatMessage.system(prompt), AiChatMessage.user(segment)),
                 0.7, null, Map.of("enable_thinking", false));
         AiChatResponse response = aiChatService.chat(request);

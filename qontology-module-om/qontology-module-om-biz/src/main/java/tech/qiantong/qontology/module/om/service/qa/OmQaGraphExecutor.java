@@ -33,10 +33,10 @@ import org.neo4j.driver.types.Node;
 import org.neo4j.driver.types.Path;
 import org.neo4j.driver.types.Relationship;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.neo4j.core.Neo4jClient;
 import org.springframework.stereotype.Component;
 import tech.qiantong.qontology.common.exception.ServiceException;
+import tech.qiantong.qontology.module.ai.api.modelMarket.IAiModelApiService;
 
 /** 执行已校验的只读 Cypher，并将 Neo4j 值转换为可流式输出的 JSON 数据。 */
 @Component
@@ -44,11 +44,7 @@ import tech.qiantong.qontology.common.exception.ServiceException;
 public class OmQaGraphExecutor {
 
     private final ObjectProvider<Neo4jClient> neo4jClientProvider;
-
-    /** Neo4j 查询结果允许返回的最大行数。 */
-    @Value("${qontology.qa.row-limit}")
-    private int rowLimit;
-
+    private final IAiModelApiService modelApiService;
     /**
      * 在固定项目版本范围内执行查询。
      *
@@ -58,6 +54,7 @@ public class OmQaGraphExecutor {
      * @return 配置上限内的可序列化结果
      */
     public List<Map<String, Object>> execute(String cypher, Long projectId, Long versionId) {
+        int effectiveRowLimit = modelApiService.getSystemModelConfig().getRowLimit();
         Neo4jClient client = neo4jClientProvider.getIfAvailable();
         if (client == null) {
             throw new ServiceException("Neo4j 图谱服务未启用", 601);
@@ -65,10 +62,10 @@ public class OmQaGraphExecutor {
         List<Map<String, Object>> rows = new ArrayList<>(client.query(cypher).bindAll(Map.of(
                 "projectId", projectId,
                 "versionId", versionId,
-                "rowLimit", rowLimit)).fetch().all());
+                "rowLimit", effectiveRowLimit)).fetch().all());
         List<Map<String, Object>> result = new ArrayList<>();
         for (Map<String, Object> row : rows) {
-            if (result.size() >= rowLimit) {
+            if (result.size() >= effectiveRowLimit) {
                 break;
             }
             result.add(toMap(row));

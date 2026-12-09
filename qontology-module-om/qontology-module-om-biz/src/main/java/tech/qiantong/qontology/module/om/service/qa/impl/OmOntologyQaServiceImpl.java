@@ -27,7 +27,6 @@ package tech.qiantong.qontology.module.om.service.qa.impl;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -43,7 +42,6 @@ import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.FluxSink;
@@ -57,6 +55,7 @@ import tech.qiantong.qontology.ai.api.chat.AiChatService;
 import tech.qiantong.qontology.ai.api.model.AiModelRef;
 import tech.qiantong.qontology.common.exception.ServiceException;
 import tech.qiantong.qontology.module.ai.api.modelMarket.IAiModelApiService;
+import tech.qiantong.qontology.module.om.service.qa.OmQaVectorReindexService;
 import tech.qiantong.qontology.module.basic.dal.dataobject.project.BasicProjectVersionDO;
 import tech.qiantong.qontology.module.basic.service.project.IBasicProjectVersionService;
 import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaAnswerRespVO;
@@ -94,6 +93,7 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
 
     private final AiChatService chatService;
     private final IAiModelApiService modelApiService;
+    private final OmQaVectorReindexService vectorReindexService;
     private final IBasicProjectVersionService projectVersionService;
     private final OmQaRetriever retriever;
     private final OmQaCypherService cypherService;
@@ -101,34 +101,6 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
     private final IOmQaSessionService sessionService;
     private final OmQaIntentRouter intentRouter;
     private final OmPromptLoader promptLoader;
-
-    /** 共用文本模型的配置记录 ID。 */
-    @Value("${qontology.text-model.model-key-id}")
-    private Long modelKeyId;
-    /** 共用文本模型名称。 */
-    @Value("${qontology.text-model.model-name}")
-    private String modelName;
-    /** 单次问答模型调用的总超时时间。 */
-    @Value("${qontology.qa.model-timeout}")
-    private Duration modelTimeout;
-    /** 是否启用模型思考模式。 */
-    @Value("${qontology.qa.enable-thinking}")
-    private boolean enableThinking;
-    /** 汇总回答时允许传入的证据最大字符数。 */
-    @Value("${qontology.qa.input-max-chars}")
-    private int inputMaxChars;
-    /** 本体问题语义抽取的采样温度。 */
-    @Value("${qontology.qa.semantic-temperature}")
-    private double semanticTemperature;
-    /** 本体问题语义抽取的最大输出 token 数。 */
-    @Value("${qontology.qa.semantic-max-tokens}")
-    private int semanticMaxTokens;
-    /** 图谱结果汇总回答的采样温度。 */
-    @Value("${qontology.qa.summary-temperature}")
-    private double summaryTemperature;
-    /** 图谱结果汇总回答的最大输出 token 数。 */
-    @Value("${qontology.qa.summary-max-tokens}")
-    private int summaryMaxTokens;
 
     /**
      * 创建问答事件流，阻塞式模型、向量和图查询均调度到弹性线程池。
@@ -148,7 +120,12 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
         QaRecorder recorder = new QaRecorder();
         sink.onDispose(recorder::markCancelled);
         try {
+            if (vectorReindexService.isRebuilding() || !modelApiService.isDefaultEmbeddingIndexReady()) {
+                throw new ServiceException("向量索引尚未按当前模型完成重建，请稍后重试问答", 601);
+            }
             BasicProjectVersionDO version = requireVersion(request);
+            AiModelRef chatModel = modelApiService.getDefaultChatModelRef();
+            AiModelRef embeddingModel = modelApiService.getDefaultEmbeddingModelRef();
             if (request.getUserId() != null) {
                 recorder.sessionId = sessionService.resolveSessionAndSaveQuestion(request.getSessionId(),
                         request.getUserId(), request.getWorkspaceId(), request.getProjectId(),
@@ -156,7 +133,7 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
             }
             emitStage(sink, recorder, stage("intent", "running", "正在识别问题意图", null));
             OmQaIntentRouter.Decision decision = executeModelTask(
-                    () -> intentRouter.route(request.getQuestion(), version.getId()), recorder);
+                    () -> intentRouter.route(request.getQuestion(), version.getId(), chatModel), recorder);
             emitStage(sink, recorder, stage("intent", "completed",
                     decision.route() == OmQaIntentRouter.Route.GENERAL_CHAT
                             ? "已识别为普通问候，并生成简短回答" : "已识别为本体业务问答，进入知识检索流程", null));
@@ -168,16 +145,16 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
             emitStage(sink, recorder, stage("1", "completed", "已确定项目版本 " + version.getVersion(), null));
 
             emitStage(sink, recorder, stage("2", "running", "正在抽取语义概念", null));
-            OmQaSemantic semantic = extractSemantic(request.getQuestion(), recorder);
+            OmQaSemantic semantic = extractSemantic(request.getQuestion(), recorder, chatModel);
             emitStage(sink, recorder, stage("2", "completed", "语义概念抽取完成", semantic));
 
             emitStage(sink, recorder, stage("3", "running", "正在进行本体双路召回", null));
-            OmQaContext context = retriever.retrieve(version, semantic, request.getQuestion());
+            OmQaContext context = retriever.retrieve(version, semantic, request.getQuestion(), embeddingModel);
             emitStage(sink, recorder, stage("3", "completed", recallMessage(context), context));
 
             emitStage(sink, recorder, stage("4", "running", "正在生成并执行 Neo4j 查询", null));
             QueryExecution execution = generateAndExecute(request.getQuestion(), semantic, context,
-                    version.getProjectId(), version.getId(), sink, recorder);
+                    version.getProjectId(), version.getId(), sink, recorder, chatModel);
             if (execution == null || sink.isCancelled()) {
                 return;
             }
@@ -193,7 +170,7 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
                     rows.isEmpty() ? "正在汇总本体模式推理结果" : "正在汇总图谱结果", null));
             StringBuilder answer = new StringBuilder();
             summarize(request.getQuestion(), semantic, context, query, rows, schemaReasoning, answerLevel,
-                    chunk -> appendDelta(sink, answer, chunk, recorder), recorder);
+                    chunk -> appendDelta(sink, answer, chunk, recorder), recorder, chatModel);
             if (answer.toString().isBlank()) {
                 throw new ServiceException("大模型未返回回答内容", 601);
             }
@@ -275,13 +252,13 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
     }
 
     /** 调用大模型抽取语义并解析 JSON。 */
-    private OmQaSemantic extractSemantic(String question, QaRecorder recorder) {
-        AiModelRef model = modelApiService.getModelRef(modelKeyId, modelName);
+    private OmQaSemantic extractSemantic(String question, QaRecorder recorder, AiModelRef model) {
+        var config = modelApiService.getSystemModelConfig();
         AiChatRequest request = new AiChatRequest(model,
                 List.of(AiChatMessage.system(promptLoader.load("qa/semantic-extraction.md")),
                         AiChatMessage.user(question)),
-                semanticTemperature, semanticMaxTokens,
-                Map.of("enable_thinking", enableThinking,
+                config.getSemanticTemperature(), config.getSemanticMaxTokens(),
+                Map.of("enable_thinking", config.getEnableThinking(),
                         "response_format", Map.of("type", "json_object")));
         AiChatResponse response = executeModelTask(() -> chatService.chat(request), recorder);
         JSONObject json = parseJson(response.content(), "语义抽取");
@@ -294,7 +271,7 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
     /** 生成查询，并在校验或执行失败时修复重试一次。 */
     private QueryExecution generateAndExecute(String question, OmQaSemantic semantic, OmQaContext context,
                                               Long projectId, Long versionId, FluxSink<OmQaStreamEventVO> sink,
-                                              QaRecorder recorder) {
+                                              QaRecorder recorder, AiModelRef model) {
         String feedback = "";
         for (int attempt = 1; attempt <= 2; attempt++) {
             if (sink.isCancelled()) {
@@ -304,7 +281,7 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
             String currentFeedback = feedback;
             try {
                 candidate = executeModelTask(
-                        () -> cypherService.generate(question, semantic, context, currentFeedback), recorder);
+                        () -> cypherService.generate(question, semantic, context, currentFeedback, model), recorder);
             } catch (Exception exception) {
                 if (attempt == 2 || isModelTimeout(exception)) {
                     throw new ServiceException(exception.getMessage(), 601);
@@ -335,8 +312,7 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
     private void summarize(String question, OmQaSemantic semantic, OmQaContext context,
                            OmQaGeneratedQuery query, List<Map<String, Object>> rows,
                            Map<String, Object> schemaReasoning, String answerLevel,
-                           java.util.function.Consumer<String> consumer, QaRecorder recorder) {
-        AiModelRef model = modelApiService.getModelRef(modelKeyId, modelName);
+                           java.util.function.Consumer<String> consumer, QaRecorder recorder, AiModelRef model) {
         Map<String, Object> evidenceMap = new LinkedHashMap<>();
         evidenceMap.put("question", question);
         evidenceMap.put("semantic", semantic);
@@ -349,13 +325,16 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
             evidenceMap.put("ontologySchemaReasoning", schemaReasoning);
         }
         String evidence = JSON.toJSONString(evidenceMap);
-        if (evidence.length() > inputMaxChars) {
-            evidence = evidence.substring(0, inputMaxChars) + "\n[证据已截断]";
+        var config = modelApiService.getSystemModelConfig();
+        int evidenceLimit = config.getInputMaxChars();
+        if (evidence.length() > evidenceLimit) {
+            evidence = evidence.substring(0, evidenceLimit) + "\n[证据已截断]";
         }
         AiChatRequest request = new AiChatRequest(model,
                 List.of(AiChatMessage.system(promptLoader.load("qa/answer-summary.md")),
                         AiChatMessage.user(evidence)),
-                summaryTemperature, summaryMaxTokens, Map.of("enable_thinking", enableThinking));
+                config.getSummaryTemperature(), config.getSummaryMaxTokens(),
+                Map.of("enable_thinking", config.getEnableThinking()));
         executeModelTask(() -> {
             chatService.stream(request, chunk -> {
                 if (chunk.content() != null && !chunk.content().isBlank()) {
@@ -521,7 +500,7 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
             throw new CancellationException();
         }
         try {
-            return future.get(modelTimeout.toMillis(), TimeUnit.MILLISECONDS);
+            return future.get(modelApiService.getSystemModelConfig().getModelTimeoutSeconds() * 1000, TimeUnit.MILLISECONDS);
         } catch (TimeoutException exception) {
             future.cancel(true);
             throw new ServiceException("模型调用超时，请稍后重试", 602);

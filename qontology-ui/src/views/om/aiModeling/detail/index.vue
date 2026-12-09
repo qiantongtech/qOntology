@@ -73,9 +73,15 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
           :name="tab.name"
         />
       </el-tabs>
+      <timeline-tab
+        v-if="currentTab.name === 'timeline'"
+        :task-id="taskId"
+        @task-update="handleTaskUpdate"
+        @stream-state="handleStreamState"
+      />
       <component
+        v-else
         :is="currentTab.component"
-        v-if="currentTab.component"
         :key="`${currentTab.name}-${reviewRefreshKey}`"
         :task-id="taskId"
       />
@@ -84,7 +90,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
 </template>
 
 <script setup name="AiModelingDetail">
-import { useRoute, useRouter } from "vue-router";
+import { useRoute } from "vue-router";
 import { useOntologyVersion } from "@/views/om/useOntologyVersion";
 import TargetTab from "@/views/om/aiModeling/tabs/TargetTab.vue";
 import TermTab from "@/views/om/aiModeling/tabs/TermTab.vue";
@@ -102,7 +108,6 @@ const { proxy } = getCurrentInstance();
 // 详情页创建人与列表一致，姓名后拼接联系电话。
 const { formatCreator } = useCreatorPhones();
 const route = useRoute();
-const router = useRouter();
 const { versionId } = useOntologyVersion();
 const taskId = Number(route.params.id);
 const { om_ai_task_status } = proxy.useDict("om_ai_task_status");
@@ -110,6 +115,7 @@ const { om_ai_task_status } = proxy.useDict("om_ai_task_status");
 const task = ref({});
 const files = ref([]);
 const activeTab = ref("timeline");
+const streamActive = ref(false);
 const reviewRefreshKey = ref(0);
 const documentNames = computed(() =>
   files.value.map((file) => file.fileName).filter(Boolean).join("，") || "-"
@@ -155,7 +161,7 @@ const detailItems = [
   { label: "创建时间", key: "createTime", type: "time" },
   { label: "更新时间", key: "updateTime", type: "time" },
 ];
-/** 加载任务详情。 */
+/** 首次加载任务及文件；解析期间文件列表不会变化。 */
 async function loadDetail() {
   const [taskResponse, fileResponse] = await Promise.all([
     getAiTask(taskId),
@@ -163,6 +169,24 @@ async function loadDetail() {
   ]);
   task.value = taskResponse.data;
   files.value = fileResponse.data || [];
+}
+
+async function refreshTask() {
+  if (task.value.status !== 1 || streamActive.value) return;
+  try {
+    const response = await getAiTask(taskId);
+    if (!streamActive.value) task.value = response.data;
+  } catch {
+    // 保留当前状态，下一次定时刷新继续尝试。
+  }
+}
+
+function handleTaskUpdate(nextTask) {
+  task.value = { ...task.value, ...nextTask };
+}
+
+function handleStreamState(connected) {
+  streamActive.value = connected;
 }
 
 /** 返回 AI 辅助建模任务列表。 */
@@ -190,11 +214,28 @@ async function adoptEverything() {
   }
 }
 
-loadDetail();
-const refreshTimer = setInterval(() => {
-  if (task.value.status === 1) loadDetail();
-}, 2500);
-onUnmounted(() => clearInterval(refreshTimer));
+let refreshTimer = null;
+function startRefresh() {
+  if (refreshTimer) return;
+  refreshTimer = setInterval(refreshTask, 10000);
+}
+
+function stopRefresh() {
+  clearInterval(refreshTimer);
+  refreshTimer = null;
+}
+
+onMounted(() => {
+  loadDetail();
+  startRefresh();
+});
+onActivated(() => {
+  if (refreshTimer) return;
+  refreshTask();
+  startRefresh();
+});
+onDeactivated(stopRefresh);
+onUnmounted(stopRefresh);
 </script>
 
 <style scoped lang="scss">

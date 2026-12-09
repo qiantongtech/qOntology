@@ -37,7 +37,6 @@ import java.util.stream.Collectors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import tech.qiantong.qontology.ai.api.chat.AiChatMessage;
 import tech.qiantong.qontology.ai.api.chat.AiChatRequest;
@@ -45,8 +44,8 @@ import tech.qiantong.qontology.ai.api.chat.AiChatResponse;
 import tech.qiantong.qontology.ai.api.chat.AiChatService;
 import tech.qiantong.qontology.ai.api.model.AiModelRef;
 import tech.qiantong.qontology.common.exception.ServiceException;
-import tech.qiantong.qontology.module.ai.api.modelMarket.IAiModelApiService;
 import tech.qiantong.qontology.module.om.util.OmPromptLoader;
+import tech.qiantong.qontology.module.ai.api.modelMarket.IAiModelApiService;
 
 /** 基于本体上下文生成、修复并校验只读 Neo4j 查询。 */
 @Service
@@ -77,24 +76,8 @@ public class OmQaCypherService {
             "dynamic_properties_database_id", "dynamic_properties_table_name");
 
     private final AiChatService chatService;
-    private final IAiModelApiService modelApiService;
     private final OmPromptLoader promptLoader;
-
-    /** 共用文本模型的配置记录 ID。 */
-    @Value("${qontology.text-model.model-key-id}")
-    private Long modelKeyId;
-    /** 共用文本模型名称。 */
-    @Value("${qontology.text-model.model-name}")
-    private String modelName;
-    /** Cypher 查询生成的采样温度。 */
-    @Value("${qontology.qa.cypher-temperature}")
-    private double cypherTemperature;
-    /** Cypher 查询生成的最大输出 token 数。 */
-    @Value("${qontology.qa.cypher-max-tokens}")
-    private int cypherMaxTokens;
-    /** 是否启用模型思考模式。 */
-    @Value("${qontology.qa.enable-thinking}")
-    private boolean enableThinking;
+    private final IAiModelApiService modelApiService;
 
     /**
      * 调用大模型生成查询并执行服务端安全校验。
@@ -106,7 +89,8 @@ public class OmQaCypherService {
      * @return 通过校验的只读查询
      */
     public OmQaGeneratedQuery generate(String question, OmQaSemantic semantic, OmQaContext context,
-                                       String feedback) {
+                                       String feedback, AiModelRef model) {
+        var config = modelApiService.getSystemModelConfig();
         if (context.objectTypes().isEmpty()) {
             return new OmQaGeneratedQuery("""
                     MATCH (n:DynamicEntity)
@@ -117,7 +101,6 @@ public class OmQaCypherService {
                     LIMIT $rowLimit
                     """, List.of(), "当前版本没有可用的对象类型上下文");
         }
-        AiModelRef model = modelApiService.getModelRef(modelKeyId, modelName);
         String prompt = JSON.toJSONString(Map.of(
                 "question", question,
                 "semantic", semantic,
@@ -125,8 +108,8 @@ public class OmQaCypherService {
                 "feedback", feedback == null ? "" : feedback));
         AiChatRequest request = new AiChatRequest(model,
                 List.of(AiChatMessage.system(promptLoader.load("qa/cypher-generation.md")), AiChatMessage.user(prompt)),
-                cypherTemperature, cypherMaxTokens,
-                Map.of("enable_thinking", enableThinking,
+                config.getCypherTemperature(), config.getCypherMaxTokens(),
+                Map.of("enable_thinking", config.getEnableThinking(),
                         "response_format", Map.of("type", "json_object")));
         AiChatResponse response = chatService.chat(request);
         JSONObject json = parseJson(response.content());

@@ -29,16 +29,16 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tech.qiantong.qontology.ai.api.chat.AiChatMessage;
 import tech.qiantong.qontology.ai.api.chat.AiChatRequest;
 import tech.qiantong.qontology.ai.api.chat.AiChatService;
+import tech.qiantong.qontology.ai.api.model.AiModelRef;
 import tech.qiantong.qontology.common.exception.ServiceException;
-import tech.qiantong.qontology.module.ai.api.modelMarket.IAiModelApiService;
 import tech.qiantong.qontology.module.om.dal.dataobject.object.OmObjectTypeDO;
 import tech.qiantong.qontology.module.om.dal.mapper.object.OmObjectTypeMapper;
 import tech.qiantong.qontology.module.om.util.OmPromptLoader;
+import tech.qiantong.qontology.module.ai.api.modelMarket.IAiModelApiService;
 
 /** 在本体检索前区分普通聊天和系统业务问答。 */
 @Component
@@ -50,40 +50,21 @@ public class OmQaIntentRouter {
     }
 
     private final AiChatService chatService;
-    private final IAiModelApiService modelApiService;
     private final OmObjectTypeMapper objectTypeMapper;
     private final OmPromptLoader promptLoader;
+    private final IAiModelApiService modelApiService;
 
-    /** 共用文本模型的配置记录 ID。 */
-    @Value("${qontology.text-model.model-key-id}")
-    private Long modelKeyId;
-    /** 共用文本模型名称。 */
-    @Value("${qontology.text-model.model-name}")
-    private String modelName;
-    /** 意图识别时提供的对象类型名称上限。 */
-    @Value("${qontology.qa.intent-object-type-limit}")
-    private int intentObjectTypeLimit;
-    /** 意图分类调用的采样温度。 */
-    @Value("${qontology.qa.intent-temperature}")
-    private double intentTemperature;
-    /** 意图分类调用的最大输出 token 数。 */
-    @Value("${qontology.qa.intent-max-tokens}")
-    private int intentMaxTokens;
-    /** 是否启用模型思考模式。 */
-    @Value("${qontology.qa.enable-thinking}")
-    private boolean enableThinking;
-
-    public Decision route(String question, Long versionId) {
+    public Decision route(String question, Long versionId, AiModelRef model) {
+        var config = modelApiService.getSystemModelConfig();
         List<String> names = objectTypeMapper.selectList(new QueryWrapper<OmObjectTypeDO>()
                         .select("name").eq("version_id", versionId).eq("valid_flag", true)
-                        .orderByAsc("id").last("LIMIT " + intentObjectTypeLimit))
+                        .orderByAsc("id").last("LIMIT " + config.getIntentObjectTypeLimit()))
                 .stream().map(OmObjectTypeDO::getName).toList();
         String prompt = promptLoader.load("qa/intent-classification.md").formatted(JSON.toJSONString(names));
-        var model = modelApiService.getModelRef(modelKeyId, modelName);
         String result = chatService.chat(new AiChatRequest(model,
                 List.of(AiChatMessage.system(prompt), AiChatMessage.user(question)),
-                intentTemperature, intentMaxTokens,
-                Map.of("enable_thinking", enableThinking,
+                config.getIntentTemperature(), config.getIntentMaxTokens(),
+                Map.of("enable_thinking", config.getEnableThinking(),
                         "response_format", Map.of("type", "json_object")))).content();
         try {
             var decision = JSON.parseObject(result);

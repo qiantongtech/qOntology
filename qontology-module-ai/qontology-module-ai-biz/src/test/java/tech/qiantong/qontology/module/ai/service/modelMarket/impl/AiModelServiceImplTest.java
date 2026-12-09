@@ -28,10 +28,20 @@ import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson2.JSONArray;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.context.ApplicationEventPublisher;
 import tech.qiantong.qontology.common.exception.ServiceException;
+import tech.qiantong.qontology.ai.api.chat.AiChatService;
+import tech.qiantong.qontology.ai.api.model.AiModelRef;
+import tech.qiantong.qontology.module.ai.api.modelMarket.AiSystemModelConfigChangedEvent;
+import tech.qiantong.qontology.module.ai.dal.dataobject.modelMarket.AiModelDO;
+import tech.qiantong.qontology.module.ai.dal.dataobject.modelMarket.AiSystemModelConfigDO;
+import tech.qiantong.qontology.module.ai.dal.mapper.modelMarket.AiModelMapper;
+import tech.qiantong.qontology.module.ai.dal.mapper.modelMarket.AiSystemModelConfigMapper;
 
 import java.util.Map;
 import java.util.stream.IntStream;
@@ -43,6 +53,71 @@ class AiModelServiceImplTest {
     private static final String MODELS_URL = "https://dashscope.aliyuncs.com/api/v1/models?page_size=200&page_no=";
     private final AiModelServiceImpl service = new AiModelServiceImpl();
     private final Map<String, String> headers = Map.of("Authorization", "Bearer test-key");
+
+    @Test
+    void savesBothDefaultModelIdsInTheSingleSystemConfigRow() {
+        AiModelMapper modelMapper = mock(AiModelMapper.class);
+        AiSystemModelConfigMapper configMapper = mock(AiSystemModelConfigMapper.class);
+        ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+        AiChatService chatService = mock(AiChatService.class);
+        ReflectionTestUtils.setField(service, "modelMapper", modelMapper);
+        ReflectionTestUtils.setField(service, "systemModelConfigMapper", configMapper);
+        ReflectionTestUtils.setField(service, "applicationEventPublisher", events);
+        ReflectionTestUtils.setField(service, "chatService", chatService);
+        AiSystemModelConfigDO existing = new AiSystemModelConfigDO();
+        existing.setId(1);
+        existing.setChatModelId(2L);
+        existing.setEmbeddingModelId(8L);
+        existing.setEmbeddingIndexReady(true);
+        when(configMapper.selectById(1)).thenReturn(existing);
+        when(configMapper.updateById(any(AiSystemModelConfigDO.class))).thenReturn(1);
+        when(modelMapper.selectOne(any(Wrapper.class))).thenReturn(
+                AiModelDO.builder().id(3L).keyId(1L).name("chat").type(1).status(1).validFlag(true).build(),
+                AiModelDO.builder().id(9L).type(5).status(1).validFlag(true).build());
+        when(chatService.isThinkingUnsupported(new AiModelRef("1", "chat"))).thenReturn(true);
+
+        tech.qiantong.qontology.module.ai.api.modelMarket.AiSystemModelConfigDTO config =
+                new tech.qiantong.qontology.module.ai.api.modelMarket.AiSystemModelConfigDTO();
+        config.setChatModelId(3L);
+        config.setEmbeddingModelId(9L);
+        config.setStreamMaxConcurrency(8);
+        config.setEnableThinking(true);
+        service.saveSystemModelConfig(config);
+
+        ArgumentCaptor<AiSystemModelConfigDO> saved = ArgumentCaptor.forClass(AiSystemModelConfigDO.class);
+        verify(configMapper).updateById(saved.capture());
+        assertEquals(1, saved.getValue().getId());
+        assertEquals(3L, saved.getValue().getChatModelId());
+        assertEquals(9L, saved.getValue().getEmbeddingModelId());
+        assertFalse(saved.getValue().getEmbeddingIndexReady());
+        assertFalse(saved.getValue().getEnableThinking());
+        verify(events).publishEvent(new AiSystemModelConfigChangedEvent(8L, 9L, 8, false));
+    }
+
+    @Test
+    void rejectsSavingWithoutEitherRequiredModel() {
+        AiSystemModelConfigMapper configMapper = mock(AiSystemModelConfigMapper.class);
+        ReflectionTestUtils.setField(service, "systemModelConfigMapper", configMapper);
+        tech.qiantong.qontology.module.ai.api.modelMarket.AiSystemModelConfigDTO config =
+                new tech.qiantong.qontology.module.ai.api.modelMarket.AiSystemModelConfigDTO();
+
+        assertEquals("请选择对话模型", assertThrows(ServiceException.class,
+                () -> service.saveSystemModelConfig(config)).getMessage());
+        config.setChatModelId(3L);
+        assertEquals("请选择向量模型", assertThrows(ServiceException.class,
+                () -> service.saveSystemModelConfig(config)).getMessage());
+        verifyNoInteractions(configMapper);
+    }
+
+    @Test
+    void doesNotCreateAConfigurationRowWhenSeedDataIsMissing() {
+        AiSystemModelConfigMapper configMapper = mock(AiSystemModelConfigMapper.class);
+        ReflectionTestUtils.setField(service, "systemModelConfigMapper", configMapper);
+
+        assertThrows(ServiceException.class, service::getSystemModelConfig);
+        verify(configMapper).selectById(1);
+        verify(configMapper, never()).insert(any(AiSystemModelConfigDO.class));
+    }
 
     @Test
     void usesNativeEndpointAndStopsAtExactPageBoundary() {

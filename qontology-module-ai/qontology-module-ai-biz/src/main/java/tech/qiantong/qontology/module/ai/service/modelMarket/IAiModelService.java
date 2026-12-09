@@ -31,6 +31,7 @@ import tech.qiantong.qontology.core.page.PageResult;
 import tech.qiantong.qontology.module.ai.controller.admin.modelMarket.vo.AiModelPageReqVO;
 import tech.qiantong.qontology.module.ai.controller.admin.modelMarket.vo.AiModelSaveReqVO;
 import tech.qiantong.qontology.module.ai.dal.dataobject.modelMarket.AiModelDO;
+import tech.qiantong.qontology.module.ai.api.modelMarket.AiSystemModelConfigDTO;
 
 
 /**
@@ -65,6 +66,20 @@ public interface IAiModelService extends IService<AiModelDO> {
      */
     Boolean changeModelEnable(AiModelSaveReqVO aiModel);
 
+    boolean isDefaultEmbeddingIndexReady();
+
+    void markDefaultEmbeddingIndexReady(AiModelRef model);
+
+    AiSystemModelConfigDTO getSystemModelConfig();
+
+    AiModelRef getDefaultChatModelRef();
+
+    AiModelRef getDefaultEmbeddingModelRef();
+
+    void saveSystemModelConfig(AiSystemModelConfigDTO config);
+
+    AiModelRef resolveEnabledModelRef(Long modelId, Integer modelType);
+
     /**
      * 获取 qontology-ai 使用的模型引用。
      */
@@ -76,6 +91,9 @@ public interface IAiModelService extends IService<AiModelDO> {
      * @param type 模型类型
      */
     JSONArray getModelDict(Integer type);
+
+    /** 获取指定工作区已启用的模型字典。 */
+    JSONArray getModelDict(Integer type, Long workspaceId);
 
     /**
      * 获取模型分页列表

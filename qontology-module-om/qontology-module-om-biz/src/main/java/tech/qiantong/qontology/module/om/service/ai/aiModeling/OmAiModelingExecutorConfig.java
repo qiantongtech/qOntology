@@ -25,18 +25,22 @@
 package tech.qiantong.qontology.module.om.service.ai.aiModeling;
 
 import java.util.concurrent.ThreadPoolExecutor;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import lombok.RequiredArgsConstructor;
+import tech.qiantong.qontology.module.ai.api.modelMarket.AiSystemModelConfigChangedEvent;
+import tech.qiantong.qontology.module.ai.api.modelMarket.IAiModelApiService;
 
 /** AI 建模专用执行器，隔离长耗时模型调用与系统公共线程池。 */
 @Configuration
+@RequiredArgsConstructor
 public class OmAiModelingExecutorConfig {
 
-    /** 单个任务可占用的模型流线程上限。 */
-    @Value("${qontology.ai-modeling.stream-max-concurrency}")
-    private int streamMaxConcurrency;
+    private final IAiModelApiService modelApiService;
+    private final ApplicationContext applicationContext;
 
     @Bean(name = "aiModelingTaskExecutor")
     public ThreadPoolTaskExecutor aiModelingTaskExecutor() {
@@ -56,11 +60,17 @@ public class OmAiModelingExecutorConfig {
     public ThreadPoolTaskExecutor aiModelingStreamExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.setCorePoolSize(1);
-        executor.setMaxPoolSize(Math.max(4, streamMaxConcurrency));
+        executor.setMaxPoolSize(modelApiService.getSystemModelConfig().getStreamMaxConcurrency());
         executor.setQueueCapacity(0);
         executor.setThreadNamePrefix("ai-modeling-stream-");
         executor.setRejectedExecutionHandler(new ThreadPoolExecutor.AbortPolicy());
         executor.setWaitForTasksToCompleteOnShutdown(false);
         return executor;
+    }
+
+    @TransactionalEventListener
+    public void updateStreamConcurrency(AiSystemModelConfigChangedEvent event) {
+        applicationContext.getBean("aiModelingStreamExecutor", ThreadPoolTaskExecutor.class)
+                .setMaxPoolSize(event.streamMaxConcurrency());
     }
 }

@@ -24,6 +24,10 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
 
 <template>
   <qt-table v-bind="tableStore" ref="tableRef">
+    <template #name="{ row }">
+      <span>{{ row.name }}</span>
+      <el-tag v-if="row.defaultModel" class="ml5" size="small">系统默认</el-tag>
+    </template>
     <template #type="{ row }">
       <dict-tag :options="ai_model_tag" :value="row.type" />
     </template>
@@ -80,7 +84,7 @@ const tableStore = reactive({
       label: "编号", prop: "id", align: "center", width: 55,
       minWidth: 55, sortable: true
     },
-    { label: "模型名称", prop: "name", align: "left"},
+    { label: "模型名称", prop: "name", slot: "name", align: "left"},
     { label: "模型类型", prop: "type", slot: "type", align: "center" },
     { label: "启用/禁用", prop: "status", slot: "status", align: "center" },
     {
@@ -140,6 +144,7 @@ function changeModel(isEnable, row) {
     })
     .then(() => {
       proxy.$modal.msgSuccess(text + "成功");
+      tableRef.value?.getList();
     })
     .catch(function () {
       row.status = row.status === 0 ? 1 : 0;

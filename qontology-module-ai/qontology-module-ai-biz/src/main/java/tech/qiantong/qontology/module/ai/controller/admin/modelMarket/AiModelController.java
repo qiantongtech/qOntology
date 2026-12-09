@@ -93,8 +93,14 @@ public class AiModelController extends BaseController {
     @Operation(summary = "获取模型字典")
     @GetMapping("getChatModelDict")
     public CommonResult<JSONArray> getChatModelDict() {
-        JSONArray modelDict = aiModelService.getModelDict(AiModelTypeEnum.CHAT.getType());
+        JSONArray modelDict = aiModelService.getModelDict(AiModelTypeEnum.CHAT.getType(), getWorkSpaceId());
         return CommonResult.success(modelDict);
+    }
+
+    @Operation(summary = "按类型获取系统可用模型字典")
+    @GetMapping("/options")
+    public CommonResult<JSONArray> getModelOptions(@RequestParam Integer type) {
+        return CommonResult.success(aiModelService.getModelDict(type));
     }
 
 }

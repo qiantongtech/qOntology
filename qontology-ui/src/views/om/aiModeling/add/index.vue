@@ -219,20 +219,18 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
                       }}
                     </div>
                     <el-collapse
-                      v-if="stage.reasoningContent || stage.modelName"
+                      v-if="stage.reasoningContent"
                       v-model="expandedReasoning"
                       class="reasoning-collapse"
                     >
                       <el-collapse-item :name="String(stage.id)">
                         <template #title>
                           <span class="reasoning-title">
-                            <el-icon class="reasoning-icon"
-                              ><ChatLineSquare
-                            /></el-icon>
+                            <el-icon class="reasoning-icon"><ChatLineSquare/></el-icon>
                             {{
                               stage.reasoningContent
                                 ? "查看思考过程"
-                                : "模型正在思考..."
+                                : stage.status === 1 ? "模型正在思考..." : "未返回思考过程"
                             }}
                           </span>
                         </template>
@@ -242,7 +240,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
                         >
                           {{
                             stage.reasoningContent ||
-                            "正在等待首个思考内容分片..."
+                            (stage.status === 1 ? "正在等待首个思考内容分片..." : "当前模型未返回思考过程或分析内容。")
                           }}
                         </div>
                       </el-collapse-item>
@@ -253,12 +251,8 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
                       "
                       class="stage-meta"
                     >
-                      <span v-if="stage.modelName"
-                        >模型：{{ stage.modelName }}</span
-                      >
-                      <span v-if="stage.durationMs"
-                        >耗时：{{ formatDuration(stage.durationMs) }}</span
-                      >
+                      <span v-if="stage.modelName">模型：{{ stage.modelName }}</span>
+                      <span v-if="stage.durationMs">耗时：{{ formatDuration(stage.durationMs) }}</span>
                     </div>
                   </el-card>
                 </el-timeline-item>
@@ -327,21 +321,18 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
               v-if="task.status === 2 || task.status === 3"
               type="primary"
               @click="goList"
-              >返回列表</el-button
-            >
+              >返回列表</el-button>
             <el-button
               type="primary"
               plain
               :disabled="submitting || !taskId"
               @click="goList"
-              >后端运行</el-button
-            >
+              >后端运行</el-button>
             <el-button
               type="primary"
               :disabled="task.status !== 2"
               @click="activeStep = 2"
-              >下一步</el-button
-            >
+              >下一步</el-button>
           </template>
           <template v-else>
             <el-button type="primary" @click="goList">返回列表</el-button>
@@ -772,11 +763,6 @@ function handleTerminalTaskState() {
 function stopAnalysisStream() {
   streamController?.abort();
   streamController = null;
-}
-
-function runInBackground() {
-  // proxy.$modal.msgSuccess("任务将在后台继续解析");
-  goList();
 }
 
 async function adoptEverything() {
