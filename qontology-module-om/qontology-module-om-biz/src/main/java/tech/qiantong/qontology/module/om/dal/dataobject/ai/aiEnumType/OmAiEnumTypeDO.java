@@ -54,7 +54,7 @@ public class OmAiEnumTypeDO extends BaseEntity {
     /** 枚举名称。 */
     private String enumName;
     /** 枚举类型。 */
-    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    @TableField(updateStrategy = FieldStrategy.NOT_NULL)
     private String enumType;
     /** 描述。 */
     private String description;

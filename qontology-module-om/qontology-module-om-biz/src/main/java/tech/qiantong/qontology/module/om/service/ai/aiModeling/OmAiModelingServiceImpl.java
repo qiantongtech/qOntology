@@ -1118,7 +1118,7 @@ public class OmAiModelingServiceImpl implements IOmAiModelingService {
             case ENUM_TYPE -> aiEnumTypeMapper.updateById(adoptEnumTypeStatus(id, status, formalId, message));
             case ENUM_DATA -> aiEnumDataMapper.updateById(adoptEnumDataStatus(id, status, formalId, message));
             case OBJECT -> aiObjectMapper.updateById(adoptObjectStatus(id, status, formalId, message));
-            case ATTRIBUTE -> aiAttributeMapper.updateById(adoptAttributeStatus(id, status, formalId, message));
+            case ATTRIBUTE -> aiAttributeMapper.updateAdoptStatus(adoptAttributeStatus(id, status, formalId, message));
             case RELATION -> aiRelationMapper.updateById(adoptRelationStatus(id, status, formalId, message));
             case AXIOM -> aiAxiomMapper.updateById(adoptAxiomStatus(id, status, formalId, message));
             case DATA_RULE -> aiDataRuleMapper.updateById(adoptDataRuleStatus(id, status, formalId, message));

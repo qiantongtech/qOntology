@@ -27,6 +27,7 @@ package tech.qiantong.qontology.module.om.dal.mapper.ai.aiAttribute;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apache.ibatis.annotations.Param;
 import tech.qiantong.qontology.module.om.controller.admin.ai.aiAttribute.vo.OmAiAttributePageReqVO;
 import tech.qiantong.qontology.module.om.dal.dataobject.ai.aiAttribute.OmAiAttributeDO;
@@ -36,6 +37,14 @@ import tech.qiantong.qontology.mybatis.core.query.LambdaQueryWrapperX;
 
 /** AI候选对象类型属性 Mapper 接口。 */
 public interface OmAiAttributeMapper extends BaseMapperX<OmAiAttributeDO> {
+    /**
+     * 仅更新采纳结果和审计字段，保留候选属性的数据类型配置。
+     *
+     * @param candidate 包含主键和采纳结果的候选属性
+     * @return 更新行数
+     */
+    int updateAdoptStatus(@Param(Constants.ENTITY) OmAiAttributeDO candidate);
+
     /** 查询任务下的候选属性索引。 */
     List<Map<String, Object>> selectCandidateIndex(Long taskId);
 
