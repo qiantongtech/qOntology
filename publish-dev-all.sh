@@ -33,8 +33,8 @@ set -eo pipefail
 # ==========================================
 # 1. 配置与变量定义
 # ==========================================
-OLD_VERSION="1.1.4"
-NEW_VERSION="1.1.5"
+OLD_VERSION="1.1.5"
+NEW_VERSION="1.1.6"
 
 # 用于校验版本号的基准 pom.xml 文件（通常是根目录的）
 VERSION_CHECK_FILE="pom.xml"
