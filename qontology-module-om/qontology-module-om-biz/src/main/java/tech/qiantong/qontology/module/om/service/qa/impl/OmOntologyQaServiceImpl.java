@@ -61,6 +61,7 @@ import tech.qiantong.qontology.module.basic.service.project.IBasicProjectVersion
 import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaAnswerRespVO;
 import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaExecutionStepVO;
 import tech.qiantong.qontology.module.om.service.qa.OmQaIntentRouter;
+import tech.qiantong.qontology.module.om.service.qa.OmQaCatalog;
 import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaAskReqVO;
 import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaSourceRespVO;
 import tech.qiantong.qontology.module.om.controller.admin.qa.vo.OmQaStreamEventVO;
@@ -75,7 +76,7 @@ import tech.qiantong.qontology.module.om.service.qa.OmQaRetriever;
 import tech.qiantong.qontology.module.om.service.qa.OmQaSemantic;
 import tech.qiantong.qontology.module.om.util.OmPromptLoader;
 
-/** 六步本体知识问答及 SSE 流式输出实现。 */
+/** 根据问题所需的证据来源分流，并通过 SSE 返回实际执行步骤。 */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -83,13 +84,6 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
 
     private static final String ANSWER_INSTANCE = "INSTANCE";
     private static final String ANSWER_ONTOLOGY_SCHEMA = "ONTOLOGY_SCHEMA";
-    private static final List<String> STEPS = List.of(
-            "接收自然语言问题并确定项目版本范围",
-            "大模型抽取语义概念、实体提及和查询意图",
-            "本体元素直检与建模目标桥接双路召回，并扩展类层级",
-            "依据本体上下文生成并校验只读 Neo4j 查询",
-            "在项目版本范围内执行 Neo4j 图谱查询",
-            "大模型依据图查询结果流式汇总回答");
 
     private final AiChatService chatService;
     private final IAiModelApiService modelApiService;
@@ -101,6 +95,7 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
     private final IOmQaSessionService sessionService;
     private final OmQaIntentRouter intentRouter;
     private final OmPromptLoader promptLoader;
+    private final OmQaCatalog definitionCatalog;
 
     /**
      * 创建问答事件流，阻塞式模型、向量和图查询均调度到弹性线程池。
@@ -114,35 +109,48 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
                 .schedule(() -> run(request, sink))).subscribeOn(Schedulers.boundedElastic());
     }
 
-    /** 执行完整六步链路，并将异常转换为可展示的 SSE 错误事件；有登录态时按会话持久化问答。 */
+    /** 校验项目版本后分流，统一处理 SSE 错误和会话持久化。 */
     private void run(OmQaAskReqVO request, FluxSink<OmQaStreamEventVO> sink) {
         long started = System.currentTimeMillis();
         QaRecorder recorder = new QaRecorder();
         sink.onDispose(recorder::markCancelled);
         try {
-            if (vectorReindexService.isRebuilding() || !modelApiService.isDefaultEmbeddingIndexReady()) {
-                throw new ServiceException("向量索引尚未按当前模型完成重建，请稍后重试问答", 601);
-            }
             BasicProjectVersionDO version = requireVersion(request);
-            AiModelRef chatModel = modelApiService.getDefaultChatModelRef();
-            AiModelRef embeddingModel = modelApiService.getDefaultEmbeddingModelRef();
             if (request.getUserId() != null) {
                 recorder.sessionId = sessionService.resolveSessionAndSaveQuestion(request.getSessionId(),
                         request.getUserId(), request.getWorkspaceId(), request.getProjectId(),
                         request.getVersionId(), request.getQuestion());
             }
             emitStage(sink, recorder, stage("intent", "running", "正在识别问题意图", null));
-            OmQaIntentRouter.Decision decision = executeModelTask(
-                    () -> intentRouter.route(request.getQuestion(), version.getId(), chatModel), recorder);
-            emitStage(sink, recorder, stage("intent", "completed",
-                    decision.route() == OmQaIntentRouter.Route.GENERAL_CHAT
-                            ? "已识别为普通问候，并生成简短回答" : "已识别为本体业务问答，进入知识检索流程", null));
-            if (decision.route() == OmQaIntentRouter.Route.GENERAL_CHAT) {
+            var catalog = OmQaIntentRouter.catalogRoute(request.getQuestion());
+            AiModelRef chatModel = catalog == null ? modelApiService.getDefaultChatModelRef() : null;
+            var decision = catalog == null ? executeModelTask(
+                    () -> intentRouter.route(request.getQuestion(), version.getId(), chatModel), recorder)
+                    : new OmQaIntentRouter.Decision(catalog, "");
+            var route = decision.route();
+            String intent = switch (route) {
+                case GENERAL_CHAT -> "已识别为普通对话";
+                case KNOWLEDGE_QA -> "依据当前版本的本体定义回答";
+                case INSTANCE_QUERY -> "需要查询图谱实例";
+                case HYBRID_QA -> "需要结合本体定义和图谱实例回答";
+                default -> "查询当前版本的" + route.catalogName() + "清单";
+            };
+            emitStage(sink, recorder, stage("intent", "completed", intent, null));
+            if (route == OmQaIntentRouter.Route.GENERAL_CHAT) {
                 replyGeneral(decision.answer(), sink, recorder, started);
                 return;
             }
             emitStage(sink, recorder, stage("1", "running", "正在接收问题", null));
             emitStage(sink, recorder, stage("1", "completed", "已确定项目版本 " + version.getVersion(), null));
+
+            if (!route.catalogName().isEmpty()) {
+                replyCatalog(version, route, request.getQuestion(), sink, recorder, started);
+                return;
+            }
+            if (vectorReindexService.isRebuilding() || !modelApiService.isDefaultEmbeddingIndexReady()) {
+                throw new ServiceException("向量索引尚未按当前模型完成重建，请稍后重试问答", 601);
+            }
+            AiModelRef embeddingModel = modelApiService.getDefaultEmbeddingModelRef();
 
             emitStage(sink, recorder, stage("2", "running", "正在抽取语义概念", null));
             OmQaSemantic semantic = extractSemantic(request.getQuestion(), recorder, chatModel);
@@ -152,42 +160,38 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
             OmQaContext context = retriever.retrieve(version, semantic, request.getQuestion(), embeddingModel);
             emitStage(sink, recorder, stage("3", "completed", recallMessage(context), context));
 
-            emitStage(sink, recorder, stage("4", "running", "正在生成并执行 Neo4j 查询", null));
-            QueryExecution execution = generateAndExecute(request.getQuestion(), semantic, context,
-                    version.getProjectId(), version.getId(), sink, recorder, chatModel);
-            if (execution == null || sink.isCancelled()) {
-                return;
+            OmQaGeneratedQuery query = null;
+            List<Map<String, Object>> rows = List.of();
+            if (route.needsGraph()) {
+                emitStage(sink, recorder, stage("4", "running", "正在生成并执行 Neo4j 查询", null));
+                QueryExecution execution = generateAndExecute(request.getQuestion(), semantic, context,
+                        version.getProjectId(), version.getId(), sink, recorder, chatModel);
+                if (execution == null || sink.isCancelled()) return;
+                query = execution.query();
+                rows = execution.rows();
             }
-            OmQaGeneratedQuery query = execution.query();
-            List<Map<String, Object>> rows = execution.rows();
             String answerLevel = rows.isEmpty() ? ANSWER_ONTOLOGY_SCHEMA : ANSWER_INSTANCE;
             Map<String, Object> schemaReasoning = rows.isEmpty() ? buildSchemaReasoning(context) : Map.of();
-            if (!schemaReasoning.isEmpty()) {
+            if (route.needsGraph() && !schemaReasoning.isEmpty()) {
                 emitStage(sink, recorder, stage("5", "warning", "图谱未命中实例数据，正在基于本体模式推理", schemaReasoning));
             }
 
             emitStage(sink, recorder, stage("6", "running",
-                    rows.isEmpty() ? "正在汇总本体模式推理结果" : "正在汇总图谱结果", null));
+                    rows.isEmpty() ? "正在汇总本体定义" : "正在汇总图谱结果", null));
             StringBuilder answer = new StringBuilder();
-            summarize(request.getQuestion(), semantic, context, query, rows, schemaReasoning, answerLevel,
+            summarize(request.getQuestion(), semantic, context, query, rows, schemaReasoning, answerLevel, route,
                     chunk -> appendDelta(sink, answer, chunk, recorder), recorder, chatModel);
             if (answer.toString().isBlank()) {
                 throw new ServiceException("大模型未返回回答内容", 601);
             }
             OmQaAnswerRespVO finalAnswer = buildAnswer(answer.toString(), context, query, rows, answerLevel);
             emitStage(sink, recorder, stage("6", "completed", "已依据检索证据生成回答", null));
-            finalAnswer.setSessionId(recorder.sessionId);
-            finalAnswer.setExecutionSteps(recorder.snapshot());
-            finalAnswer.setDurationMs(System.currentTimeMillis() - started);
-            recorder.save("assistant", finalAnswer.getAnswer(), OmQaMessageDO.STATUS_OK, "6",
-                    finalAnswer, System.currentTimeMillis() - started);
-            emit(sink, OmQaStreamEventVO.of("done", "6", "completed", "回答完成", finalAnswer));
+            finishAnswer(finalAnswer, sink, recorder, started);
             log.info("ontology_qa {}", JSON.toJSONString(Map.of(
                     "projectId", version.getProjectId(), "versionId", version.getId(),
                     "durationMs", System.currentTimeMillis() - started,
                     "rowCount", rows.size(), "question", request.getQuestion(),
-                    "cypher", query.cypher())));
-            sink.complete();
+                    "route", route.name())));
         } catch (Exception exception) {
             boolean cancelled = sink.isCancelled();
             if (cancelled || exception instanceof CancellationException) {
@@ -239,6 +243,49 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
         recorder.save("assistant", response.getAnswer(), OmQaMessageDO.STATUS_OK, "chat",
                 response, response.getDurationMs());
         emit(sink, OmQaStreamEventVO.of("done", "chat", "completed", "回答完成", response));
+        sink.complete();
+    }
+
+    /** 清单类问题使用完整的版本定义，无需向量、图谱实例或模型补全。 */
+    private void replyCatalog(BasicProjectVersionDO version, OmQaIntentRouter.Route route, String question,
+                              FluxSink<OmQaStreamEventVO> sink, QaRecorder recorder, long started) {
+        String label = route.catalogName();
+        emitStage(sink, recorder, stage("3", "running", "正在读取" + label + "定义", null));
+        List<OmQaCatalog.Section> sections = definitionCatalog.read(version.getId(), route);
+        String summary = sections.stream().map(section -> section.label() + " " + section.names().size() + " 项")
+                .collect(Collectors.joining("，"));
+        emitStage(sink, recorder, stage("3", "completed", summary, null));
+        emitStage(sink, recorder, stage("6", "running", "正在整理本体定义", null));
+        boolean count = question.matches("(?s).*(多少|几个|几种|数量|总数).*")
+                && !question.matches("(?s).*(哪些|列出|清单|列表).*");
+        String answer = sections.stream().map(section -> section.sentence(count)).collect(Collectors.joining("\n\n"));
+        if (route == OmQaIntentRouter.Route.OBJECT_TYPES && question.contains("实体类型")) {
+            answer = answer.replaceFirst("对象类型", "实体类型");
+        }
+        appendDelta(sink, new StringBuilder(), answer, recorder);
+        OmQaAnswerRespVO response = new OmQaAnswerRespVO();
+        response.setAnswer(answer);
+        response.setAnswerLevel(ANSWER_ONTOLOGY_SCHEMA);
+        response.setEntities(List.of());
+        response.setSources(sections.stream().map(section -> {
+            OmQaSourceRespVO source = new OmQaSourceRespVO();
+            source.setType("ONTOLOGY_SCHEMA");
+            source.setTitle(section.label() + "定义");
+            source.setDetail("版本 " + version.getVersion() + "，共 " + section.names().size() + " 项");
+            return source;
+        }).toList());
+        emitStage(sink, recorder, stage("6", "completed", "已依据当前版本定义生成回答", null));
+        finishAnswer(response, sink, recorder, started);
+    }
+
+    private void finishAnswer(OmQaAnswerRespVO response, FluxSink<OmQaStreamEventVO> sink,
+                              QaRecorder recorder, long started) {
+        response.setSessionId(recorder.sessionId);
+        response.setExecutionSteps(recorder.snapshot());
+        response.setSteps(response.getExecutionSteps().stream().map(OmQaExecutionStepVO::getTitle).toList());
+        response.setDurationMs(System.currentTimeMillis() - started);
+        recorder.save("assistant", response.getAnswer(), OmQaMessageDO.STATUS_OK, "6", response, response.getDurationMs());
+        emit(sink, OmQaStreamEventVO.of("done", "6", "completed", "回答完成", response));
         sink.complete();
     }
 
@@ -311,15 +358,18 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
     /** 调用大模型流式汇总图结果或本体模式推理证据。 */
     private void summarize(String question, OmQaSemantic semantic, OmQaContext context,
                            OmQaGeneratedQuery query, List<Map<String, Object>> rows,
-                           Map<String, Object> schemaReasoning, String answerLevel,
+                           Map<String, Object> schemaReasoning, String answerLevel, OmQaIntentRouter.Route route,
                            java.util.function.Consumer<String> consumer, QaRecorder recorder, AiModelRef model) {
         Map<String, Object> evidenceMap = new LinkedHashMap<>();
         evidenceMap.put("question", question);
+        evidenceMap.put("route", route.name());
         evidenceMap.put("semantic", semantic);
         evidenceMap.put("ontologyContext", context);
         evidenceMap.put("answerLevel", answerLevel);
-        evidenceMap.put("cypher", query.cypher());
-        evidenceMap.put("queryExplanation", query.explanation());
+        if (query != null) {
+            evidenceMap.put("cypher", query.cypher());
+            evidenceMap.put("queryExplanation", query.explanation());
+        }
         evidenceMap.put("graphResults", rows);
         if (!schemaReasoning.isEmpty()) {
             evidenceMap.put("ontologySchemaReasoning", schemaReasoning);
@@ -365,7 +415,6 @@ public class OmOntologyQaServiceImpl implements IOmOntologyQaService {
         response.setCypher(ANSWER_ONTOLOGY_SCHEMA.equals(answerLevel) ? null : query.cypher());
         response.setEntities(entities(rows));
         response.setConfidence(confidence(context, rows, answerLevel));
-        response.setSteps(STEPS);
         response.setSources(sources(context));
         return response;
     }

@@ -12,9 +12,20 @@
    release_status = 1
 4. 只能使用 $projectId、$versionId、$rowLimit 三个参数，最后一行必须是 LIMIT $rowLimit。字符串字面量用单引号，双写单引号转义。
 5. 优先使用上下文中 objectTypes 的 schema_name、attributes 的 dynamic_properties_attribute_id_<id>、relations 的关系名称。属性键必须使用上下文给出的属性 ID；但问题中出现具体实例名称时，必须改用该节点的 name 精确匹配。
-6. 关系优先写成 [r:关系名]；未命名关系必须写成 [r]，并在 WHERE 中直接使用 type(r) = '关系名' 或 type(r) IN ['关系名1','关系名2'] 过滤，关系名只能取上下文 relations。禁止先 WITH type(r) AS 别名再过滤，也禁止正则或 STARTS WITH。
+6. 关系优先写成 [r:关系名]；未命名关系必须写成 [r]，并在 WHERE 中直接使用 type(r) = '关系名' 或 type(r) IN ['关系名1','关系名2'] 过滤，关系名只能取上下文 relations。禁止先 WITH type(r) AS 别名再过滤，关系类型禁止使用正则或 STARTS WITH。
 7. 路径最多 3 跳；返回可读的标量字段或 Map，不要返回 Neo4j 内部节点对象。usedElementIds 只能取上下文元素 ID。
 8. 查询应尽量直接回答用户问题；证据不足时生成范围受限的空结果查询，不要扩大数据范围。
+9. 仅在 WHERE 中对 name、search_value 或已召回的 dynamic_properties_attribute_id_<属性ID> 与常量的比较使用 OR、NOT。每组 OR 必须加括号，使用 AND 与节点标签、发布状态、对象类型和关系限制分别连接。不得对这些限制取反，不得使用 XOR、子查询或否定关系模式。
+   例如：AND (n.name STARTS WITH '东南' OR n.name CONTAINS '金属') AND NOT (n.name CONTAINS '物流')
+10. 同时查询多个对象类型时，用一个 dynamic_properties_schema_name IN [...]，类型值只取召回的对象类型。类型条件与名称条件分别用 AND 连接。名称“不包含”用 NOT (n.name CONTAINS '关键词')，不要写成 n.name NOT CONTAINS。按名称去重用 RETURN DISTINCT n.name AS name。
+    名称排除示例（仅展示语法，类型和关键词按本次问题替换）：
+    MATCH (n:DynamicEntity)
+    WHERE (n:ExtStruck OR n:ExtUnStruck)
+      AND n.release_status = 1
+      AND n.dynamic_properties_schema_name IN ['采购方', '供应商']
+      AND NOT (n.name CONTAINS '金属')
+    RETURN DISTINCT n.name AS name
+    LIMIT $rowLimit
 
 标准范围条件示例：
 MATCH (n:DynamicEntity)

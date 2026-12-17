@@ -49,6 +49,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
         <el-button
           type="primary"
           plain
+          :loading="loadingVersions"
           @click="handleAdd"
           v-hasPermi="['basic:project:projectversion:add']"
           @mousedown="(e) => e.preventDefault()"
@@ -228,13 +229,27 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
           <el-col :span="24">
             <qt-form-item
               label="基准版本"
-              prop="baseVersion"
-              tip="当前版本所基于的版本，新建首个版本时可为空。"
+              prop="baseVersionId"
+              tip="新增时从所选版本复制业务数据，创建后不可更改。"
             >
+              <el-select
+                v-if="form.id == null"
+                v-model="form.baseVersionId"
+                :disabled="!baseVersions.length || saving"
+                :placeholder="baseVersions.length ? '请选择基准版本' : '首个版本，无基准版本'"
+                filterable
+              >
+                <el-option
+                  v-for="item in baseVersions"
+                  :key="item.dictValue"
+                  :label="item.dictLabel"
+                  :value="item.dictValue"
+                />
+              </el-select>
               <el-input
+                v-else
+                :model-value="form.baseVersion || '-'"
                 disabled
-                v-model="form.baseVersion"
-                placeholder="请输入基准版本"
               />
             </qt-form-item>
           </el-col>
@@ -308,6 +323,7 @@ import {
   addProjectVersion,
   delProjectVersion,
   getProjectVersion,
+  getProjectVersionDict,
   listProjectVersion,
   updateProjectVersion,
   updateProjectVersionStatus,
@@ -443,7 +459,9 @@ const multiple = ref(true);
 const title = ref("");
 
 const versionId = ref(route.params.versionId || null);
-const currentVersion = ref(null);
+const routeVersion = ref(null);
+const baseVersions = ref([]);
+const loadingVersions = ref(false);
 
 const data = reactive({
   form: {},
@@ -469,10 +487,12 @@ watch(
   async () => {
     if (props.embedded) return;
     versionId.value = route.params.versionId || null;
+    routeVersion.value = null;
     if (!versionId.value) return;
     const response = await getProjectVersion(versionId.value);
-    currentVersion.value = response.data;
-    tableStore.params.projectId = currentVersion.value.projectId;
+    if (String(response.data.id) !== String(versionId.value)) return;
+    routeVersion.value = response.data;
+    tableStore.params.projectId = routeVersion.value.projectId;
     await nextTick();
     tableRef.value?.resetQuery();
   },
@@ -498,11 +518,11 @@ function cancel() {
   reset();
 }
 
-/** 重置表单字段，基准版本默认取当前路由版本。 */
+/** 重置表单，新增时待版本列表加载完成后再设置基准版本。 */
 function reset() {
   form.value = {
     id: null,
-    projectId: currentVersion.value?.projectId,
+    projectId: props.embedded ? props.projectId : routeVersion.value?.projectId,
     version: null,
     description: null,
     status: 1,
@@ -513,8 +533,8 @@ function reset() {
     updaterId: null,
     updateTime: null,
     remark: null,
-    baseVersion: currentVersion.value?.version,
-    baseVersionId: currentVersion.value?.id,
+    baseVersion: null,
+    baseVersionId: null,
   };
   projectVersionRef.value?.resetFields();
 }
@@ -551,11 +571,41 @@ async function handleStatusChange(row, value) {
   notifyProjectVersionChanged();
 }
 
-/** 新增按钮操作。 */
-function handleAdd() {
+/** 加载本项目可用版本，优先使用导航栏选中的版本，否则取自增 ID 最大的版本。 */
+async function handleAdd() {
+  if (loadingVersions.value) return;
   reset();
-  open.value = true;
-  title.value = "新增项目版本";
+  const draft = form.value;
+  if (!draft.projectId) {
+    proxy.$modal.msgWarning("暂未获取到项目编号，请稍后重试");
+    return;
+  }
+  loadingVersions.value = true;
+  try {
+    const { data: versions } = await getProjectVersionDict(draft.projectId);
+    if (form.value !== draft || draft.projectId !== tableStore.params.projectId) return;
+    if (!Array.isArray(versions)) {
+      proxy.$modal.msgWarning("获取基准版本失败，请重试");
+      return;
+    }
+    baseVersions.value = versions
+      .filter((item) => item.status == null || Number(item.status) === 1)
+      .sort((a, b) => String(b.dictValue).localeCompare(String(a.dictValue), "en", { numeric: true }));
+    if (versions.length && !baseVersions.value.length) {
+      proxy.$modal.msgWarning("暂无可用的基准版本，请先启用一个项目版本");
+      return;
+    }
+    const selected = baseVersions.value.find(
+      (item) => String(item.dictValue) === String(routeVersion.value?.id)
+    );
+    draft.baseVersionId = selected?.dictValue ?? baseVersions.value[0]?.dictValue ?? null;
+    open.value = true;
+    title.value = "新增项目版本";
+  } catch {
+    // 请求层统一提示错误，加载失败时不创建空白版本。
+  } finally {
+    loadingVersions.value = false;
+  }
 }
 
 /**
@@ -602,7 +652,12 @@ async function submitForm() {
       await updateProjectVersion(form.value);
       proxy.$modal.msgSuccess("修改成功");
     } else {
-      await addProjectVersion(form.value);
+      const base = baseVersions.value.find((item) => item.dictValue === form.value.baseVersionId);
+      if (baseVersions.value.length && !base) {
+        proxy.$modal.msgWarning("请选择基准版本");
+        return;
+      }
+      await addProjectVersion({ ...form.value, baseVersion: base?.dictLabel ?? null });
       proxy.$modal.msgSuccess("新增成功");
     }
     open.value = false;
