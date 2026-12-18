@@ -91,7 +91,7 @@ public class OmQaCypherService {
             "count", "collect", "distinct", "coalesce", "toString", "toInteger", "toFloat",
             "toBoolean", "size", "head", "last", "keys", "labels", "type", "id", "min", "max",
             "sum", "avg", "round", "abs", "lower", "upper", "trim", "substring", "contains",
-            "startsWith", "endsWith", "exists");
+            "startsWith", "endsWith", "exists", "date", "datetime", "localdatetime", "duration");
     private static final Set<String> PROPERTIES = Set.of(
             "name", "release_status", "graph_id", "search_value", "create_time", "update_time",
             "dynamic_properties_project_id", "dynamic_properties_project_version_id",
@@ -229,7 +229,7 @@ public class OmQaCypherService {
                     || function.equalsIgnoreCase("AND") || LOGIC.matcher(function).matches()) {
                 continue;
             }
-            if (!FUNCTIONS.contains(function.toLowerCase())) {
+            if (!FUNCTIONS.contains(function.toLowerCase(java.util.Locale.ROOT))) {
                 throw new ServiceException("Neo4j 查询包含未授权函数：" + function, 601);
             }
         }

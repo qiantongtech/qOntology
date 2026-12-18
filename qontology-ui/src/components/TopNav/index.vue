@@ -301,7 +301,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
 
         for (let i = visitedViews.length - 1; i >= 0; i--) {
             const view = visitedViews[i];
-            if (view.meta?.affix) {
+            if (view.meta?.affix || view.name === 'OntologyQa') {
                 continue;
             }
             if (!view.path.includes(key)) {

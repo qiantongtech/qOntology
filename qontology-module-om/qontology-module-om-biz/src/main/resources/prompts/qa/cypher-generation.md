@@ -27,6 +27,8 @@
     RETURN DISTINCT n.name AS name
     LIMIT $rowLimit
 
+11. 时间范围只能使用内置的 date()、datetime()、localdatetime()、duration()。使用上下文里的业务日期属性，根据字段类型选择同一种时间类型比较。日期用 date()，带时区时间用 datetime()，不带时区的时间用 localdatetime()。统一格式的日期字符串可先转换为对应时间类型。近 N 天以当前时间为上界，减去 duration('P30D') 这样的天数作为下界，排除未来记录。上下文缺少相应业务日期属性时返回范围受限的空结果。
+
 标准范围条件示例：
 MATCH (n:DynamicEntity)
 WHERE (n:ExtStruck OR n:ExtUnStruck)

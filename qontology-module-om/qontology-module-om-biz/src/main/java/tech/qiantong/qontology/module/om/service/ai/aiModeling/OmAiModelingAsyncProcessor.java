@@ -729,7 +729,7 @@ public class OmAiModelingAsyncProcessor {
             long targetCount = targetMapper.selectCount(new QueryWrapper<OmAiTargetDO>()
                     .eq("task_id", taskId).eq("del_flag", 0));
             if (targetCount == 0) {
-                throw new StructuredOutputException("未抽取到有效建模目标，请检查文档是否明确描述了建模目的、业务问题或应用场景。");
+                throw new NoModelingCandidatesException("未抽取到有效建模目标，后续抽取已停止，请检查文档是否明确描述了建模目的、业务问题或应用场景。");
             }
         }
         long count = switch (round) {
@@ -747,8 +747,7 @@ public class OmAiModelingAsyncProcessor {
             addWarning("规则轮未生成可落库的公理或数据规则，请人工确认文档是否包含明确约束。");
             return;
         }
-        throw new StructuredOutputException(round.getStage().getLabel()
-                + "未生成可入库的候选，请检查模型返回内容和候选校验结果。");
+        throw new NoModelingCandidatesException(round.getStage().getLabel() + "未抽取到有效候选，请检查模型返回内容和候选校验结果。");
     }
 
     /** 构建当前轮次的文本提示词。 */
@@ -867,7 +866,7 @@ public class OmAiModelingAsyncProcessor {
     private String finishTask(OmAiTaskDO task) {
         Integer count = taskMapper.countAllCandidates(task.getId());
         if (count == null || count == 0) {
-            throw new StructuredOutputException("四轮抽取未生成候选数据，请检查模型返回内容和候选校验结果。");
+            throw new NoModelingCandidatesException("四轮抽取未生成候选数据，请检查模型返回内容和候选校验结果。");
         }
         task.setCandidateCount(count);
         task.setStatus(OmAiTaskStatusEnum.SUCCESS.getCode());
@@ -896,8 +895,12 @@ public class OmAiModelingAsyncProcessor {
 
     /** 将任务和运行中阶段更新为失败。 */
     private void failTask(OmAiTaskDO task, Exception exception) {
-        log.error("AI 建模任务执行失败，taskId={}", task.getId(), exception);
         String failureReason = userFacingFailureReason(exception);
+        if (exception instanceof NoModelingCandidatesException) {
+            log.info("AI 建模任务未抽取到所需候选，taskId={}，原因={}", task.getId(), failureReason);
+        } else {
+            log.error("AI 建模任务执行失败，taskId={}", task.getId(), exception);
+        }
         task.setStatus(OmAiTaskStatusEnum.FAILED.getCode());
         task.setFailureReason(trim(failureReason, 1000));
         task.setFinishedTime(new Date());
@@ -919,7 +922,8 @@ public class OmAiModelingAsyncProcessor {
         if (throwable instanceof AiException aiException) {
             return aiException.getMessage();
         }
-        if (throwable instanceof StructuredOutputException || throwable instanceof FileParseFailure) {
+        if (throwable instanceof NoModelingCandidatesException
+                || throwable instanceof StructuredOutputException || throwable instanceof FileParseFailure) {
             return throwable.getMessage();
         }
         if (throwable instanceof EvidenceWindowTooLargeException) {
@@ -3033,6 +3037,13 @@ public class OmAiModelingAsyncProcessor {
 
         private FileParseFailure(String message, Throwable cause) {
             super(message, cause);
+        }
+    }
+
+    /** 当前阶段没有可用候选，无法继续建模。 */
+    private static final class NoModelingCandidatesException extends RuntimeException {
+        private NoModelingCandidatesException(String message) {
+            super(message);
         }
     }
 

@@ -215,6 +215,8 @@ import {
   listQaSessions,
 } from "@/api/om/qa";
 
+defineOptions({ name: "OntologyQa" });
+
 const projectOptions = ref([]);
 const versionOptions = ref([]);
 const selectedProjectId = ref("");
