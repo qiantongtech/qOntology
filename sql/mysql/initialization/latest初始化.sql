@@ -145,7 +145,7 @@ CREATE TABLE `ai_system_model_config`  (
 -- ----------------------------
 -- Records of ai_system_model_config
 -- ----------------------------
-INSERT INTO `ai_system_model_config` VALUES (1, 205, 299, 1, 180, 0, 24000, 100, 0, 256, 0.1, 1200, 0.1, 3000, 0.2, 2500, 20, 5, 0, 80, 100, 60, 100, 180, 8, 24000, 12000, 1800, 30000);
+INSERT INTO `ai_system_model_config` VALUES (1, null, null, 1, 180, 0, 24000, 100, 0, 256, 0.1, 1200, 0.1, 3000, 0.2, 2500, 20, 5, 0, 80, 100, 60, 100, 180, 8, 24000, 12000, 1800, 30000);
 
 -- ----------------------------
 -- Table structure for app_attribute_mapping

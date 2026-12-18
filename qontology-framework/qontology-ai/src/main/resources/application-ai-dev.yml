@@ -37,6 +37,6 @@ qontology:
     # Weaviate 向量存储配置（vector-store=weaviate 时生效）
     weaviate:
       scheme: http
-      host: env.qiantong.tech:50018
+      host: 127.0.0.1:8080
       apiKey: WVF5YThaHlkYwhGUSmCRgsX3tD5ngdN8pkih
       className: SpringAiWeaviate # 必须是大驼峰

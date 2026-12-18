@@ -25,6 +25,7 @@
 package tech.qiantong.qontology.module.app.service.extraction;
 
 import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONObject;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +36,8 @@ import tech.qiantong.qontology.ai.api.chat.AiChatRequest;
 import tech.qiantong.qontology.ai.api.chat.AiChatResponse;
 import tech.qiantong.qontology.ai.api.chat.AiChatService;
 import tech.qiantong.qontology.ai.api.model.AiModelRef;
+import tech.qiantong.qontology.ai.core.exception.AiException;
+import tech.qiantong.qontology.ai.enums.AiErrorCode;
 import tech.qiantong.qontology.common.exception.ServiceException;
 import tech.qiantong.qontology.common.utils.StringUtils;
 import tech.qiantong.qontology.module.ai.api.modelMarket.IAiModelApiService;
@@ -88,11 +91,15 @@ public class AppExtractionModelService {
                 0.7, null, Map.of("enable_thinking", false));
         AiChatResponse response = aiChatService.chat(request);
         if (response == null || StringUtils.isBlank(response.content())) {
-            throw new ServiceException("模型问题，大模型未返回抽取结果");
+            throw new AiException(AiErrorCode.INVALID_MODEL_RESPONSE, "模型未返回抽取结果。");
         }
         log.info("大模型抽取完成，平台={}，模型={}，耗时={}ms",
                 response.providerCode(), response.modelName(), response.durationMillis());
-        return normalizeResult(response.content());
+        try {
+            return normalizeResult(response.content());
+        } catch (JSONException exception) {
+            throw new AiException(AiErrorCode.INVALID_MODEL_RESPONSE, "模型返回的抽取结果不是有效的 JSON 对象。", exception);
+        }
     }
 
     private synchronized String compactSchema(String ttl) {
@@ -115,8 +122,10 @@ public class AppExtractionModelService {
                 if (promptTemplate == null) {
                     try (java.io.InputStream input = extractionPrompt.getInputStream()) {
                         promptTemplate = new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-                    } catch (java.io.IOException e) {
-                        throw new ServiceException("读取知识抽取提示词失败");
+                    } catch (java.io.IOException exception) {
+                        ServiceException failure = new ServiceException("系统读取知识抽取提示词失败，请联系管理员。");
+                        failure.initCause(exception);
+                        throw failure;
                     }
                 }
             }
@@ -126,9 +135,10 @@ public class AppExtractionModelService {
 
     /** 将大模型回答统一为实体和关系结果格式。 */
     private JSONObject normalizeResult(String output) {
-        JSONObject result = JSONObject.parseObject(output);
+        String content = output.strip().replaceFirst("(?i)^```(?:json)?\\s*([\\s\\S]*?)\\s*```$", "$1");
+        JSONObject result = JSONObject.parseObject(content);
         if (result == null) {
-            result = new JSONObject();
+            throw new JSONException("抽取结果缺少 JSON 对象");
         }
         if (result.getJSONArray("entities") == null) {
             result.put("entities", new JSONArray());

@@ -89,5 +89,35 @@ public enum AiErrorCode {
      * <p>用于知识库索引、检索、删除等操作与底层向量数据库交互失败的场景，
      * 例如 Weaviate 连接异常或写入冲突。
      */
-    VECTOR_STORE_ERROR
+    VECTOR_STORE_ERROR,
+
+    /** 模型输入超过供应商支持的上下文预算。 */
+    CONTEXT_LIMIT_EXCEEDED,
+
+    /** 供应商因请求、鉴权、余额或服务配置拒绝请求。 */
+    PROVIDER_REQUEST_REJECTED,
+
+    /** 模型服务限制了请求频率。 */
+    PROVIDER_RATE_LIMITED,
+
+    /** 模型服务或上游网关暂时不可用。 */
+    PROVIDER_UNAVAILABLE,
+
+    /** 访问模型服务时发生连接或传输错误。 */
+    INVOCATION_CONNECTION_ERROR,
+
+    /** 模型调用执行资源繁忙。 */
+    INVOCATION_BUSY,
+
+    /** 模型调用被中断。 */
+    INVOCATION_INTERRUPTED,
+
+    /** 模型未返回有效结果，或响应无法解码。 */
+    INVALID_MODEL_RESPONSE,
+
+    /** 应用在处理模型流式结果时失败。 */
+    RESULT_PROCESSING_ERROR,
+
+    /** 系统执行模型调用时发生未分类的异常。 */
+    INVOCATION_FAILED
 }

@@ -24,18 +24,16 @@
 
 package tech.qiantong.qontology.module.app.service.appUnstructTask.impl;
 
-import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.tika.exception.TikaException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tech.qiantong.qontology.ai.core.exception.AiException;
-import tech.qiantong.qontology.ai.enums.AiErrorCode;
 import tech.qiantong.qontology.common.exception.ServiceException;
 import tech.qiantong.qontology.common.utils.FileReader;
 import tech.qiantong.qontology.common.utils.StringUtils;
@@ -69,7 +67,6 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
-import java.net.SocketTimeoutException;
 import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
@@ -287,8 +284,12 @@ public class AppUnstructTaskServiceImpl extends ServiceImpl<AppUnstructTaskMappe
             appTaskLogService.endInvoke(logId, AppLogStatusEnum.SUCCESS, "");
         } catch (Exception exception) {
             log.error("非结构化抽取失败，taskId={}", taskId, exception);
-            String message = exception instanceof ExtractionFailure || exception instanceof ServiceException
-                    ? exception.getMessage() : "非结构化抽取执行失败，请联系管理员查看日志";
+            String message = "系统执行非结构化抽取失败，请联系管理员查看任务日志";
+            if (exception instanceof ExtractionFailure || exception instanceof ServiceException) {
+                message = exception.getMessage();
+            } else if (exception instanceof DataAccessException) {
+                message = "非结构化抽取访问数据库失败，请联系管理员";
+            }
             unstructTaskDO.setStatus(AppTaskStatus.ERROR.getValue());
             unstructTaskDO.setLastExecuteTime(new Date());
             unstructTaskDO.setExecuteDuration((int) (System.currentTimeMillis() - startedAt)/1000);
@@ -320,8 +321,12 @@ public class AppUnstructTaskServiceImpl extends ServiceImpl<AppUnstructTaskMappe
         Map<Long, BasicFileRespDTO> documentMap = basicFileApiService.getFileListByIds(docIdList).stream()
                 .collect(Collectors.toMap(BasicFileRespDTO::getId, document -> document));
 
-        appNeo4jService.deleteUnstructExtraction(unstructTaskDO.getId());
-        appUnstructTaskTextService.removeByTaskId(unstructTaskDO.getId());
+        try {
+            appNeo4jService.deleteUnstructExtraction(unstructTaskDO.getId());
+            appUnstructTaskTextService.removeByTaskId(unstructTaskDO.getId());
+        } catch (RuntimeException exception) {
+            throw new ExtractionFailure("清理任务的历史抽取结果失败，请联系管理员", exception);
+        }
         for (int fileIndex = 0; fileIndex < docRelDOList.size(); fileIndex++) {
             AppUnstructTaskDocRelDO docRelDO = docRelDOList.get(fileIndex);
             String fileLabel = "第" + (fileIndex + 1) + "个文件";
@@ -349,12 +354,18 @@ public class AppUnstructTaskServiceImpl extends ServiceImpl<AppUnstructTaskMappe
                 JSONObject result = extractSegment(ttl, segment, segmentLabel);
                 ExtractionTypeColors.apply(result, typeStyles);
                 log.info("非结构化抽取标准结果：{}", result.toJSONString());
-                Long textId = saveTaskText(
-                        unstructTaskDO, docRelDO.getDocId(), paragraphIndex, segment);
-
-                // 按文件分段保存非结构化抽取实体和关系。
-                appNeo4jService.saveUnstructExtraction(
-                        unstructTaskDO.getId(), docRelDO.getDocId(), paragraphIndex, textId, result);
+                Long textId;
+                try {
+                    textId = saveTaskText(unstructTaskDO, docRelDO.getDocId(), paragraphIndex, segment);
+                } catch (RuntimeException exception) {
+                    throw new ExtractionFailure(segmentLabel + "的来源文本保存失败，请联系管理员", exception);
+                }
+                try {
+                    appNeo4jService.saveUnstructExtraction(
+                            unstructTaskDO.getId(), docRelDO.getDocId(), paragraphIndex, textId, result);
+                } catch (RuntimeException exception) {
+                    throw new ExtractionFailure(segmentLabel + "的图谱结果写入失败，请联系管理员", exception);
+                }
                 appTaskLogService.recordStep(logId, step + "，调用大模型抽取完成");
             }
         }
@@ -402,14 +413,11 @@ public class AppUnstructTaskServiceImpl extends ServiceImpl<AppUnstructTaskMappe
         } catch (AiException exception) {
             String reason = switch (exception.getCode()) {
                 case MODEL_CONFIG_NOT_FOUND, PROVIDER_NOT_FOUND, CAPABILITY_NOT_SUPPORTED -> "请检查默认对话模型配置";
-                case INVALID_REQUEST -> "模型请求参数无效";
-                case INVOCATION_TIMEOUT -> "模型调用超时";
-                default -> ExceptionUtils.indexOfType(exception, SocketTimeoutException.class) >= 0
-                        ? "模型连接或读取响应超时" : "模型供应商调用失败，请查看后台日志";
+                default -> exception.getMessage();
             };
-            throw new ExtractionFailure("模型问题，" + segmentLabel + "：" + reason, exception);
-        } catch (JSONException exception) {
-            throw new ExtractionFailure("模型问题，" + segmentLabel + "返回的抽取结果格式无效", exception);
+            throw new ExtractionFailure(segmentLabel + "：" + reason, exception);
+        } catch (ServiceException exception) {
+            throw new ExtractionFailure(segmentLabel + "：" + exception.getMessage(), exception);
         }
     }
 
@@ -432,7 +440,9 @@ public class AppUnstructTaskServiceImpl extends ServiceImpl<AppUnstructTaskMappe
         taskTextDO.setDelFlag(false);
         taskTextDO.setCreateBy(taskDO.getUpdateBy());
         taskTextDO.setCreatorId(taskDO.getUpdaterId());
-        appUnstructTaskTextService.save(taskTextDO);
+        if (!appUnstructTaskTextService.save(taskTextDO)) {
+            throw new IllegalStateException("抽取片段未保存");
+        }
         return taskTextDO.getId();
     }
 

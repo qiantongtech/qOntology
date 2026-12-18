@@ -55,6 +55,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.task.TaskExecutor;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 import tech.qiantong.qontology.common.constant.Constants;
@@ -64,6 +65,7 @@ import tech.qiantong.qontology.ai.api.chat.AiChatRequest;
 import tech.qiantong.qontology.ai.api.chat.AiChatService;
 import tech.qiantong.qontology.ai.api.model.AiModelRef;
 import tech.qiantong.qontology.ai.core.exception.AiException;
+import tech.qiantong.qontology.ai.core.exception.AiInvocationErrors;
 import tech.qiantong.qontology.ai.enums.AiErrorCode;
 import tech.qiantong.qontology.module.basic.dal.mapper.dataType.BasicDataTypeMapper;
 import tech.qiantong.qontology.module.basic.dal.mapper.enumeration.BasicEnumDataMapper;
@@ -371,6 +373,7 @@ public class OmAiModelingAsyncProcessor {
         int failedFiles = 0;
         int recognizedImages = 0;
         int skippedImages = 0;
+        Set<String> fileFailureReasons = new LinkedHashSet<>();
         for (OmAiFileDO file : files) {
             long existingBlocks = evidenceMapper.selectCount(new QueryWrapper<OmAiEvidenceDO>()
                     .eq("task_id", taskId).eq("file_id", file.getId()));
@@ -428,18 +431,24 @@ public class OmAiModelingAsyncProcessor {
                         10 + (completedFiles * 80 / files.size()),
                         "已完成 " + completedFiles + "/" + files.size() + " 个文件，当前累计生成 " + totalBlocks + " 个证据块。",
                         null, completedFiles, totalBlocks);
+            } catch (DataAccessException exception) {
+                throw exception;
             } catch (Exception exception) {
                 file.setParseStatus(OmAiFileParseStatusEnum.FAILED.getCode());
                 fileMapper.updateById(file);
                 failedFiles++;
+                String reason = userFacingFailureReason(exception);
+                fileFailureReasons.add(reason);
                 addWarning("文件“" + file.getFileName() + "”解析失败，已跳过该文件："
-                        + trim(Optional.ofNullable(exception.getMessage()).orElse("未知错误"), 300));
+                        + reason);
                 log.error("AI 建模文件解析失败，已跳过并继续其他文件，taskId={}, fileId={}, fileName={}",
                         taskId, file.getId(), file.getFileName(), exception);
             }
         }
         if (completedFiles == 0) {
-            throw new IllegalStateException("全部文件解析失败，无法继续抽取");
+            String detail = fileFailureReasons.size() == 1 ? fileFailureReasons.iterator().next()
+                    : "请按文件检查解析失败原因。";
+            throw new FileParseFailure("全部文件解析失败。" + detail);
         }
         return "成功解析 " + completedFiles + " 个文件，失败并跳过 " + failedFiles
                 + " 个，生成 " + totalBlocks
@@ -517,8 +526,7 @@ public class OmAiModelingAsyncProcessor {
                         taskModel.get().modelName(), file.getId(), rootCauseMessage(exception));
                 return null;
             }
-            throw new IllegalStateException("文档内图片识别失败：" + media.name() + "，"
-                    + trim(Optional.ofNullable(exception.getMessage()).orElse("未知错误"), 500), exception);
+            throw new FileParseFailure("文档内图片识别失败。" + userFacingFailureReason(exception), exception);
         }
     }
 
@@ -603,7 +611,8 @@ public class OmAiModelingAsyncProcessor {
             String batchName = "文本证据窗口 " + windowNo;
             String responseContent = streamModelResponse(
                     request, round, taskModel.get().modelName(),
-                    callProgress(completedCalls[0], totalCalls), batchName, window.evidence().size() > 1, retryCount == 0);
+                    callProgress(completedCalls[0], totalCalls), batchName,
+                    window.evidence().size() > 1 || window.characterCount() > 3000);
             handleRoundResponse(task, round, responseContent);
             log.info("AI 建模窗口完成，taskId={}, round={}, window={}, blocks={}, promptChars={}, responseChars={}, elapsedMs={}",
                     task.getId(), round.getCode(), windowNo, window.evidence().size(), prompt.length(),
@@ -622,9 +631,11 @@ public class OmAiModelingAsyncProcessor {
             persistStageSnapshot(currentStageId.get(), stage);
             streamPublisher.publishStage(stage);
         } catch (Exception exception) {
-            log.warn("AI 建模窗口失败，taskId={}, round={}, window={}, blocks={}, elapsedMs={}, cause={}",
+            log.warn("AI 建模窗口失败，taskId={}, round={}, window={}, blocks={}, elapsedMs={}, failureType={}, cause={}",
                     task.getId(), round.getCode(), windowNo, window.evidence().size(),
-                    System.currentTimeMillis() - startedAt, rootCauseMessage(exception));
+                    System.currentTimeMillis() - startedAt,
+                    exception instanceof AiException aiException ? aiException.getCode() : exception.getClass().getSimpleName(),
+                    rootCauseMessage(exception));
             if (isTransientConnectionFailure(exception)) {
                 if (retryCount == 0) {
                     updateStageProgress(callProgress(completedCalls[0], totalCalls),
@@ -681,26 +692,24 @@ public class OmAiModelingAsyncProcessor {
     }
 
     private boolean isContextLengthFailure(Exception exception) {
-        if (exception instanceof EvidenceWindowTooLargeException) return true;
-        String message = rootCauseMessage(exception).toLowerCase(Locale.ROOT);
-        return message.contains("context length") || message.contains("maximum context")
-                || message.contains("context_length_exceeded") || message.contains("input too long")
-                || message.contains("上下文长度") || message.contains("输入过长");
+        return exception instanceof EvidenceWindowTooLargeException
+                || (exception instanceof AiException aiException
+                && aiException.getCode() == AiErrorCode.CONTEXT_LIMIT_EXCEEDED);
     }
 
     private boolean isModelOutputFailure(Exception exception) {
-        if (exception instanceof StructuredOutputException || isModelInvocationTimeout(exception)) return true;
-        String message = rootCauseMessage(exception).toLowerCase(Locale.ROOT);
-        return message.contains("等待模型首个分片超时")
-                || message.contains("模型流式输出长时间无新分片");
+        return exception instanceof StructuredOutputException || isModelInvocationTimeout(exception);
     }
 
     private boolean isModelInvocationTimeout(Throwable exception) {
-        return (exception instanceof AiException aiException && aiException.getCode() == AiErrorCode.INVOCATION_TIMEOUT)
-                || rootCauseMessage(exception).startsWith("模型思考超过保护时长");
+        return exception instanceof AiException aiException && aiException.getCode() == AiErrorCode.INVOCATION_TIMEOUT;
     }
 
     private boolean isTransientConnectionFailure(Throwable exception) {
+        if (!(exception instanceof AiException aiException)
+                || aiException.getCode() != AiErrorCode.INVOCATION_CONNECTION_ERROR) {
+            return false;
+        }
         for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
             String message = Optional.ofNullable(cause.getMessage()).orElse("").toLowerCase(Locale.ROOT);
             if (message.contains("connection reset") || message.contains("connection prematurely closed")
@@ -720,7 +729,7 @@ public class OmAiModelingAsyncProcessor {
             long targetCount = targetMapper.selectCount(new QueryWrapper<OmAiTargetDO>()
                     .eq("task_id", taskId).eq("del_flag", 0));
             if (targetCount == 0) {
-                throw new IllegalStateException("未抽取到有效建模目标，无法继续建立对象、关系及目标关联，请检查文档是否明确描述了建模目的、业务问题或应用场景");
+                throw new StructuredOutputException("未抽取到有效建模目标，请检查文档是否明确描述了建模目的、业务问题或应用场景。");
             }
         }
         long count = switch (round) {
@@ -738,7 +747,8 @@ public class OmAiModelingAsyncProcessor {
             addWarning("规则轮未生成可落库的公理或数据规则，请人工确认文档是否包含明确约束。");
             return;
         }
-        throw new IllegalStateException(round.getStage().getLabel() + "未生成任何可落库候选，可能是模型空返回或候选全部未通过格式与引用校验");
+        throw new StructuredOutputException(round.getStage().getLabel()
+                + "未生成可入库的候选，请检查模型返回内容和候选校验结果。");
     }
 
     /** 构建当前轮次的文本提示词。 */
@@ -857,7 +867,7 @@ public class OmAiModelingAsyncProcessor {
     private String finishTask(OmAiTaskDO task) {
         Integer count = taskMapper.countAllCandidates(task.getId());
         if (count == null || count == 0) {
-            throw new IllegalStateException("四轮抽取未生成任何候选数据，请检查模型配置、提示词或模型返回格式");
+            throw new StructuredOutputException("四轮抽取未生成候选数据，请检查模型返回内容和候选校验结果。");
         }
         task.setCandidateCount(count);
         task.setStatus(OmAiTaskStatusEnum.SUCCESS.getCode());
@@ -903,46 +913,33 @@ public class OmAiModelingAsyncProcessor {
 
     /**
      * 将底层异常转换为用户可以判断责任归属和下一步动作的失败说明。
-     * 技术细节仅保留根因摘要，避免把堆栈、接口地址或敏感配置暴露到页面。
+     * 底层响应和异常详情供服务端日志排查。
      */
     private String userFacingFailureReason(Throwable throwable) {
-        String detail = trim(rootCauseMessage(throwable), 300);
-        String message = Optional.ofNullable(throwable.getMessage()).orElse(detail);
-        String normalized = (message + " " + detail).toLowerCase(Locale.ROOT);
-
-        if (isTransientConnectionFailure(throwable)) {
-            return "模型服务连接中断：当前证据窗口重试后仍未完成，已完成阶段的结果会保留。请稍后重新解析。";
+        if (throwable instanceof AiException aiException) {
+            return aiException.getMessage();
         }
-        if (normalized.contains("rejected from") || normalized.contains("task rejected")) {
-            return "系统侧模型调用资源繁忙：上一轮模型请求仍在退出，新的补交或重试请求暂时无法执行。"
-                    + "这不是文档内容问题，请稍后重新解析；若持续出现，请联系管理员检查模型流线程配置。";
+        if (throwable instanceof StructuredOutputException || throwable instanceof FileParseFailure) {
+            return throwable.getMessage();
         }
+        if (throwable instanceof EvidenceWindowTooLargeException) {
+            return "当前证据超过建模输入预算，请缩小文档解析范围。";
+        }
+        if (throwable instanceof DataAccessException) {
+            return "建模任务访问数据库失败，请联系管理员并提供任务编号。";
+        }
+        String normalized = Optional.ofNullable(throwable.getMessage()).orElse("").toLowerCase(Locale.ROOT);
         if (normalized.contains("没有可解析") || normalized.contains("未解析出")
                 || normalized.contains("文件读取失败") || normalized.contains("媒体文件读取失败")
                 || normalized.contains("文件格式") || normalized.contains("文件损坏")
                 || normalized.contains("加密") || normalized.contains("内容为空")) {
             return "文件或文档内容问题：系统未能从所选文件中读取可用于建模的有效内容。"
-                    + "请检查文件是否存在、损坏、加密、为空或格式不受支持，处理后重新解析。具体原因：" + detail;
+                    + "请检查文件是否存在、损坏、加密、为空或格式不受支持，处理后重新解析。";
         }
         if (normalized.contains("配置") || normalized.contains("未配置")
                 || normalized.contains("模型不存在") || normalized.contains("version")) {
             return "系统配置问题：当前建模任务缺少可用的项目版本或模型配置，用户无需修改文档。"
-                    + "请联系管理员检查配置后重新解析。具体原因：" + detail;
-        }
-        if (normalized.contains("模型 json 补交超过") || isModelInvocationTimeout(throwable)) {
-            return "模型服务输出超时：当前证据窗口未能在等待时限内返回完整结果，此前完成阶段的结果会保留。"
-                    + "请稍后重新解析，若重复出现请联系管理员检查模型响应速度。具体原因：" + detail;
-        }
-        if (normalized.contains("模型") || normalized.contains("json")
-                || normalized.contains("timeout") || normalized.contains("timed out")
-                || normalized.contains("超时") || normalized.contains("connection")
-                || normalized.contains("连接") || normalized.contains("rate limit")
-                || normalized.contains("too many requests") || normalized.contains("429")
-                || normalized.contains("502") || normalized.contains("503")
-                || normalized.contains("504") || normalized.contains("service unavailable")) {
-            return "系统侧模型服务异常：文档已进入解析流程，但模型服务未返回完整、可校验的结构化结果，"
-                    + "系统自动重试或格式补交后仍未恢复。这通常不是文档填写问题，请稍后重新解析；"
-                    + "若持续出现，请联系管理员检查模型服务。";
+                    + "请联系管理员检查配置后重新解析。";
         }
         return "系统处理异常：任务执行过程中发生未预期错误。请先重新解析；若重复出现，"
                 + "请联系管理员并提供任务编号。";
@@ -1504,7 +1501,7 @@ public class OmAiModelingAsyncProcessor {
     /** 流式调用模型，页面实时展示思考过程；缺少最终 JSON 时自动追加一次结构化收敛请求。 */
     private String streamModelResponse(AiChatRequest request, OmAiExtractionRoundEnum round,
                                        String modelName, int progress, String batchName,
-                                       boolean canSplitWindow, boolean retryOnEmptyDisconnect) {
+                                       boolean canSplitWindow) {
         StringBuilder content = new StringBuilder();
         StringBuilder modelReasoning = new StringBuilder();
         Long streamingStageId = currentStageId.get();
@@ -1525,7 +1522,7 @@ public class OmAiModelingAsyncProcessor {
         long[] lastChunkAt = {startedAt};
         AtomicBoolean receivedChunk = new AtomicBoolean(false);
         AtomicBoolean cancelled = new AtomicBoolean(false);
-        RuntimeException streamFailure = null;
+        AiException streamFailure = null;
         FutureTask<Void> streamFuture = new FutureTask<>(() -> chatService.stream(request, chunk -> {
             if (cancelled.get()) return;
             long now = System.currentTimeMillis();
@@ -1565,13 +1562,13 @@ public class OmAiModelingAsyncProcessor {
             while (!streamFuture.isDone()) {
                 long now = System.currentTimeMillis();
                 if (!receivedChunk.get() && now - startedAt > firstChunkWaitMillis) {
-                    throw new IllegalStateException("等待模型首个分片超时：" + batchName);
+                    throw new AiException(AiErrorCode.INVOCATION_TIMEOUT, "等待模型首个分片超时：" + batchName);
                 }
                 if (receivedChunk.get() && now - lastChunkAt[0] > idleWaitMillis) {
-                    throw new IllegalStateException("模型流式输出长时间无新分片：" + batchName);
+                    throw new AiException(AiErrorCode.INVOCATION_TIMEOUT, "模型流式输出长时间无新分片：" + batchName);
                 }
                 if (now - startedAt > maxStreamMillis) {
-                    throw new IllegalStateException("模型思考超过保护时长：" + batchName);
+                    throw new AiException(AiErrorCode.INVOCATION_TIMEOUT, "模型流式输出超过等待时限：" + batchName);
                 }
                 try {
                     streamFuture.get(500, TimeUnit.MILLISECONDS);
@@ -1582,13 +1579,14 @@ public class OmAiModelingAsyncProcessor {
             streamFuture.get();
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            streamFailure = new IllegalStateException("模型流式调用被中断：" + batchName, exception);
+            throw AiInvocationErrors.classify(exception);
         } catch (ExecutionException exception) {
-            Throwable cause = exception.getCause();
-            streamFailure = cause instanceof RuntimeException runtimeException
-                    ? runtimeException : new IllegalStateException("模型流式调用失败：" + batchName, cause);
+            if (exception.getCause() instanceof Error error) {
+                throw error;
+            }
+            streamFailure = AiInvocationErrors.classify(exception);
         } catch (RuntimeException exception) {
-            streamFailure = exception;
+            streamFailure = AiInvocationErrors.classify(exception);
         } finally {
             cancelled.set(true);
             streamFuture.cancel(true);
@@ -1605,6 +1603,9 @@ public class OmAiModelingAsyncProcessor {
             updateStageReasoning(streamingStageId, streamingStage, finalVisibleReasoning);
         }
         String result = removeThinkContent(content.toString());
+        if (streamFailure != null && !canRecoverPartialOutput(streamFailure)) {
+            throw streamFailure;
+        }
         if (containsCompleteJson(result)) {
             return result;
         }
@@ -1613,9 +1614,7 @@ public class OmAiModelingAsyncProcessor {
             log.info("模型候选数组完整，仅尾部分析字段被截断，已本地修复，batch={}", batchName);
             return locallyRepaired;
         }
-        if (streamFailure != null && ((canSplitWindow && isModelInvocationTimeout(streamFailure))
-                || (result.isBlank() && (isContextLengthFailure(streamFailure)
-                    || (retryOnEmptyDisconnect && isTransientConnectionFailure(streamFailure)))))) {
+        if (streamFailure != null && (result.isBlank() || (canSplitWindow && isModelInvocationTimeout(streamFailure)))) {
             throw streamFailure;
         }
         updateStageProgress(streamingStageId, streamingStage, progress,
@@ -1625,12 +1624,22 @@ public class OmAiModelingAsyncProcessor {
         log.info("AI 建模触发结构化补交，round={}, batch={}, partialChars={}, mainFailure={}",
                 round.getCode(), batchName,
                 result.length(), streamFailure == null ? "none" : trim(rootCauseMessage(streamFailure), 300));
-        String converged = removeThinkContent(
-                convergeStructuredJson(request, round, batchName));
-        if (!containsCompleteJson(converged)) {
-            throw new StructuredOutputException("模型经格式补交后仍未返回完整 JSON：" + batchName, streamFailure);
+        try {
+            String converged = removeThinkContent(convergeStructuredJson(request, round, batchName));
+            if (!containsCompleteJson(converged)) {
+                throw new StructuredOutputException("模型经格式补交后仍未返回完整且有效的候选 JSON：" + batchName);
+            }
+            return converged;
+        } catch (RuntimeException exception) {
+            if (streamFailure != null && streamFailure != exception) {
+                exception.addSuppressed(streamFailure);
+            }
+            throw exception;
         }
-        return converged;
+    }
+
+    private boolean canRecoverPartialOutput(AiException failure) {
+        return isModelInvocationTimeout(failure) || isTransientConnectionFailure(failure);
     }
 
     /**
@@ -1673,16 +1682,7 @@ public class OmAiModelingAsyncProcessor {
                         ? Map.of("enable_thinking", false,
                                 "response_format", Map.of("type", "json_object"))
                         : Map.of("response_format", Map.of("type", "json_object")));
-        try {
-            String result = callStructuredRecovery(convergenceRequest, batchName);
-            if (!containsCompleteJson(result)) {
-                throw new IllegalStateException("JSON 补交结果仍不完整");
-            }
-            return result;
-        } catch (Exception exception) {
-            throw new StructuredOutputException("模型 JSON 格式补交请求失败：" + batchName
-                    + "，原因：" + trim(rootCauseMessage(exception), 500), exception);
-        }
+        return callStructuredRecovery(convergenceRequest, batchName);
     }
 
     private String buildRecoveryPrompt(OmAiExtractionRoundEnum round) {
@@ -1714,10 +1714,10 @@ public class OmAiModelingAsyncProcessor {
                 // 结构化输出可能在供应商完成整个 JSON 校验后才返回首个分片，
                 // 因此补交阶段只受总时长保护，不能沿用普通思考流的首包超时。
                 if (receivedChunk.get() && now - lastChunkAt[0] > idleWaitMillis) {
-                    throw new IllegalStateException("模型 JSON 补交长时间无新分片：" + batchName);
+                    throw new AiException(AiErrorCode.INVOCATION_TIMEOUT, "模型 JSON 补交长时间无新分片：" + batchName);
                 }
                 if (now - startedAt > maxRecoveryMillis) {
-                    throw new IllegalStateException("模型 JSON 补交超过 "
+                    throw new AiException(AiErrorCode.INVOCATION_TIMEOUT, "模型 JSON 补交超过 "
                             + maxRecoveryMillis / 1000 + " 秒保护时长：" + batchName);
                 }
                 try {
@@ -1731,14 +1731,15 @@ public class OmAiModelingAsyncProcessor {
         } catch (InterruptedException exception) {
             future.cancel(true);
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("模型 JSON 格式补交被中断：" + batchName, exception);
+            throw AiInvocationErrors.classify(exception);
         } catch (ExecutionException exception) {
-            Throwable cause = exception.getCause();
-            if (cause instanceof RuntimeException runtimeException) throw runtimeException;
-            throw new IllegalStateException("模型 JSON 格式补交调用失败：" + batchName, cause);
+            if (exception.getCause() instanceof Error error) {
+                throw error;
+            }
+            throw AiInvocationErrors.classify(exception);
         } catch (RuntimeException exception) {
             future.cancel(true);
-            throw exception;
+            throw AiInvocationErrors.classify(exception);
         }
     }
 
@@ -3025,10 +3026,20 @@ public class OmAiModelingAsyncProcessor {
         }
     }
 
-    /** 已完成业务分析但最终结构化正文无法恢复；此类错误不得触发完整抽取重试。 */
-    private static final class StructuredOutputException extends RuntimeException {
-        private StructuredOutputException(String message, Throwable cause) {
+    private static final class FileParseFailure extends RuntimeException {
+        private FileParseFailure(String message) {
+            super(message);
+        }
+
+        private FileParseFailure(String message, Throwable cause) {
             super(message, cause);
+        }
+    }
+
+    /** 建模结果未形成完整且可用的候选数据。 */
+    private static final class StructuredOutputException extends RuntimeException {
+        private StructuredOutputException(String message) {
+            super(message);
         }
     }
 

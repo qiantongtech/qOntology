@@ -26,11 +26,13 @@ package tech.qiantong.qontology.ai.runtime.governance;
 
 import tech.qiantong.qontology.ai.enums.AiErrorCode;
 import tech.qiantong.qontology.ai.core.exception.AiException;
+import tech.qiantong.qontology.ai.core.exception.AiInvocationErrors;
 
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
@@ -56,7 +58,11 @@ public final class GovernedInvocationExecutor {
     }
 
     public <T> T execute(AiInvocation invocation, Callable<T> operation) {
-        return execute(invocation, operation, policy.maxAttempts(), failure -> true);
+        return execute(invocation, operation, policy.maxAttempts(), failure -> {
+            AiErrorCode code = AiInvocationErrors.classify(failure).getCode();
+            return code == AiErrorCode.INVOCATION_TIMEOUT || code == AiErrorCode.PROVIDER_UNAVAILABLE
+                    || code == AiErrorCode.INVOCATION_CONNECTION_ERROR;
+        });
     }
 
     public <T> T executeOnce(AiInvocation invocation, Callable<T> operation) {
@@ -75,7 +81,13 @@ public final class GovernedInvocationExecutor {
         int attempts = 0;
         while (attempts < maxAttempts) {
             attempts++;
-            Future<T> future = executorService.submit(operation);
+            Future<T> future;
+            try {
+                future = executorService.submit(operation);
+            } catch (RejectedExecutionException exception) {
+                lastFailure = exception;
+                break;
+            }
             try {
                 T value = future.get(policy.timeout().toMillis(), TimeUnit.MILLISECONDS);
                 observer.onSuccess(invocation, elapsedMillis(startedAt), attempts);
@@ -83,7 +95,7 @@ public final class GovernedInvocationExecutor {
             } catch (TimeoutException exception) {
                 future.cancel(true);
                 lastFailure = new AiException(AiErrorCode.INVOCATION_TIMEOUT,
-                        "AI 供应商超时，已超过 " + policy.timeout().toMillis() + " 毫秒", exception);
+                        "模型调用超时，已超过 " + policy.timeout().toMillis() + " 毫秒。", exception);
             } catch (InterruptedException exception) {
                 future.cancel(true);
                 Thread.currentThread().interrupt();
@@ -97,11 +109,10 @@ public final class GovernedInvocationExecutor {
             }
         }
         observer.onFailure(invocation, elapsedMillis(startedAt), attempts, lastFailure);
-        if (lastFailure instanceof AiException aiException) {
-            throw aiException;
+        if (lastFailure instanceof Error error) {
+            throw error;
         }
-        throw new AiException(AiErrorCode.PROVIDER_ERROR,
-                "AI 供应商调用失败: " + invocation.providerCode(), lastFailure);
+        throw AiInvocationErrors.classify(lastFailure);
     }
 
     private static long elapsedMillis(long startedAt) {

@@ -58,16 +58,16 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
         <div class="header-actions">
           <div class="header-project">
             <span class="header-scope-label">当前项目</span>
-            <el-select v-model="selectedProjectId" class="scope-select" :disabled="isLoading"
-              @change="handleProjectChange">
+            <el-select v-model="selectedProjectId" class="scope-select" :disabled="isLoading || !!activeSession"
+              @change="handleProjectSelectionChange">
               <el-option v-for="item in projectOptions" :key="item.dictValue" :label="item.dictLabel"
                 :value="item.dictValue" />
             </el-select>
           </div>
           <div class="header-version">
             <span class="header-scope-label">项目版本</span>
-            <el-select v-model="selectedVersionId" :loading="isVersionLoading" :disabled="isLoading" placeholder="暂无版本"
-              class="scope-select">
+            <el-select v-model="selectedVersionId" :loading="isVersionLoading"
+              :disabled="isLoading || !!activeSession" placeholder="暂无版本" class="scope-select">
               <el-option v-for="item in versionOptions" :key="item.dictValue" :label="item.dictLabel"
                 :value="item.dictValue" />
             </el-select>
@@ -237,8 +237,9 @@ async function loadProjects() {
   } catch {
     projectOptions.value = [];
   }
-  selectedProjectId.value = projectOptions.value[0]?.dictValue || "";
-  await handleProjectChange(selectedProjectId.value);
+  const active = sessions.value.find((item) => item.id === activeSession.value);
+  selectedProjectId.value = active?.projectId || projectOptions.value[0]?.dictValue || "";
+  await handleProjectChange(selectedProjectId.value, active?.versionId);
 }
 
 /**
@@ -246,7 +247,7 @@ async function loadProjects() {
  * @param {string | number} projectId 当前项目编号。
  * @returns {Promise<void>} 版本加载完成后返回。
  */
-async function handleProjectChange(projectId) {
+async function handleProjectChange(projectId, preferredVersionId = "") {
   versionOptions.value = [];
   selectedVersionId.value = "";
   if (!projectId) {
@@ -260,7 +261,10 @@ async function handleProjectChange(projectId) {
     if (String(selectedProjectId.value) !== String(projectId)) return;
     const options = Array.isArray(response?.data) ? response.data : [];
     versionOptions.value = options;
-    selectedVersionId.value = options[0]?.dictValue || "";
+    const preferred = options.find(
+      (item) => String(item.dictValue) === String(preferredVersionId)
+    );
+    selectedVersionId.value = preferred?.dictValue || options[0]?.dictValue || "";
   } catch {
     if (String(selectedProjectId.value) !== String(projectId)) return;
     versionOptions.value = [];
@@ -271,6 +275,12 @@ async function handleProjectChange(projectId) {
     }
   }
 }
+
+async function handleProjectSelectionChange(projectId) {
+  resetChat();
+  await handleProjectChange(projectId);
+}
+
 const suggestions = [
   "当前本体有哪些实体类型？",
   "查询两个实体之间的关系",
@@ -342,6 +352,16 @@ async function selectSession(id) {
   activeSession.value = id;
   messages.value = [];
   try {
+    const session = sessions.value.find((item) => item.id === id);
+    if (session?.projectId && session?.versionId) {
+      const project = projectOptions.value.find(
+        (item) => String(item.dictValue) === String(session.projectId)
+      );
+      const projectId = project?.dictValue || session.projectId;
+      selectedProjectId.value = projectId;
+      await handleProjectChange(projectId, session.versionId);
+      if (currentRequest !== requestSequence || activeSession.value !== id) return;
+    }
     const response = await listQaSessionMessages(id);
     if (currentRequest !== requestSequence || activeSession.value !== id) return;
     messages.value = (Array.isArray(response?.data) ? response.data : []).map(
@@ -688,7 +708,7 @@ function scrollToBottom() {
 }
 
 onMounted(async () => {
-  loadSessions();
+  await loadSessions();
   await loadProjects();
 });
 

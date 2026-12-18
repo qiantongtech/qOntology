@@ -46,6 +46,7 @@ import tech.qiantong.qontology.ai.api.embedding.AiEmbeddingRequest;
 import tech.qiantong.qontology.ai.api.embedding.AiEmbeddingResponse;
 import tech.qiantong.qontology.ai.enums.AiErrorCode;
 import tech.qiantong.qontology.ai.core.exception.AiException;
+import tech.qiantong.qontology.ai.core.exception.AiInvocationErrors;
 
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
@@ -72,28 +73,30 @@ public abstract class SpringAiProviderSupport {
     }
 
     protected AiChatResponse chat(ChatModel model, AiChatRequest request, String providerCode) {
+        Prompt prompt = toPrompt(request);
+        ChatResponse response;
         try {
-            ChatResponse response = model.call(toPrompt(request));
-            Generation result = response == null ? null : response.getResult();
-            AssistantMessage output = result == null ? null : result.getOutput();
-            if (output == null) {
-                throw new IllegalStateException("模型未返回有效的对话结果");
-            }
-            String content = output.getText();
-            return new AiChatResponse(content, providerCode, request.model().modelName(), null,
-                    AiTokenUsage.UNKNOWN, 0);
+            response = model.call(prompt);
         } catch (RuntimeException exception) {
-            throw providerFailure(providerCode, exception);
+            throw AiInvocationErrors.classify(exception);
         }
+        Generation result = response == null ? null : response.getResult();
+        AssistantMessage output = result == null ? null : result.getOutput();
+        if (output == null) {
+            throw new AiException(AiErrorCode.INVALID_MODEL_RESPONSE, "模型服务未返回有效的对话结果。");
+        }
+        return new AiChatResponse(output.getText(), providerCode, request.model().modelName(), null,
+                AiTokenUsage.UNKNOWN, 0);
     }
 
     protected void stream(ChatModel model, AiChatRequest request, Consumer<AiChatChunk> consumer,
                           String providerCode) {
+        Prompt prompt = toPrompt(request);
         try {
             int[] responseCount = {0};
             int[] reasoningChunkCount = {0};
             int[] contentChunkCount = {0};
-            model.stream(toPrompt(request))
+            model.stream(prompt)
                     .toIterable()
                     .forEach(response -> {
                         responseCount[0]++;
@@ -102,9 +105,9 @@ public abstract class SpringAiProviderSupport {
             LOGGER.info("AI流结束，provider={}，model={}，响应={}，思考分片={}，正文分片={}",
                     providerCode, request.model().modelName(), responseCount[0],
                     reasoningChunkCount[0], contentChunkCount[0]);
-            consumer.accept(new AiChatChunk("", null, true));
+            deliverChunk(consumer, new AiChatChunk("", null, true));
         } catch (RuntimeException exception) {
-            throw providerFailure(providerCode, exception);
+            throw AiInvocationErrors.classify(exception);
         }
     }
 
@@ -137,7 +140,15 @@ public abstract class SpringAiProviderSupport {
             if (reasoning != null && !reasoning.isEmpty()) {
                 reasoningChunkCount[0]++;
             }
-            consumer.accept(new AiChatChunk(content, reasoning, false));
+            deliverChunk(consumer, new AiChatChunk(content, reasoning, false));
+        }
+    }
+
+    private static void deliverChunk(Consumer<AiChatChunk> consumer, AiChatChunk chunk) {
+        try {
+            consumer.accept(chunk);
+        } catch (RuntimeException exception) {
+            throw new AiException(AiErrorCode.RESULT_PROCESSING_ERROR, "系统处理模型流式结果失败。", exception);
         }
     }
 
@@ -147,7 +158,7 @@ public abstract class SpringAiProviderSupport {
             List<float[]> embeddings = request.inputs().stream().map(model::embed).toList();
             return new AiEmbeddingResponse(embeddings, providerCode, request.model().modelName(), 0);
         } catch (RuntimeException exception) {
-            throw providerFailure(providerCode, exception);
+            throw AiInvocationErrors.classify(exception);
         }
     }
 
@@ -158,8 +169,12 @@ public abstract class SpringAiProviderSupport {
     }
 
     private static Prompt toPrompt(AiChatRequest request) {
-        List<Message> messages = request.messages().stream().map(SpringAiProviderSupport::toMessage).toList();
-        return new Prompt(messages);
+        try {
+            List<Message> messages = request.messages().stream().map(SpringAiProviderSupport::toMessage).toList();
+            return new Prompt(messages);
+        } catch (IllegalArgumentException exception) {
+            throw new AiException(AiErrorCode.INVALID_REQUEST, "模型请求中的消息或媒体参数无效。", exception);
+        }
     }
 
     private static Message toMessage(AiChatMessage message) {
@@ -175,11 +190,6 @@ public abstract class SpringAiProviderSupport {
                     .build();
             case ASSISTANT -> new AssistantMessage(message.content());
         };
-    }
-
-    private static AiException providerFailure(String providerCode, RuntimeException failure) {
-        return new AiException(AiErrorCode.PROVIDER_ERROR,
-                "AI 供应商 " + providerCode + " 返回错误", failure);
     }
 
     protected record ModelCacheKey(String configId, String providerCode, String baseUrl, String secretFingerprint,
