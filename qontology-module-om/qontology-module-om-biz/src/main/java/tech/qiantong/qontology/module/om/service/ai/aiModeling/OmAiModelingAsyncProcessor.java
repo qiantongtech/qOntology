@@ -45,9 +45,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeoutException;
@@ -63,6 +63,8 @@ import tech.qiantong.qontology.ai.api.chat.AiChatMedia;
 import tech.qiantong.qontology.ai.api.chat.AiChatRequest;
 import tech.qiantong.qontology.ai.api.chat.AiChatService;
 import tech.qiantong.qontology.ai.api.model.AiModelRef;
+import tech.qiantong.qontology.ai.core.exception.AiException;
+import tech.qiantong.qontology.ai.enums.AiErrorCode;
 import tech.qiantong.qontology.module.basic.dal.mapper.dataType.BasicDataTypeMapper;
 import tech.qiantong.qontology.module.basic.dal.mapper.enumeration.BasicEnumDataMapper;
 import tech.qiantong.qontology.core.domain.BaseEntity;
@@ -114,6 +116,7 @@ import tech.qiantong.qontology.module.om.enums.ai.OmAiFileParseStatusEnum;
 import tech.qiantong.qontology.module.om.enums.ai.OmAiStageStatusEnum;
 import tech.qiantong.qontology.module.om.enums.ai.OmAiTaskStatusEnum;
 import tech.qiantong.qontology.module.om.util.OmPromptLoader;
+import tech.qiantong.qontology.module.ai.api.modelMarket.AiSystemModelConfigDTO;
 import tech.qiantong.qontology.module.ai.api.modelMarket.IAiModelApiService;
 
 /**
@@ -140,6 +143,7 @@ public class OmAiModelingAsyncProcessor {
     private final ThreadLocal<Long> currentStageId = new ThreadLocal<>();
     private final ThreadLocal<OmAiStageDO> currentStage = new ThreadLocal<>();
     private final ThreadLocal<AiModelRef> taskModel = new ThreadLocal<>();
+    private final ThreadLocal<AiSystemModelConfigDTO> taskModelConfig = new ThreadLocal<>();
     private final ThreadLocal<List<String>> currentWarnings = new ThreadLocal<>();
     private final ThreadLocal<Boolean> currentImageRecognitionEnabled = new ThreadLocal<>();
     private final ThreadLocal<Set<Long>> currentWindowEvidenceIds = new ThreadLocal<>();
@@ -232,7 +236,9 @@ public class OmAiModelingAsyncProcessor {
                 return;
             }
             task.setStatus(OmAiTaskStatusEnum.RUNNING.getCode());
-            taskModel.set(modelApiService.getDefaultChatModelRef());
+            AiSystemModelConfigDTO modelConfig = modelApiService.getSystemModelConfig();
+            taskModelConfig.set(modelConfig);
+            taskModel.set(modelApiService.resolveChatModelRef(modelConfig.getChatModelId()));
             currentWarnings.set(new ArrayList<>());
             currentImageRecognitionEnabled.set(true);
             startTask(task);
@@ -251,6 +257,7 @@ public class OmAiModelingAsyncProcessor {
             failTask(task, exception);
         } finally {
             taskModel.remove();
+            taskModelConfig.remove();
             currentWarnings.remove();
             currentImageRecognitionEnabled.remove();
             currentWindowEvidenceIds.remove();
@@ -596,7 +603,7 @@ public class OmAiModelingAsyncProcessor {
             String batchName = "文本证据窗口 " + windowNo;
             String responseContent = streamModelResponse(
                     request, round, taskModel.get().modelName(),
-                    callProgress(completedCalls[0], totalCalls), batchName, retryCount == 0);
+                    callProgress(completedCalls[0], totalCalls), batchName, window.evidence().size() > 1, retryCount == 0);
             handleRoundResponse(task, round, responseContent);
             log.info("AI 建模窗口完成，taskId={}, round={}, window={}, blocks={}, promptChars={}, responseChars={}, elapsedMs={}",
                     task.getId(), round.getCode(), windowNo, window.evidence().size(), prompt.length(),
@@ -682,16 +689,29 @@ public class OmAiModelingAsyncProcessor {
     }
 
     private boolean isModelOutputFailure(Exception exception) {
-        if (exception instanceof StructuredOutputException) return true;
+        if (exception instanceof StructuredOutputException || isModelInvocationTimeout(exception)) return true;
         String message = rootCauseMessage(exception).toLowerCase(Locale.ROOT);
         return message.contains("等待模型首个分片超时")
-                || message.contains("模型流式输出长时间无新分片")
-                || message.contains("模型思考超过保护时长");
+                || message.contains("模型流式输出长时间无新分片");
+    }
+
+    private boolean isModelInvocationTimeout(Throwable exception) {
+        return (exception instanceof AiException aiException && aiException.getCode() == AiErrorCode.INVOCATION_TIMEOUT)
+                || rootCauseMessage(exception).startsWith("模型思考超过保护时长");
     }
 
     private boolean isTransientConnectionFailure(Throwable exception) {
-        String message = rootCauseMessage(exception).toLowerCase(Locale.ROOT);
-        return message.contains("connection reset") || message.contains("connection prematurely closed");
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            String message = Optional.ofNullable(cause.getMessage()).orElse("").toLowerCase(Locale.ROOT);
+            if (message.contains("connection reset") || message.contains("connection prematurely closed")
+                    || message.contains("header parser received no bytes")) {
+                return true;
+            }
+            if (cause == cause.getCause()) {
+                break;
+            }
+        }
+        return false;
     }
 
     /** 校验每轮最终落库覆盖度，避免数组合法但全部为空或全部被过滤后仍显示完全成功。 */
@@ -890,6 +910,9 @@ public class OmAiModelingAsyncProcessor {
         String message = Optional.ofNullable(throwable.getMessage()).orElse(detail);
         String normalized = (message + " " + detail).toLowerCase(Locale.ROOT);
 
+        if (isTransientConnectionFailure(throwable)) {
+            return "模型服务连接中断：当前证据窗口重试后仍未完成，已完成阶段的结果会保留。请稍后重新解析。";
+        }
         if (normalized.contains("rejected from") || normalized.contains("task rejected")) {
             return "系统侧模型调用资源繁忙：上一轮模型请求仍在退出，新的补交或重试请求暂时无法执行。"
                     + "这不是文档内容问题，请稍后重新解析；若持续出现，请联系管理员检查模型流线程配置。";
@@ -906,9 +929,8 @@ public class OmAiModelingAsyncProcessor {
             return "系统配置问题：当前建模任务缺少可用的项目版本或模型配置，用户无需修改文档。"
                     + "请联系管理员检查配置后重新解析。具体原因：" + detail;
         }
-        if (normalized.contains("模型 json 补交超过")) {
-            return "模型服务输出超时：本轮原请求没有完成可校验的结构化输出，格式补交也超过等待时限，"
-                    + "且没有可安全保存的完整候选。这不是文件解析失败；此前完成阶段的结果会保留。"
+        if (normalized.contains("模型 json 补交超过") || isModelInvocationTimeout(throwable)) {
+            return "模型服务输出超时：当前证据窗口未能在等待时限内返回完整结果，此前完成阶段的结果会保留。"
                     + "请稍后重新解析，若重复出现请联系管理员检查模型响应速度。具体原因：" + detail;
         }
         if (normalized.contains("模型") || normalized.contains("json")
@@ -1482,7 +1504,7 @@ public class OmAiModelingAsyncProcessor {
     /** 流式调用模型，页面实时展示思考过程；缺少最终 JSON 时自动追加一次结构化收敛请求。 */
     private String streamModelResponse(AiChatRequest request, OmAiExtractionRoundEnum round,
                                        String modelName, int progress, String batchName,
-                                       boolean retryOnEmptyDisconnect) {
+                                       boolean canSplitWindow, boolean retryOnEmptyDisconnect) {
         StringBuilder content = new StringBuilder();
         StringBuilder modelReasoning = new StringBuilder();
         Long streamingStageId = currentStageId.get();
@@ -1497,47 +1519,49 @@ public class OmAiModelingAsyncProcessor {
         int[] lastReasoningLength = {-1};
         long startedAt = System.currentTimeMillis();
         long maxStreamMillis = streamMaxMillis();
+        int reasoningLimit = reasoningMaxChars();
         long firstChunkWaitMillis = Math.max(10000L, maxStreamMillis / 6);
         long idleWaitMillis = Math.max(15000L, maxStreamMillis / 4);
         long[] lastChunkAt = {startedAt};
         AtomicBoolean receivedChunk = new AtomicBoolean(false);
         AtomicBoolean cancelled = new AtomicBoolean(false);
-        CompletableFuture<Void> streamFuture = null;
         RuntimeException streamFailure = null;
+        FutureTask<Void> streamFuture = new FutureTask<>(() -> chatService.stream(request, chunk -> {
+            if (cancelled.get()) return;
+            long now = System.currentTimeMillis();
+            receivedChunk.set(true);
+            lastChunkAt[0] = now;
+            if (chunk.content() != null && !chunk.content().isEmpty()) {
+                content.append(chunk.content());
+            }
+            boolean showThinking = !chatService.isThinkingUnsupported(request.model());
+            if (showThinking && chunk.reasoningContent() != null && !chunk.reasoningContent().isEmpty()) {
+                modelReasoning.append(chunk.reasoningContent());
+            }
+            boolean streamChanged = content.length() != lastContentLength[0]
+                    || modelReasoning.length() != lastReasoningLength[0];
+            if (!chunk.finished() && (!streamChanged || now - lastUpdateTime[0] < 1000L)) {
+                return;
+            }
+            String analysisProcess = showThinking ? extractStreamingJsonString(content.toString(), "analysisProcess") : "";
+            String currentReasoning = showThinking
+                    ? composeVisibleReasoning(modelReasoning.toString(), analysisProcess, reasoningLimit) : "";
+            applyStageProgress(streamingStage, progress,
+                    !showThinking ? "正在分析" + batchName + "。" : analysisProcess.isBlank()
+                            ? "正在分析" + batchName + "，模型思考过程正在流式输出。"
+                            : "正在分析" + batchName + "，结构化分析过程正在流式输出。",
+                    modelName, null, modelReasoning.length() + content.length());
+            if (showThinking) {
+                streamingStage.setReasoningContent(joinReasoning(
+                        previousReasoning, batchName, currentReasoning, reasoningLimit));
+            }
+            streamPublisher.publishStage(streamingStage);
+            lastUpdateTime[0] = now;
+            lastContentLength[0] = content.length();
+            lastReasoningLength[0] = modelReasoning.length();
+        }), null);
         try {
-            streamFuture = CompletableFuture.runAsync(() -> chatService.stream(request, chunk -> {
-                if (cancelled.get()) return;
-                long now = System.currentTimeMillis();
-                receivedChunk.set(true);
-                lastChunkAt[0] = now;
-                if (chunk.content() != null && !chunk.content().isEmpty()) {
-                    content.append(chunk.content());
-                }
-                boolean showThinking = !chatService.isThinkingUnsupported(request.model());
-                if (showThinking && chunk.reasoningContent() != null && !chunk.reasoningContent().isEmpty()) {
-                    modelReasoning.append(chunk.reasoningContent());
-                }
-                boolean streamChanged = content.length() != lastContentLength[0]
-                        || modelReasoning.length() != lastReasoningLength[0];
-                if (!chunk.finished() && (!streamChanged || now - lastUpdateTime[0] < 1000L)) {
-                    return;
-                }
-                String analysisProcess = showThinking ? extractStreamingJsonString(content.toString(), "analysisProcess") : "";
-                String currentReasoning = showThinking
-                        ? composeVisibleReasoning(modelReasoning.toString(), analysisProcess) : "";
-                applyStageProgress(streamingStage, progress,
-                        !showThinking ? "正在分析" + batchName + "。" : analysisProcess.isBlank()
-                                ? "正在分析" + batchName + "，模型思考过程正在流式输出。"
-                                : "正在分析" + batchName + "，结构化分析过程正在流式输出。",
-                        modelName, null, modelReasoning.length() + content.length());
-                if (showThinking) {
-                    streamingStage.setReasoningContent(joinReasoning(previousReasoning, batchName, currentReasoning));
-                }
-                streamPublisher.publishStage(streamingStage);
-                lastUpdateTime[0] = now;
-                lastContentLength[0] = content.length();
-                lastReasoningLength[0] = modelReasoning.length();
-            }), streamExecutor);
+            streamExecutor.execute(streamFuture);
             while (!streamFuture.isDone()) {
                 long now = System.currentTimeMillis();
                 if (!receivedChunk.get() && now - startedAt > firstChunkWaitMillis) {
@@ -1567,9 +1591,7 @@ public class OmAiModelingAsyncProcessor {
             streamFailure = exception;
         } finally {
             cancelled.set(true);
-            if (streamFuture != null && !streamFuture.isDone()) {
-                streamFuture.cancel(true);
-            }
+            streamFuture.cancel(true);
         }
         log.info("AI 建模模型主请求结束，round={}, batch={}, elapsedMs={}, reasoningChars={}, contentChars={}, failure={}",
                 round.getCode(), batchName, System.currentTimeMillis() - startedAt,
@@ -1578,7 +1600,8 @@ public class OmAiModelingAsyncProcessor {
         if (supportsThinking()) {
             String finalVisibleReasoning = joinReasoning(previousReasoning, batchName,
                     composeVisibleReasoning(modelReasoning.toString(),
-                            extractStreamingJsonString(content.toString(), "analysisProcess")));
+                            extractStreamingJsonString(content.toString(), "analysisProcess"), reasoningLimit),
+                    reasoningLimit);
             updateStageReasoning(streamingStageId, streamingStage, finalVisibleReasoning);
         }
         String result = removeThinkContent(content.toString());
@@ -1590,9 +1613,9 @@ public class OmAiModelingAsyncProcessor {
             log.info("模型候选数组完整，仅尾部分析字段被截断，已本地修复，batch={}", batchName);
             return locallyRepaired;
         }
-        if (result.isBlank() && streamFailure != null
-                && (isContextLengthFailure(streamFailure)
-                    || (retryOnEmptyDisconnect && isTransientConnectionFailure(streamFailure)))) {
+        if (streamFailure != null && ((canSplitWindow && isModelInvocationTimeout(streamFailure))
+                || (result.isBlank() && (isContextLengthFailure(streamFailure)
+                    || (retryOnEmptyDisconnect && isTransientConnectionFailure(streamFailure)))))) {
             throw streamFailure;
         }
         updateStageProgress(streamingStageId, streamingStage, progress,
@@ -1613,7 +1636,7 @@ public class OmAiModelingAsyncProcessor {
     /**
      * 组合页面可见的模型思考流和结构化分析过程。
      */
-    private String composeVisibleReasoning(String modelReasoning, String analysisProcess) {
+    private String composeVisibleReasoning(String modelReasoning, String analysisProcess, int reasoningLimit) {
         String reasoning = Optional.ofNullable(modelReasoning).orElse("").trim();
         String analysis = Optional.ofNullable(analysisProcess).orElse("").trim();
         if (reasoning.isBlank() && analysis.isBlank()) {
@@ -1622,10 +1645,11 @@ public class OmAiModelingAsyncProcessor {
         if (reasoning.isBlank()) {
             return "【分析过程】\n" + analysis;
         }
+        int visibleReasoningLimit = Math.max(3000, reasoningLimit * 2 / 5);
         if (analysis.isBlank()) {
-            return "【模型思考过程】\n" + trim(reasoning, visibleReasoningMaxChars());
+            return "【模型思考过程】\n" + trim(reasoning, visibleReasoningLimit);
         }
-        return "【模型思考过程】\n" + trim(reasoning, visibleReasoningMaxChars())
+        return "【模型思考过程】\n" + trim(reasoning, visibleReasoningLimit)
                 + "\n\n【分析过程】\n" + analysis;
     }
 
@@ -1676,14 +1700,15 @@ public class OmAiModelingAsyncProcessor {
         long maxRecoveryMillis = recoveryTimeoutMillis();
         long idleWaitMillis = Math.max(15000L, maxRecoveryMillis / 4);
         long[] lastChunkAt = {startedAt};
-        CompletableFuture<Void> future = CompletableFuture.runAsync(() -> chatService.stream(request, chunk -> {
+        FutureTask<Void> future = new FutureTask<>(() -> chatService.stream(request, chunk -> {
             if (chunk.content() != null && !chunk.content().isEmpty()) {
                 content.append(chunk.content());
                 receivedChunk.set(true);
                 lastChunkAt[0] = System.currentTimeMillis();
             }
-        }), streamExecutor);
+        }), null);
         try {
+            streamExecutor.execute(future);
             while (!future.isDone()) {
                 long now = System.currentTimeMillis();
                 // 结构化输出可能在供应商完成整个 JSON 校验后才返回首个分片，
@@ -1817,16 +1842,20 @@ public class OmAiModelingAsyncProcessor {
 
     /** 合并当前阶段中多个模型调用批次的真实思考过程。 */
     private String joinReasoning(String previous, String batchName, String current) {
+        return joinReasoning(previous, batchName, current, reasoningMaxChars());
+    }
+
+    private String joinReasoning(String previous, String batchName, String current, int reasoningLimit) {
         if (current == null || current.isBlank()) {
             return Optional.ofNullable(previous).orElse("");
         }
         String prefix = previous == null || previous.isBlank() ? "" : previous + "\n\n";
         String combined = prefix + "【" + batchName + "】\n" + current;
-        if (combined.length() <= reasoningMaxChars()) {
+        if (combined.length() <= reasoningLimit) {
             return combined;
         }
         return "【较早的思考过程已省略，仅保留最近内容】\n"
-                + tail(combined, reasoningMaxChars());
+                + tail(combined, reasoningLimit);
     }
 
     /**
@@ -2934,20 +2963,20 @@ public class OmAiModelingAsyncProcessor {
 
     /** 保持模型输入预算至少为 8000 字符。 */
     private int inputMaxChars() {
-        return Math.max(8000, modelApiService.getSystemModelConfig().getModelingInputMaxChars());
+        return Math.max(8000, taskModelConfig.get().getModelingInputMaxChars());
     }
 
     /** 证据窗口不超过输入预算的一半，且至少为 3000 字符。 */
     private int evidenceWindowMaxChars() {
-        return Math.max(3000, Math.min(modelApiService.getSystemModelConfig().getEvidenceWindowMaxChars(), inputMaxChars() / 2));
+        return Math.max(3000, Math.min(taskModelConfig.get().getEvidenceWindowMaxChars(), inputMaxChars() / 2));
     }
 
     private int thinkingTokenBudget() {
-        return Math.max(0, modelApiService.getSystemModelConfig().getThinkingTokenBudget());
+        return Math.max(0, taskModelConfig.get().getThinkingTokenBudget());
     }
 
     private int reasoningMaxChars() {
-        return Math.max(5000, modelApiService.getSystemModelConfig().getReasoningMaxChars());
+        return Math.max(5000, taskModelConfig.get().getReasoningMaxChars());
     }
 
     private int candidateContextMaxChars() {
@@ -2958,13 +2987,9 @@ public class OmAiModelingAsyncProcessor {
         return Math.max(2000, evidenceWindowMaxChars() * 2 / 3);
     }
 
-    private int visibleReasoningMaxChars() {
-        return Math.max(3000, reasoningMaxChars() * 2 / 5);
-    }
-
     private long streamMaxMillis() {
         java.time.Duration effectiveTimeout = java.time.Duration.ofSeconds(
-                modelApiService.getSystemModelConfig().getStreamTimeoutSeconds());
+                taskModelConfig.get().getStreamTimeoutSeconds());
         if (effectiveTimeout == null || effectiveTimeout.isZero() || effectiveTimeout.isNegative()) {
             throw new IllegalStateException("系统模型配置的流式调用超时必须为正数");
         }

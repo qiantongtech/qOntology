@@ -26,8 +26,7 @@ package tech.qiantong.qontology.ai.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-import java.time.Duration;
-import java.util.LinkedHashMap;
+  import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -38,49 +37,9 @@ import java.util.Map;
  */
 @ConfigurationProperties("qontology.ai")
 public class AiProperties {
-    private boolean enabled = true;
-    private Duration timeout = Duration.ofSeconds(180);
-    /** 同步 HTTP 读取预算应小于治理超时，为取消和异常处理留出时间。 */
-    private Duration httpReadTimeout = Duration.ofSeconds(150);
-    private int maxAttempts = 2;
     private String vectorStore;
     private Weaviate weaviate = new Weaviate();
     private Map<String, Model> models = new LinkedHashMap<>();
-
-    public boolean isEnabled() {
-        return enabled;
-    }
-
-    public void setEnabled(boolean enabled) {
-        this.enabled = enabled;
-    }
-
-    public Duration getTimeout() {
-        return timeout;
-    }
-
-    public void setTimeout(Duration timeout) {
-        this.timeout = timeout;
-    }
-
-    public Duration getHttpReadTimeout() {
-        return httpReadTimeout;
-    }
-
-    public void setHttpReadTimeout(Duration httpReadTimeout) {
-        if (httpReadTimeout == null || httpReadTimeout.isNegative() || httpReadTimeout.isZero()) {
-            throw new IllegalArgumentException("httpReadTimeout 必须为正数");
-        }
-        this.httpReadTimeout = httpReadTimeout;
-    }
-
-    public int getMaxAttempts() {
-        return maxAttempts;
-    }
-
-    public void setMaxAttempts(int maxAttempts) {
-        this.maxAttempts = maxAttempts;
-    }
 
     public Map<String, Model> getModels() {
         return models;

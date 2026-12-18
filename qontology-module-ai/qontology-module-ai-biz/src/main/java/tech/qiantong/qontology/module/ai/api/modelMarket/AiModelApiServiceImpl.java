@@ -30,6 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Propagation;
 import tech.qiantong.qontology.ai.api.model.AiModelRef;
+import tech.qiantong.qontology.module.ai.dal.enums.AiModelTypeEnum;
 import tech.qiantong.qontology.module.ai.service.modelMarket.IAiModelService;
 
 /**
@@ -70,6 +71,11 @@ public class AiModelApiServiceImpl implements IAiModelApiService {
     @Override
     public AiModelRef getDefaultEmbeddingModelRef() {
         return aiModelService.getDefaultEmbeddingModelRef();
+    }
+
+    @Override
+    public AiModelRef resolveChatModelRef(Long modelId) {
+        return aiModelService.resolveEnabledModelRef(modelId, AiModelTypeEnum.CHAT.getType());
     }
 
 }

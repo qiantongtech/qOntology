@@ -173,6 +173,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
 
 <script setup name="BasicFile">
 import { getCurrentInstance, reactive, ref, onMounted } from "vue";
+import { saveAs } from "file-saver";
 import csvIcon from "@/assets/images/file-types/CSV.svg";
 import docxIcon from "@/assets/images/file-types/DOCX.svg";
 import htmlIcon from "@/assets/images/file-types/HTML.svg";
@@ -445,25 +446,31 @@ function isImage(suffix) {
   );
 }
 
+/** 预览和下载使用同一个文件资源地址。 */
+function getFileResourceUrl(filePath) {
+  const path = filePath.trim();
+  if (/^https?:\/\//i.test(path)) {
+    return path;
+  }
+  const apiBase = import.meta.env.VITE_APP_BASE_API.replace(/\/+$/, "");
+  const resourcePath = "/" + path.replace(/^\/+/, "");
+  return apiBase + (resourcePath.startsWith("/profile/") ? "" : "/profile") + resourcePath;
+}
+
 /** 预览按钮操作 */
 function handlePreview(row) {
-  if (!row.filePath) {
+  if (!row.filePath?.trim()) {
     proxy.$modal.msgError("文件地址为空，无法预览");
     return;
   }
 
+  const url = getFileResourceUrl(row.filePath);
   if (isImage(row.fileSuffix)) {
-    const url = row.filePath.startsWith("http")
-      ? row.filePath
-      : import.meta.env.VITE_APP_BASE_API + row.filePath;
     imageViewerList.value = [url];
     imageViewerVisible.value = true;
   } else {
-    // 使用公开预览接口，拼接文件名以帮助 kkFileView 识别类型
-    const fileName = row.filePath.substring(row.filePath.lastIndexOf("/") + 1);
-    const previewUrl =
-      "/model/modelDataFile/public/preview/" + row.id + "/" + fileName;
-    filePreview(previewUrl);
+    const isOfficeDocument = /\.(?:docx?|xlsx?)(?:[?#]|$)/i.test(url);
+    filePreview(url, isOfficeDocument ? { officePreviewType: "pdf" } : undefined);
   }
 }
 
@@ -474,28 +481,25 @@ function closeImageViewer() {
 }
 
 /** 下载按钮操作 */
-function handleDownload(row) {
-  if (!row.filePath) {
+async function handleDownload(row) {
+  if (!row.filePath?.trim()) {
     proxy.$modal.msgError("文件地址为空，无法下载");
     return;
   }
-  const name = row.fileName || "下载文件";
-  const url = import.meta.env.VITE_APP_BASE_API + row.filePath;
-
-  fetch(url)
-    .then((res) => res.blob())
-    .then((blob) => {
-      const link = document.createElement("a");
-      link.href = window.URL.createObjectURL(blob);
-      link.download = name;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(link.href);
-    })
-    .catch(() => {
-      proxy.$modal.msgError("下载失败");
-    });
+  try {
+    const response = await fetch(getFileResourceUrl(row.filePath));
+    const contentType = response.headers.get("Content-Type") || "";
+    if (contentType.includes("application/json")) {
+      const result = await response.json();
+      throw new Error(result.msg || "服务器未返回文件");
+    }
+    if (!response.ok) {
+      throw new Error(response.status === 404 ? "找不到原文件" : "无法获取原文件");
+    }
+    saveAs(await response.blob(), row.fileName || "下载文件");
+  } catch (error) {
+    proxy.$modal.msgError("下载失败，" + error.message);
+  }
 }
 
 // 文件列表由公共表格首次挂载时自动加载，此处只初始化分类树。

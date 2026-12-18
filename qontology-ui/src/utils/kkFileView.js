@@ -44,20 +44,24 @@ const height = screenHeight * 0.7;
 const left = (screenWidth - width) / 2;
 const top = (screenHeight - height) / 2;
 
-export const filePreview = (fileUrl) => {
+export const filePreviewUrl = (fileUrl, { officePreviewType } = {}) => {
+    const params = new URLSearchParams({ url: base64Encode(getFileSourceUrl(fileUrl)) });
+    if (officePreviewType) {
+        params.set('officePreviewType', officePreviewType);
+    }
+    return `${getFileViewBaseUrl()}/onlinePreview?${params}`;
+};
+
+export const filePreview = (fileUrl, options) => {
     // 打开新窗口并居中
     const newWindow = window.open(
-        getFileViewBaseUrl() + '/onlinePreview?url=' + base64Encode(getFileSourceUrl(fileUrl)),
+        filePreviewUrl(fileUrl, options),
         '',
         `scrollbars=yes, width=${width}, height=${height}, top=${top}, left=${left}`
     );
     if (newWindow && window.focus) {
         newWindow.focus();
     }
-};
-
-export const filePreviewUrl = (fileUrl) => {
-    return getFileViewBaseUrl() + '/onlinePreview?url=' + base64Encode(getFileSourceUrl(fileUrl));
 };
 
 function base64Encode(str) {
