@@ -72,7 +72,14 @@ public class AppExtractionModelService {
     public JSONObject extract(String ttl, String segment) {
         String schema = compactSchema(ttl);
         String prompt = buildPrompt(schema);
-        AiModelRef model = modelApiService.getDefaultChatModelRef();
+        AiModelRef model;
+        try {
+            model = modelApiService.getDefaultChatModelRef();
+        } catch (ServiceException exception) {
+            ServiceException failure = new ServiceException("模型配置问题，" + exception.getMessage());
+            failure.initCause(exception);
+            throw failure;
+        }
         log.info("开始知识抽取，模型={}，原本体字符数={}，压缩后字符数={}，文本字符数={}，请求字符数={}",
                 model.modelName(), ttl.length(), schema.length(), segment.length(), prompt.length() + segment.length());
         AiChatRequest request = new AiChatRequest(
@@ -81,7 +88,7 @@ public class AppExtractionModelService {
                 0.7, null, Map.of("enable_thinking", false));
         AiChatResponse response = aiChatService.chat(request);
         if (response == null || StringUtils.isBlank(response.content())) {
-            throw new ServiceException("大模型未返回抽取结果");
+            throw new ServiceException("模型问题，大模型未返回抽取结果");
         }
         log.info("大模型抽取完成，平台={}，模型={}，耗时={}ms",
                 response.providerCode(), response.modelName(), response.durationMillis());

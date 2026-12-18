@@ -25,10 +25,12 @@
 package tech.qiantong.qontology.ai.config;
 
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.convert.DurationStyle;
 import org.springframework.context.annotation.Bean;
 import org.springframework.web.reactive.function.client.WebClient;
 import io.weaviate.client.Config;
@@ -71,8 +73,17 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 @AutoConfiguration
 @EnableConfigurationProperties(AiProperties.class)
-@ConditionalOnProperty(prefix = "qontology.ai", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "qontology.ai", name = "enabled", havingValue = "true")
 public class AiAutoConfiguration {
+    @Value("${qontology.ai.timeout}")
+    private String timeout;
+
+    @Value("${qontology.ai.http-read-timeout}")
+    private String httpReadTimeout;
+
+    @Value("${qontology.ai.max-attempts}")
+    private int maxAttempts;
+
     @Bean
     @ConditionalOnMissingBean
     AiModelConfigProvider aiModelConfigProvider(AiProperties properties) {
@@ -85,8 +96,8 @@ public class AiAutoConfiguration {
     }
 
     @Bean
-    AiProviderAdapter tongYiProviderAdapter(ObjectProvider<WebClient.Builder> builders, AiProperties properties) {
-        return new TongYiProviderAdapter(builders, properties.getHttpReadTimeout());
+    AiProviderAdapter tongYiProviderAdapter(ObjectProvider<WebClient.Builder> builders) {
+        return new TongYiProviderAdapter(builders, DurationStyle.detectAndParse(httpReadTimeout));
     }
 
     @Bean
@@ -117,9 +128,8 @@ public class AiAutoConfiguration {
     @Bean
     GovernedInvocationExecutor governedInvocationExecutor(
             ExecutorService aiInvocationExecutorService,
-            AiProperties properties,
             ObjectProvider<AiInvocationObserver> observers) {
-        AiRuntimePolicy policy = new AiRuntimePolicy(properties.getTimeout(), properties.getMaxAttempts());
+        AiRuntimePolicy policy = new AiRuntimePolicy(DurationStyle.detectAndParse(timeout), maxAttempts);
         return new GovernedInvocationExecutor(aiInvocationExecutorService, policy,
                 new CompositeAiInvocationObserver(observers.orderedStream().toList()));
     }

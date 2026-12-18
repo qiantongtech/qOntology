@@ -24,14 +24,18 @@
 
 package tech.qiantong.qontology.module.app.service.appUnstructTask.impl;
 
+import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONObject;
-import tech.qiantong.qontology.module.app.service.extraction.ExtractionTypeColors;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.exception.ExceptionUtils;
+import org.apache.tika.exception.TikaException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tech.qiantong.qontology.ai.core.exception.AiException;
+import tech.qiantong.qontology.ai.enums.AiErrorCode;
 import tech.qiantong.qontology.common.exception.ServiceException;
 import tech.qiantong.qontology.common.utils.FileReader;
 import tech.qiantong.qontology.common.utils.StringUtils;
@@ -55,14 +59,22 @@ import tech.qiantong.qontology.module.app.service.appUnstructTask.IAppUnstructTa
 import tech.qiantong.qontology.module.app.service.appUnstructTaskDocRel.IAppUnstructTaskDocRelService;
 import tech.qiantong.qontology.module.app.service.appUnstructTaskText.IAppUnstructTaskTextService;
 import tech.qiantong.qontology.module.app.service.extraction.AppExtractionModelService;
+import tech.qiantong.qontology.module.app.service.extraction.ExtractionTypeColors;
 import tech.qiantong.qontology.module.app.service.neo4j.AppNeo4jService;
 import tech.qiantong.qontology.module.basic.api.dto.file.BasicFileRespDTO;
 import tech.qiantong.qontology.module.basic.api.service.file.IBasicFileApiService;
 import tech.qiantong.qontology.redis.service.IRedisService;
 
 import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.net.URI;
+import java.net.SocketTimeoutException;
+import java.nio.file.FileSystemException;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -274,13 +286,15 @@ public class AppUnstructTaskServiceImpl extends ServiceImpl<AppUnstructTaskMappe
             appUnstructTaskMapper.updateAppUnstructTask(unstructTaskDO);
             appTaskLogService.endInvoke(logId, AppLogStatusEnum.SUCCESS, "");
         } catch (Exception exception) {
+            log.error("非结构化抽取失败，taskId={}", taskId, exception);
+            String message = exception instanceof ExtractionFailure || exception instanceof ServiceException
+                    ? exception.getMessage() : "非结构化抽取执行失败，请联系管理员查看日志";
             unstructTaskDO.setStatus(AppTaskStatus.ERROR.getValue());
             unstructTaskDO.setLastExecuteTime(new Date());
             unstructTaskDO.setExecuteDuration((int) (System.currentTimeMillis() - startedAt)/1000);
             appUnstructTaskMapper.updateAppUnstructTask(unstructTaskDO);
-            appTaskLogService.recordStep(logId, exception.getMessage());
-            appTaskLogService.endInvoke(logId, AppLogStatusEnum.FAIL, exception.getMessage());
-            log.error("非结构化抽取失败，taskId={}", taskId, exception);
+            appTaskLogService.recordStep(logId, message);
+            appTaskLogService.endInvoke(logId, AppLogStatusEnum.FAIL, message);
         }
 
     }
@@ -294,10 +308,10 @@ public class AppUnstructTaskServiceImpl extends ServiceImpl<AppUnstructTaskMappe
      */
     private void execTaskByModel(AppUnstructTaskDO unstructTaskDO,
                                  List<AppUnstructTaskDocRelDO> docRelDOList,
-                                 Long logId) throws Exception {
-        String ttl = FileReader.safeReadFile(resolveFilePath(unstructTaskDO.getTtlFilePath()));
-        if (StringUtils.isBlank(ttl)) {
-            throw new ServiceException("TTL文件为空，无法执行抽取");
+                                 Long logId) {
+        String ttl = readExtractionFile(unstructTaskDO.getTtlFilePath(), "本体 TTL 文件");
+        if (docRelDOList.isEmpty()) {
+            throw new ExtractionFailure("文件问题，任务没有关联抽取文件", null);
         }
         Map<String, ExtractionTypeColors.TypeStyle> typeStyles = ExtractionTypeColors.parse(ttl);
         List<Long> docIdList = docRelDOList.stream()
@@ -308,28 +322,31 @@ public class AppUnstructTaskServiceImpl extends ServiceImpl<AppUnstructTaskMappe
 
         appNeo4jService.deleteUnstructExtraction(unstructTaskDO.getId());
         appUnstructTaskTextService.removeByTaskId(unstructTaskDO.getId());
-        for (AppUnstructTaskDocRelDO docRelDO : docRelDOList) {
+        for (int fileIndex = 0; fileIndex < docRelDOList.size(); fileIndex++) {
+            AppUnstructTaskDocRelDO docRelDO = docRelDOList.get(fileIndex);
+            String fileLabel = "第" + (fileIndex + 1) + "个文件";
+            if (StringUtils.isNotBlank(docRelDO.getDocName())) {
+                fileLabel += "（" + docRelDO.getDocName() + "）";
+            }
             BasicFileRespDTO document = documentMap.get(docRelDO.getDocId());
             if (document == null) {
-                throw new ServiceException("关联文件不存在：" + docRelDO.getDocName());
-            }
-            String fileText = FileReader.safeReadFile(resolveFilePath(document.getFilePath()));
-            if (StringUtils.isBlank(fileText)) {
-                appTaskLogService.recordStep(logId, "抽取文件为空，抽取完成");
-                continue;
+                throw new ExtractionFailure("文件问题，" + fileLabel + "的关联记录不存在或已删除", null);
             }
 
+            String fileText = readExtractionFile(document.getFilePath(), fileLabel);
             List<String> segments = FileReader.splitText2(fileText, 3000, "\n\n");
-            for (String segment : segments) {
+            for (int segmentIndex = 0; segmentIndex < segments.size(); segmentIndex++) {
+                String segment = segments.get(segmentIndex);
                 if (StringUtils.isBlank(segment)) {
+                    // 跳过无有效文本的分段。
                     continue;
                 }
-                int paragraphIndex = segments.indexOf(segment) + 1;
-                int fileIndex = docRelDOList.indexOf(docRelDO) + 1;
-                String step = "开始抽取第" + fileIndex + "个文件的第" + paragraphIndex + "个分段";
+                int paragraphIndex = segmentIndex + 1;
+                String segmentLabel = fileLabel + "的第" + paragraphIndex + "个分段";
+                String step = "开始抽取" + segmentLabel;
                 appTaskLogService.recordStep(logId, step);
 
-                JSONObject result = extractionModelService.extract(ttl, segment);
+                JSONObject result = extractSegment(ttl, segment, segmentLabel);
                 ExtractionTypeColors.apply(result, typeStyles);
                 log.info("非结构化抽取标准结果：{}", result.toJSONString());
                 Long textId = saveTaskText(
@@ -340,6 +357,65 @@ public class AppUnstructTaskServiceImpl extends ServiceImpl<AppUnstructTaskMappe
                         unstructTaskDO.getId(), docRelDO.getDocId(), paragraphIndex, textId, result);
                 appTaskLogService.recordStep(logId, step + "，调用大模型抽取完成");
             }
+        }
+    }
+
+    private String readExtractionFile(String storageAddress, String fileLabel) {
+        Path path;
+        try {
+            path = Path.of(resolveFilePath(storageAddress));
+        } catch (ServiceException | IllegalArgumentException exception) {
+            String reason = exception instanceof ServiceException ? exception.getMessage() : "文件存储地址不合法";
+            throw new ExtractionFailure("文件问题，" + fileLabel + "：" + reason, exception);
+        }
+        try {
+            BasicFileAttributes attributes = Files.readAttributes(path, BasicFileAttributes.class);
+            if (!attributes.isRegularFile() || !Files.isReadable(path)) {
+                throw new ExtractionFailure("文件问题，" + fileLabel + "无法读取", null);
+            }
+            if (attributes.size() == 0) {
+                throw new ExtractionFailure("文件问题，" + fileLabel + "为空文件", null);
+            }
+        } catch (NoSuchFileException exception) {
+            throw new ExtractionFailure("文件问题，" + fileLabel + "在存储中不存在", exception);
+        } catch (IOException | SecurityException exception) {
+            throw new ExtractionFailure("文件问题，" + fileLabel + "无法读取", exception);
+        }
+
+        String text;
+        try {
+            text = FileReader.safeReadFile(path.toFile());
+        } catch (FileNotFoundException | FileSystemException | SecurityException exception) {
+            throw new ExtractionFailure("文件问题，" + fileLabel + "无法读取", exception);
+        } catch (TikaException | IOException exception) {
+            throw new ExtractionFailure("解析问题，" + fileLabel + "解析失败，请检查文件是否损坏或加密", exception);
+        }
+        if (StringUtils.isBlank(text)) {
+            throw new ExtractionFailure("解析问题，" + fileLabel + "未解析出可抽取的文本", null);
+        }
+        return text;
+    }
+
+    private JSONObject extractSegment(String ttl, String segment, String segmentLabel) {
+        try {
+            return extractionModelService.extract(ttl, segment);
+        } catch (AiException exception) {
+            String reason = switch (exception.getCode()) {
+                case MODEL_CONFIG_NOT_FOUND, PROVIDER_NOT_FOUND, CAPABILITY_NOT_SUPPORTED -> "请检查默认对话模型配置";
+                case INVALID_REQUEST -> "模型请求参数无效";
+                case INVOCATION_TIMEOUT -> "模型调用超时";
+                default -> ExceptionUtils.indexOfType(exception, SocketTimeoutException.class) >= 0
+                        ? "模型连接或读取响应超时" : "模型供应商调用失败，请查看后台日志";
+            };
+            throw new ExtractionFailure("模型问题，" + segmentLabel + "：" + reason, exception);
+        } catch (JSONException exception) {
+            throw new ExtractionFailure("模型问题，" + segmentLabel + "返回的抽取结果格式无效", exception);
+        }
+    }
+
+    private static final class ExtractionFailure extends RuntimeException {
+        private ExtractionFailure(String message, Throwable cause) {
+            super(message, cause);
         }
     }
 

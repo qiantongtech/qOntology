@@ -46,6 +46,9 @@ public interface IAiModelApiService {
 
     AiModelRef getDefaultChatModelRef();
 
+    /** 解析已从系统配置中读取的对话模型 ID。 */
+    AiModelRef resolveChatModelRef(Long modelId);
+
     AiModelRef getDefaultEmbeddingModelRef();
 
 

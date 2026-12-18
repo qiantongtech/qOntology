@@ -29,9 +29,9 @@ qontology:
     # 单次调用超时时间
     timeout: 180s
     # 通义同步 HTTP 读取超时，小于治理预算，避免两层同时超时
-    http-read-timeout: 150s
+    http-read-timeout: 180s
     # 最大调用次数（含首次）；长耗时抽取不自动重复提交
-    max-attempts: 1
+    max-attempts: 2
     # 向量存储类型：memory 内存存储（开发环境默认）、weaviate
     vector-store: weaviate
     # Weaviate 向量存储配置（vector-store=weaviate 时生效）
