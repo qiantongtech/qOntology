@@ -549,14 +549,12 @@ function handleDelete(row) {
     .confirm(
       `可删除${deletableRows.length}个，不可删除${undeletableCount}个，是否删除可删除部分？`
     )
-    .then(function () {
+    .then(async () => {
       if (!deletableIds.length) {
         proxy.$modal.msgWarning("无可删除的数据");
         return;
       }
-      return delType(deletableIds);
-    })
-    .then(() => {
+      await delType(deletableIds);
       getList();
       proxy.$modal.msgSuccess("删除成功");
     })
