@@ -27,6 +27,8 @@ package tech.qiantong.qontology.neo4j.utils;
 import tech.qiantong.qontology.neo4j.core.domain.Neo4jCondition;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -43,6 +45,50 @@ import java.util.Map;
  **/
 public class Utils {
 
+    private static final DateTimeFormatter PROPERTY_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    /** 保留 MERGE 属性原有的存储格式，并转换驱动不直接支持的类型。 */
+    public static Object toMergePropertyValue(Object value) {
+        if (value instanceof Date date) {
+            return formatPropertyDate(date);
+        }
+        if (value instanceof LocalDateTime dateTime) {
+            return dateTime.format(PROPERTY_DATE_FORMAT);
+        }
+        if (value instanceof BigInteger integer) {
+            return integer.longValueExact();
+        }
+        if (value instanceof BigDecimal decimal) {
+            if (decimal.scale() == 0) {
+                return decimal.longValueExact();
+            }
+            return decimal.doubleValue();
+        }
+        if (value instanceof Map<?, ?> map) {
+            return formatPropertyMap(map);
+        }
+        if (value instanceof Collection<?> values) {
+            return values.isEmpty() ? null : values.stream().map(Utils::toMergePropertyValue).toList();
+        }
+        return value;
+    }
+
+    private static String formatPropertyDate(Date date) {
+        Instant instant = Instant.ofEpochMilli(date.getTime());
+        return instant.atZone(ZoneId.systemDefault()).format(PROPERTY_DATE_FORMAT);
+    }
+
+    private static String formatPropertyMap(Map<?, ?> map) {
+        if (map.isEmpty()) {
+            return "";
+        }
+        try {
+            return new ObjectMapper().writeValueAsString(map);
+        } catch (Exception exception) {
+            return "";
+        }
+    }
+
     /**
      * 判断值的类型并格式化
      * @param value
@@ -53,35 +99,14 @@ public class Utils {
         String valueString;
         if (value instanceof String) {
             valueString = "'" + value + "'";
-        } else if (value instanceof Map) {
-            // 将Map转换为JSON字符串
-            try {
-                Map<?, ?> map = (Map<?, ?>) value;
-                if (map.isEmpty() || map.size() == 0) {
-                    valueString = "''";  // 空Map返回空字符串
-                } else {
-                    ObjectMapper mapper = new ObjectMapper();
-                    String json = mapper.writeValueAsString(value);
-                    valueString = "'" + json.replace("'", "\\'") + "'";
-                }
-            } catch (Exception e) {
-                valueString = "''";
-            }
+        } else if (value instanceof Map<?, ?> map) {
+            valueString = "'" + formatPropertyMap(map).replace("'", "\\'") + "'";
         } else if (value instanceof LocalDateTime) {
             // 处理 LocalDateTime 类型
-           LocalDateTime dateTime = (LocalDateTime) value;
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-            valueString = "'" + dateTime.format(formatter) + "'";
+            LocalDateTime dateTime = (LocalDateTime) value;
+            valueString = "'" + dateTime.format(PROPERTY_DATE_FORMAT) + "'";
         } else if (value instanceof Date) {
-            // 将 Date 转换为 LocalDateTime
-            Date date = (Date) value;
-            Instant instant = date.toInstant();
-            ZoneId zoneId = ZoneId.systemDefault(); // 使用系统默认时区
-            LocalDateTime dateTime = instant.atZone(zoneId).toLocalDateTime();
-
-            // 格式化 LocalDateTime
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-            valueString = "'" + dateTime.format(formatter) + "'";
+            valueString = "'" + formatPropertyDate((Date) value) + "'";
         } else if (value instanceof Collection) {
             Collection<?> coll = (Collection<?>) value;
             if (coll.isEmpty()) {

@@ -31,6 +31,7 @@ import tech.qiantong.qontology.neo4j.core.wrapper.AbstractWrapper;
 import tech.qiantong.qontology.neo4j.utils.AnnotationProcessorUtils;
 import tech.qiantong.qontology.neo4j.utils.Utils;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -42,6 +43,8 @@ import java.util.Map;
 @Slf4j
 public abstract class AbstractCypherUpsertWrapper<T, R, Children extends AbstractCypherUpsertWrapper<T, R, Children>>
         extends AbstractWrapper<T, R, Children> {
+
+    private static final String MERGE_PROPERTIES_PARAMETER = "mergeProperties";
 
     public AbstractCypherUpsertWrapper(Class<T> entityClass) {
         super(entityClass);
@@ -90,18 +93,16 @@ public abstract class AbstractCypherUpsertWrapper<T, R, Children extends Abstrac
 
     public String mergeSql(T entity) {
         StringBuilder query = new StringBuilder("MERGE (n:" + getLabel() + getMergeClause() + ")");
+        params.remove(MERGE_PROPERTIES_PARAMETER);
 
         if (entity != null) {
             Map<String, Object> entityProperties = AnnotationProcessorUtils.getEntityProperties(entity);
-            List<String> rList = Lists.newArrayList();
+            Map<String, Object> properties = new HashMap<>();
+            collectMergeProperties(entityProperties, properties, "");
 
-            // 处理所有属性，包括展开Map
-            processProperties(entityProperties, rList, "");
-
-            if (!rList.isEmpty()) {
-                query.append(" SET n += { ");
-                query.append(String.join(", ", rList));  // 添加逗号和空格分隔
-                query.append(" }");
+            if (!properties.isEmpty()) {
+                params.put(MERGE_PROPERTIES_PARAMETER, properties);
+                query.append(" SET n += $").append(MERGE_PROPERTIES_PARAMETER);
             }
         }
         return query.toString();
@@ -110,16 +111,14 @@ public abstract class AbstractCypherUpsertWrapper<T, R, Children extends Abstrac
     /**
      * 递归处理属性，将Map展开为扁平结构
      */
-    private void processProperties(Map<String, Object> properties, List<String> resultList, String prefix) {
+    private void collectMergeProperties(Map<?, ?> properties, Map<String, Object> target, String prefix) {
         properties.forEach((key, value) -> {
-            String fullKey = getColumn(key);
-            if (value instanceof Map) {
+            String fullKey = getColumn((String) key);
+            if (value instanceof Map<?, ?> nestedProperties) {
                 // 递归处理Map，展开其内容
-                processProperties((Map<String, Object>) value, resultList, fullKey);
+                collectMergeProperties(nestedProperties, target, fullKey);
             } else {
-                // 格式化为：key: value（注意key和value之间的空格）
-                String formattedValue = Utils.getValueString(value);
-                resultList.add(prefix + fullKey + ": " + formattedValue);  // 添加空格
+                target.put(prefix + fullKey, Utils.toMergePropertyValue(value));
             }
         });
     }
