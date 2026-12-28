@@ -67,6 +67,11 @@ export default defineConfig(({ mode, command }) => {
             host: true,
             open: true,
             proxy: {
+                '/websocket': {
+                    target: 'http://localhost:8099',
+                    changeOrigin: true,
+                    ws: true
+                },
                 // https://cn.vitejs.dev/config/#server-proxy
                 '/dev-api': {
                     target: 'http://localhost:8099',

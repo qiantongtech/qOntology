@@ -31,6 +31,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.quartz.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 import tech.qiantong.qontology.common.constant.ScheduleConstants;
 import tech.qiantong.qontology.core.domain.AjaxResult;
 
@@ -87,6 +88,7 @@ import tech.qiantong.qontology.redis.service.IRedisService;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
+import tech.qiantong.qontology.module.app.service.ExtractionTaskNotifier;
 import java.text.SimpleDateFormat;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -108,6 +110,9 @@ import java.util.stream.Stream;
 @Service
 @Transactional(rollbackFor = Exception.class)
 public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, AppStructTaskDO> implements IAppStructTaskService {
+    @Resource
+    private ExtractionTaskNotifier taskNotifier;
+
     @Resource
     private AppStructTaskMapper appStructTaskMapper;
     @Resource
@@ -164,6 +169,8 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
      * @date 2025/06/18 18:04
      */
     @Override
+    // 异步线程读取任务前必须已提交执行人和状态。
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public AjaxResult executeExtraction(AppStructTaskPageReqVO appStructTask) {
         AppStructTaskDO appStructTaskDO = appStructTaskMapper.selectById(appStructTask.getId());
         if (appStructTaskDO == null) {
@@ -176,11 +183,19 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
                 || AppTaskStatus.QUEUE.getValue().equals(appStructTaskDO.getStatus())) {
             throw new ServiceException("任务已在执行或排队中");
         }
+        taskNotifier.captureOperator(appStructTaskDO);
         appStructTaskDO.setStatus(AppTaskStatus.QUEUE.getValue());
         appStructTaskMapper.updateById(appStructTaskDO);
-
-        //放入redis队列中, 按顺序 一个一个执行
-        redisService.leftPush("app_struck", String.valueOf(appStructTask.getId()));
+        taskNotifier.send(appStructTaskDO, AppTaskStatus.QUEUE, null);
+        try {
+            redisService.leftPush("app_struck", String.valueOf(appStructTask.getId()));
+        } catch (RuntimeException ex) {
+            log.error("抽取任务入队失败，taskId={}", appStructTaskDO.getId(), ex);
+            appStructTaskDO.setStatus(AppTaskStatus.ERROR.getValue());
+            appStructTaskMapper.updateById(appStructTaskDO);
+            taskNotifier.send(appStructTaskDO, AppTaskStatus.ERROR, "加入执行队列失败");
+            return AjaxResult.error("加入执行队列失败");
+        }
         CompletableFuture.runAsync(this::consumeQueue, executor);
         return AjaxResult.success("操作成功,执行中");
     }
@@ -213,20 +228,23 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
         try {
             appStructTaskDO.setStatus(AppTaskStatus.INPROGRESS.getValue());
             appStructTaskMapper.updateById(appStructTaskDO);
+            taskNotifier.send(appStructTaskDO, AppTaskStatus.INPROGRESS, null);
             appTaskLogService.recordStep(logId, "结构化抽取开始，读取表映射、属性映射和对象类型关系映射");
             this.execStructTaskInternal(taskId, AppTaskUpdateType.INCREMENTUDATE.getValue().equals(appStructTaskDO.getUpdateType()));
             appTaskLogService.recordStep(logId, "结构化实体及关系已保存到 Neo4j");
             appTaskLogService.endInvoke(logId, AppLogStatusEnum.SUCCESS, "");
+            appStructTaskDO.setStatus(AppTaskStatus.EXECUTED.getValue());
             appStructTaskDO.setLastExecuteTime(new Date());
             appStructTaskDO.setExecuteDuration((int) (System.currentTimeMillis() - startTime) / 1000);
             appStructTaskMapper.updateById(appStructTaskDO);
+            taskNotifier.send(appStructTaskDO, AppTaskStatus.EXECUTED, null);
         } catch (Exception e) {
-            e.printStackTrace();
             // 捕获异常并打印日志
             log.error("结构化任务抽取处理失败: {}", e.getMessage());
 
             appStructTaskDO.setStatus(AppTaskStatus.ERROR.getValue());
             appStructTaskMapper.updateById(appStructTaskDO);
+            taskNotifier.send(appStructTaskDO, AppTaskStatus.ERROR, failureReason(e));
             appTaskLogService.recordStep(logId, "结构化抽取失败：" + e.getMessage());
             appTaskLogService.endInvoke(logId, AppLogStatusEnum.FAIL, e.getMessage());
             appStructTaskDO.setLastExecuteTime(new Date());
@@ -235,14 +253,28 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
         }
         }
     }
-    /** 全量更新结构化抽取数据。 */
-    private void execStructTask(String taskId) {
-        execStructTaskInternal(taskId, false);
+    /** 定时任务没有请求上下文，使用已保存的执行人。 */
+    private void runScheduledTask(Integer taskId, boolean increment) {
+        AppStructTaskDO task = appStructTaskMapper.selectById(taskId);
+        if (task == null) {
+            return;
+        }
+        Date startedAt = new Date();
+        task.setStatus(AppTaskStatus.INPROGRESS.getValue());
+        appStructTaskMapper.updateById(task);
+        taskNotifier.send(task, AppTaskStatus.INPROGRESS, null);
+        try {
+            execStructTaskInternal(String.valueOf(taskId), increment);
+            taskNotifier.send(task, AppTaskStatus.EXECUTED, null);
+        } catch (RuntimeException ex) {
+            recordExecutionFailure(task, startedAt, ex);
+            taskNotifier.send(task, AppTaskStatus.ERROR, failureReason(ex));
+        }
     }
 
-    /** 增量更新结构化抽取数据。 */
-    private void execStructTaskIncrementUpdate(String taskId) {
-        execStructTaskInternal(taskId, true);
+    /** 仅向用户展示业务异常，底层查询信息保留在日志中。 */
+    private String failureReason(Exception ex) {
+        return ex instanceof ServiceException ? ex.getMessage() : "结构化抽取失败，请查看任务日志";
     }
 
     /**
@@ -1595,13 +1627,13 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
     //执行全量更新的方法
     /** 执行结构化任务全量更新。 */
     public void getAppStructTaskFullUpdate(Integer taskId) {
-        this.execStructTask(String.valueOf(taskId));
+        runScheduledTask(taskId, false);
     }
 
     //执行增量更新的方法
     /** 执行结构化任务增量更新。 */
     public void getAppStructTaskIncrementUpdate(Integer taskId){
-        this.execStructTaskIncrementUpdate(String.valueOf(taskId));
+        runScheduledTask(taskId, true);
     }
 
     //删除指定的触发器和任务
@@ -1624,6 +1656,8 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
      * @return
      */
     @Override
+    // 异步线程读取任务前必须已提交执行人和状态。
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void  runStructTask(AppStructTask appStructTask) {
         if (StringUtils.isNull(appStructTask.getTaskId())) {
             throw new IllegalArgumentException("任务ID不能为空");
@@ -1632,9 +1666,14 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
         if (ReleaseStatus.PUBLISHED.getValue().equals(appStructTaskDO.getPublishStatus())) {
             throw new RuntimeException("已发布状态不能重新执行抽取");
         }
+        if (AppTaskStatus.INPROGRESS.getValue().equals(appStructTaskDO.getStatus())
+                || AppTaskStatus.QUEUE.getValue().equals(appStructTaskDO.getStatus())) {
+            throw new ServiceException("任务已在执行或排队中");
+        }
+        taskNotifier.captureOperator(appStructTaskDO);
         appStructTaskDO.setStatus(AppTaskStatus.INPROGRESS.getValue());
         appStructTaskMapper.updateById(appStructTaskDO);
-        // ✅ 提交异步任务（不等待）
+        taskNotifier.send(appStructTaskDO, AppTaskStatus.INPROGRESS, null);
         CompletableFuture.runAsync(() -> {
             Date startTime = new Date();
             // 判断是全量更新还是增量更新
@@ -1646,8 +1685,10 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
                 } else {
                     throw new IllegalArgumentException("无效的更新类型");
                 }
+                taskNotifier.send(appStructTaskDO, AppTaskStatus.EXECUTED, null);
             } catch (RuntimeException exception) {
                 recordExecutionFailure(appStructTaskDO, startTime, exception);
+                taskNotifier.send(appStructTaskDO, AppTaskStatus.ERROR, failureReason(exception));
             }
         });
     }

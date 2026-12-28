@@ -27,6 +27,7 @@ package tech.qiantong.qontology.module.app.service.appUnstructTask.impl;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.annotation.Resource;
+import tech.qiantong.qontology.module.app.service.ExtractionTaskNotifier;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tika.exception.TikaException;
 import org.springframework.beans.factory.annotation.Value;
@@ -96,6 +97,9 @@ public class AppUnstructTaskServiceImpl extends ServiceImpl<AppUnstructTaskMappe
     private static final String QUEUE_KEY = "app_unstruck";
 
     @Resource
+    private ExtractionTaskNotifier taskNotifier;
+
+    @Resource
     private AppUnstructTaskMapper appUnstructTaskMapper;
     @Resource
     private IAppUnstructTaskDocRelService appUnstructTaskDocRelService;
@@ -144,9 +148,19 @@ public class AppUnstructTaskServiceImpl extends ServiceImpl<AppUnstructTaskMappe
             return AjaxResult.error("当前任务没有关联需要抽取的文件");
         }
 
+        taskNotifier.captureOperator(unstructTaskDO);
         unstructTaskDO.setStatus(AppTaskStatus.QUEUE.getValue());
         appUnstructTaskMapper.updateAppUnstructTask(unstructTaskDO);
-        redisService.leftPush(QUEUE_KEY, String.valueOf(taskId));
+        taskNotifier.send(unstructTaskDO, AppTaskStatus.QUEUE, null);
+        try {
+            redisService.leftPush(QUEUE_KEY, String.valueOf(taskId));
+        } catch (RuntimeException ex) {
+            log.error("抽取任务入队失败，taskId={}", unstructTaskDO.getId(), ex);
+            unstructTaskDO.setStatus(AppTaskStatus.ERROR.getValue());
+            appUnstructTaskMapper.updateAppUnstructTask(unstructTaskDO);
+            taskNotifier.send(unstructTaskDO, AppTaskStatus.ERROR, "加入执行队列失败");
+            return AjaxResult.error("加入执行队列失败");
+        }
         CompletableFuture.runAsync(this::consumeQueue, executor);
         return AjaxResult.success("操作成功，已放入队列中，当前队列排队数：" + redisService.getListSize(QUEUE_KEY));
     }
@@ -274,6 +288,7 @@ public class AppUnstructTaskServiceImpl extends ServiceImpl<AppUnstructTaskMappe
         try {
             unstructTaskDO.setStatus(AppTaskStatus.INPROGRESS.getValue());
             appUnstructTaskMapper.updateAppUnstructTask(unstructTaskDO);
+            taskNotifier.send(unstructTaskDO, AppTaskStatus.INPROGRESS, null);
             appTaskLogService.recordStep(logId, "非结构化抽取任务开始");
             List<AppUnstructTaskDocRelDO> docRelDOList = appUnstructTaskDocRelService.findByTaskId(taskId);
             execTaskByModel(unstructTaskDO, docRelDOList, logId);
@@ -282,6 +297,7 @@ public class AppUnstructTaskServiceImpl extends ServiceImpl<AppUnstructTaskMappe
             unstructTaskDO.setExecuteDuration((int) (System.currentTimeMillis() - startedAt)/1000);
             appUnstructTaskMapper.updateAppUnstructTask(unstructTaskDO);
             appTaskLogService.endInvoke(logId, AppLogStatusEnum.SUCCESS, "");
+            taskNotifier.send(unstructTaskDO, AppTaskStatus.EXECUTED, null);
         } catch (Exception exception) {
             log.error("非结构化抽取失败，taskId={}", taskId, exception);
             String message = "系统执行非结构化抽取失败，请联系管理员查看任务日志";
@@ -294,6 +310,7 @@ public class AppUnstructTaskServiceImpl extends ServiceImpl<AppUnstructTaskMappe
             unstructTaskDO.setLastExecuteTime(new Date());
             unstructTaskDO.setExecuteDuration((int) (System.currentTimeMillis() - startedAt)/1000);
             appUnstructTaskMapper.updateAppUnstructTask(unstructTaskDO);
+            taskNotifier.send(unstructTaskDO, AppTaskStatus.ERROR, message);
             appTaskLogService.recordStep(logId, message);
             appTaskLogService.endInvoke(logId, AppLogStatusEnum.FAIL, message);
         }

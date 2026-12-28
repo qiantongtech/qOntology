@@ -32,3 +32,13 @@ export function getMessageWebSocketUrl(userId, base = import.meta.env.VITE_APP_W
     url.hash = '';
     return url.href;
 }
+
+/**
+ * 仅允许打开抽取任务详情，避免直接使用消息中的任意地址。
+ * @param {object} message 站内消息
+ * @returns {string} 任务详情地址，无关联任务时返回空串
+ */
+export function getExtractionTaskUrl(message) {
+  const url = message?.entityUrl || '';
+  return /^\/app\/(structTask|unstructTask)\/detail\?taskId=\d+$/.test(url) ? url : '';
+}

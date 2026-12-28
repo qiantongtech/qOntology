@@ -43,6 +43,12 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
         <!-- 结构化抽取任务的定时更新能力 -->
         <dependency>
             <groupId>tech.qiantong</groupId>
+            <artifactId>qontology-module-system-api</artifactId>
+            <version>${qontology.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>tech.qiantong</groupId>
             <artifactId>qontology-quartz</artifactId>
             <version>${qontology.version}</version>
         </dependency>

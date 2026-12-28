@@ -51,6 +51,7 @@ public interface IMessageService extends IService<MessageDO> {
             queryWrapper.ge("DATE(create_time)", message.getStartTime()); // >= 起始时间
             queryWrapper.le("DATE(create_time)", message.getEndTime()); // <= 结束时间
         }
+        queryWrapper.orderByDesc("id");
         List<MessageDO> list = list(queryWrapper);
 
         return new PageResult(list, new PageInfo(list).getTotal());

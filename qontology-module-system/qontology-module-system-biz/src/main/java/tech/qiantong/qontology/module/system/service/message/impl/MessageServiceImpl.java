@@ -105,11 +105,9 @@ public class MessageServiceImpl  extends ServiceImpl<MessageMapper, MessageDO> i
      */
     @Override
     public Long getNum(MessagePageReqVO message) {
-        message.setDelFlag(1);
+        message.setDelFlag(0);
         QueryWrapper<MessageDO> queryWrapper = new QueryWrapper<>(MessageConvert.INSTANCE.convertToDO(message));
-        Long count = this.count(queryWrapper);
-        WebSocketMessageServer.sendMessage(message.getReceiverId().toString(), count.toString()); // 消息更新
-        return count;
+        return this.count(queryWrapper);
     }
 
     /**
@@ -119,10 +117,10 @@ public class MessageServiceImpl  extends ServiceImpl<MessageMapper, MessageDO> i
      */
     @Override
     public Boolean read(Long id) {
-        MessageDO messageDO = new MessageDO();
-        messageDO.setId(id);
-        messageDO.setHasRead(MessageHasReadEnums.YD.code);
-        boolean b = this.updateById(messageDO);
+        boolean b = this.update(new LambdaUpdateWrapper<MessageDO>()
+                .eq(MessageDO::getId, id)
+                .eq(MessageDO::getReceiverId, getLoginUser().getUserId())
+                .set(MessageDO::getHasRead, MessageHasReadEnums.YD.code));
         // 更新消息
         this.getReceiverWDNum(getLoginUser().getUserId());
         return b;
@@ -161,9 +159,6 @@ public class MessageServiceImpl  extends ServiceImpl<MessageMapper, MessageDO> i
      */
     @Override
     public void getReceiverWDNum(Long receiverId) {
-        MessagePageReqVO messagePageReqVO = new MessagePageReqVO();
-        messagePageReqVO.setHasRead(MessageHasReadEnums.WD.code);
-        messagePageReqVO.setReceiverId(receiverId);
-        this.getNum(messagePageReqVO);
+        WebSocketMessageServer.notifyInboxChanged(receiverId);
     }
 }

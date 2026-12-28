@@ -41,6 +41,9 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
       </template>
 
       <qt-table v-bind="tableStore" ref="tableRef">
+        <template #category="{ row }">
+          <dict-tag :options="categoryOptions" :value="row.category" />
+        </template>
         <template #hasRead="{ row }">
           <el-tag :type="row.hasRead ? 'success' : 'danger'">
             {{ row.hasRead ? '已读' : '未读' }}
@@ -88,7 +91,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
         </qt-form-item>
         <qt-form-item label="消息类型">
           <dict-tag
-            :options="message_category"
+            :options="categoryOptions"
             :value="viewData.category"
             class="con-value access-tag"
           />
@@ -111,7 +114,14 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="openView = false">关 闭</el-button>
+          <el-button
+            v-if="getExtractionTaskUrl(viewData)"
+            type="primary"
+            @click="openView = false; router.push(getExtractionTaskUrl(viewData))"
+          >
+            查看任务
+          </el-button>
+          <el-button @click="openView = false">关闭</el-button>
         </div>
       </template>
     </el-dialog>
@@ -119,20 +129,26 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
 </template>
 
 <script setup name="Message">
-import { getCurrentInstance, reactive, ref } from 'vue';
+import { computed, getCurrentInstance, reactive, ref } from 'vue';
 
+import { useRouter } from 'vue-router';
+
+import { getExtractionTaskUrl } from '@/utils/messageWebSocket';
 import useUserStore from '@/store/system/user';
 import {
   listMessage,
   delMessage,
   read,
-  readAll,
-  updateMessage
+  readAll
 } from '@/api/system/system/message/message';
 
 const { proxy } = getCurrentInstance();
 const { message_category } = proxy.useDict('message_category');
+const categoryOptions = computed(() => message_category.value?.length
+  ? message_category.value
+  : ['通知', '公告', '审批', '其他'].map((label, value) => ({ label, value: String(value) })));
 const userStore = useUserStore();
+const router = useRouter();
 
 const openView = ref(false);
 const viewData = ref({});
@@ -153,226 +169,182 @@ const tableRef = ref(null);
  */
 const tableParams = reactive({
   category: undefined,
-  receiverId: userStore.userId,
+  receiverId: userStore.id,
   dateRange: []
 });
 
-
-    const startTime = ref(null);
-    const endTime = ref(null);
-    const getList = () => {
-        const reqOntology = {
-            category: queryParams.value.category,
-            receiverId: userStore.userId,
-            pageNum: queryParams.value.pageNum,
-            pageSize: queryParams.value.pageSize
-        };
-        if (queryParams.value.dateRange && queryParams.value.dateRange.length > 0) {
-            ((reqOntology.startTime = queryParams.value.dateRange[0]),
-                (reqOntology.endTime = queryParams.value.dateRange[1]));
-        }
-        listMessage(reqOntology).then((response) => {
-            msgList.value = response.data.rows;
-            total.value = response.data.total;
-        });
-    };
-    getList();
-
-    /** 全部已读 */
-    function readAllMsg() {
-        ElMessageBox.confirm('确定全部设为已读吗？')
-            .then(() => {
-                return readAll();
-            })
-            .then((res) => {
-                console.log('------设置为已读----', res);
-                getList();
-                ElMessage.success('操作成功');
-            })
-            .catch(() => {});
-    }
-    /** 删除 */
-    function deleteMsg(id) {
-      ElMessageBox.confirm('确定删除改条消息吗？')
-          .then(() => {
-            return delMessage(id);
-          })
-          .then(() => {
-            getList();
-            ElMessage.success('操作成功');
-          })
-          .catch(() => {
-          });
-
-      /**
-       * 查询栏配置
-       */
-      const searchStore = reactive({
-        items: [
-          {
-            label: '消息类型',
-            prop: 'category',
-            component: {
-              is: 'select',
-              options: message_category,
-              placeholder: '消息类型',
-              clearable: true
-            }
-          },
-          {
-            label: '创建时间',
-            prop: 'dateRange',
-            component: {
-              is: 'date-picker',
-              type: 'daterange',
-              valueFormat: 'YYYY-MM-DD',
-              rangeSeparator: '-',
-              startPlaceholder: '开始日期',
-              endPlaceholder: '结束日期',
-              clearable: true
-            }
-          }
-        ]
-      });
-
-      /**
-       * QtTable 统一配置
-       */
-      const tableStore = reactive({
-        config: {
-          // 启用表头排序，首次请求默认按创建时间倒序
-          sort: true,
-          table: {
-            stripe: true,
-            rowKey: 'id',
-            defaultSort: {prop: 'createTime', order: 'descending'}
-          }
-        },
-        columns: [
-          {
-            label: '消息标题',
-            prop: 'title',
-            align: 'center'
-          },
-          {
-            label: '消息类型',
-            prop: 'category',
-            align: 'center',
-            dict: 'message_category'
-          },
-          {
-            label: '消息内容',
-            prop: 'content',
-            align: 'center'
-          },
-          {
-            label: '是否已读',
-            prop: 'hasRead',
-            align: 'center',
-            slot: 'hasRead'
-          },
-          {
-            label: '创建时间',
-            prop: 'createTime',
-            align: 'center',
-            date: true,
-            sortable: true
-          },
-          {
-            label: '操作',
-            align: 'center',
-            fixed: 'right',
-            width: 240,
-            minWidth: 240,
-            slot: 'handle'
-          }
-        ],
-        func: requestTableData,
-        params: tableParams,
-        events: {}
-      });
-
-      /**
-       * QtTable 数据请求适配器
-       *
-       * 后端消息分页接口按顶层 startTime / endTime 过滤创建时间，
-       * 因此 dateRange 拆分为该两个字段后再请求，不原样传给后端。
-       *
-       * @param {Object} params 查询条件 + pageNum + pageSize
-       * @returns {Promise<{ data: { rows: Array, total: number } }>}
-       */
-      async function requestTableData(params) {
-        const {dateRange, ...requestParams} = params;
-
-        if (dateRange && dateRange.length > 0) {
-          requestParams.startTime = dateRange[0];
-          requestParams.endTime = dateRange[1];
-        }
-
-        const response = await listMessage(requestParams);
-
-        return {
-          data: {
-            rows: response.rows ?? response.data?.rows ?? [],
-            total: response.total ?? response.data?.total ?? 0
-          }
-        };
+/**
+ * 查询栏配置
+ */
+const searchStore = reactive({
+  items: [
+    {
+      label: '消息类型',
+      prop: 'category',
+      component: {
+        is: 'select',
+        options: categoryOptions,
+        placeholder: '消息类型',
+        clearable: true
       }
-
-      /**
-       * 刷新表格当前页，操作成功后调用
-       */
-      function getList() {
-        tableRef.value?.getList();
-      }
-
-      /**
-       * 查看消息详情，并将该条消息标记为已读
-       *
-       * @param {Object} row 行数据
-       */
-      function handleView(row) {
-        const payload = {...row, hasRead: '1', delFlag: 1};
-        updateMessage(payload);
-        tableRef.value?.updateRow(row.id, {hasRead: '1'});
-        openView.value = true;
-        viewData.value = payload;
-      }
-
-      /**
-       * 全部设为已读
-       */
-      function readAllMsg() {
-        ElMessageBox.confirm('确定全部设为已读吗？')
-            .then(() => {
-              return readAll();
-            })
-            .then(() => {
-              getList();
-              ElMessage.success('操作成功');
-            })
-            .catch(() => {
-            });
-      }
-
-      /**
-       * 删除单条消息
-       *
-       * @param {number|string} id 消息 ID
-       */
-      function deleteMsg(id) {
-        ElMessageBox.confirm('确定删除改条消息吗？')
-            .then(() => {
-              return delMessage(id);
-            })
-            .then(() => {
-              getList();
-              ElMessage.success('操作成功');
-            })
-            .catch(() => {
-            });
+    },
+    {
+      label: '创建时间',
+      prop: 'dateRange',
+      component: {
+        is: 'date-picker',
+        type: 'daterange',
+        valueFormat: 'YYYY-MM-DD',
+        rangeSeparator: '-',
+        startPlaceholder: '开始日期',
+        endPlaceholder: '结束日期',
+        clearable: true
       }
     }
+  ]
+});
+
+/**
+ * QtTable 统一配置
+ */
+const tableStore = reactive({
+  config: {
+    // 启用表头排序，首次请求默认按创建时间倒序
+    sort: true,
+    table: {
+      stripe: true,
+      rowKey: 'id',
+      defaultSort: {prop: 'createTime', order: 'descending'}
+    }
+  },
+  columns: [
+    {
+      label: '消息标题',
+      prop: 'title',
+      align: 'center'
+    },
+    {
+      label: '消息类型',
+      prop: 'category',
+      align: 'center',
+      slot: 'category'
+    },
+    {
+      label: '消息内容',
+      prop: 'content',
+      align: 'center'
+    },
+    {
+      label: '是否已读',
+      prop: 'hasRead',
+      align: 'center',
+      slot: 'hasRead'
+    },
+    {
+      label: '创建时间',
+      prop: 'createTime',
+      align: 'center',
+      date: true,
+      sortable: true
+    },
+    {
+      label: '操作',
+      align: 'center',
+      fixed: 'right',
+      width: 240,
+      minWidth: 240,
+      slot: 'handle'
+    }
+  ],
+  func: requestTableData,
+  params: tableParams,
+  events: {}
+});
+
+/**
+ * QtTable 数据请求适配器
+ *
+ * 后端消息分页接口按顶层 startTime / endTime 过滤创建时间，
+ * 因此 dateRange 拆分为该两个字段后再请求，不原样传给后端。
+ *
+ * @param {Object} params 查询条件 + pageNum + pageSize
+ * @returns {Promise<{ data: { rows: Array, total: number } }>}
+ */
+async function requestTableData(params) {
+  const {dateRange, ...requestParams} = params;
+
+  if (dateRange && dateRange.length > 0) {
+    requestParams.startTime = dateRange[0];
+    requestParams.endTime = dateRange[1];
+  }
+
+  const response = await listMessage(requestParams);
+
+  return {
+    data: {
+      rows: response.rows ?? response.data?.rows ?? [],
+      total: response.total ?? response.data?.total ?? 0
+    }
+  };
+}
+
+/**
+ * 刷新表格当前页，操作成功后调用
+ */
+function getList() {
+  tableRef.value?.getList();
+}
+
+/**
+ * 查看消息详情，并将该条消息标记为已读
+ *
+ * @param {Object} row 行数据
+ */
+async function handleView(row) {
+  viewData.value = { ...row };
+  openView.value = true;
+  if (Number(row.hasRead)) return;
+  await read(row.id);
+  tableRef.value?.updateRow(row.id, { hasRead: 1 });
+  if (viewData.value.id === row.id) viewData.value.hasRead = 1;
+  window.dispatchEvent(new CustomEvent('inbox-read', { detail: row.id }));
+}
+
+/**
+ * 全部设为已读
+ */
+function readAllMsg() {
+  ElMessageBox.confirm('确定全部设为已读吗？')
+      .then(() => {
+        return readAll();
+      })
+      .then(() => {
+        window.dispatchEvent(new CustomEvent('inbox-read'));
+        getList();
+        ElMessage.success('操作成功');
+      })
+      .catch(() => {
+      });
+}
+
+/**
+ * 删除单条消息
+ *
+ * @param {number|string} id 消息 ID
+ */
+function deleteMsg(id) {
+  ElMessageBox.confirm('确定删除该条消息吗？')
+      .then(() => {
+        return delMessage(id);
+      })
+      .then(() => {
+        window.dispatchEvent(new CustomEvent('inbox-read', { detail: id }));
+        getList();
+        ElMessage.success('操作成功');
+      })
+      .catch(() => {
+      });
+}
 </script>
 
 <style scoped lang="scss">

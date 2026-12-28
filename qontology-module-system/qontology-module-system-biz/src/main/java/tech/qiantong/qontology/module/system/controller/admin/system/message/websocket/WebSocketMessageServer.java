@@ -47,6 +47,13 @@ import java.util.List;
 @Component
 @ServerEndpoint("/websocket/message/{userId}")
 public class WebSocketMessageServer {
+    /** 仅提示收件箱变化，消息内容由已鉴权的接口返回。 */
+    public static void notifyInboxChanged(Long receiverId) {
+        if (receiverId != null) {
+            sendMessageToUser(receiverId.toString(), "inbox-changed");
+        }
+    }
+
     // 日志记录
     private static final Logger LOGGER = LoggerFactory.getLogger(WebSocketMessageServer.class);
 
@@ -84,7 +91,7 @@ public class WebSocketMessageServer {
         }
         LOGGER.error("连接异常 - 用户ID: {} - 异常信息: {}", userId, exception.getMessage());
         // 移除用户连接
-        WebSocketMessage.remove(userId);
+        WebSocketMessage.remove(userId + '_' + session.getId());
     }
 
     /**

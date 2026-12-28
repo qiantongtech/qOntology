@@ -127,7 +127,6 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
           </el-form>
         </div>
 
-
         <el-popover
           trigger="hover"
           popper-style="
@@ -168,8 +167,8 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
                 <div class="message-list">
                   <div
                     class="msg-item"
-                    v-for="(msg, index) in messages"
-                    :key="index"
+                    v-for="msg in messages"
+                    :key="msg.id"
                     v-show="messages.length > 0"
                     @click="clickViewMessage(msg)"
                   >
@@ -247,13 +246,6 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
           </template>
         </el-popover>
 
-        <!-- <div @click="handleRefreshClick" class="right-menu-item hover-effect">
-          <i
-            class="iconfont icon-a-shuaxinxianxing"
-            style="font-size: 20px"
-          ></i>
-        </div> -->
-
         <header-search id="header-search" class="right-menu-item" />
 
         <!-- <screenfull id="screenfull" class="right-menu-item hover-effect" /> -->
@@ -327,14 +319,21 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
         <el-row :gutter="20">
           <el-col :offset="4">
             <el-form-item label="消息内容：">
-              <div v-html="viewData.content"></div>
+              <div>{{ viewData.content }}</div>
             </el-form-item>
           </el-col>
         </el-row>
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="openView = false">关 闭</el-button>
+          <el-button
+            v-if="getExtractionTaskUrl(viewData)"
+            type="primary"
+            @click="openView = false; router.push(getExtractionTaskUrl(viewData))"
+          >
+            查看任务
+          </el-button>
+          <el-button @click="openView = false">关闭</el-button>
         </div>
       </template>
     </el-dialog>
@@ -376,9 +375,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
             </a>
           </div>
           <div class="head-btns">
-            <el-button type="primary" @click="openUpdateLog"
-              >更新日志</el-button
-            >
+            <el-button type="primary" @click="openUpdateLog">更新日志</el-button>
           </div>
         </div>
       </template>
@@ -391,28 +388,23 @@ import { ElMessageBox } from "element-plus";
 import Breadcrumb from "@/components/Breadcrumb";
 import TopNav from "@/components/TopNav";
 import Hamburger from "@/components/Hamburger";
-import Screenfull from "@/components/Screenfull";
-import SizeSelect from "@/components/SizeSelect";
 import HeaderSearch from "@/components/HeaderSearch";
 import useAppStore from "@/store/system/app";
 import useUserStore from "@/store/system/user";
 import useSettingsStore from "@/store/system/settings";
-import useTagsViewStore from "@/store/system/tagsView";
 import defaultSettings from "@/settings";
 import Logo from "./Sidebar/Logo";
 import {
-  getNum,
+  read,
   listMessage,
   readAll,
 } from "@/api/system/system/message/message";
 import { loginOut } from "@/api/system/sso-auth.js";
 // import MessageList from "@/views/system/system/message/components/messageList.vue";
-import { onMounted, onUnmounted, ref, watch } from "vue";
+import { onBeforeUnmount, onMounted, onUnmounted, ref, watch } from "vue";
 import moment from "moment";
-import { getMessageWebSocketUrl } from "@/utils/messageWebSocket";
+import { getExtractionTaskUrl, getMessageWebSocketUrl } from "@/utils/messageWebSocket";
 import { listNotice } from "@/api/system/system/notice";
-import { getCurrentAppVersion } from "@/api/system/update/update.js";
-import picomatch from 'picomatch';
 import {projectDict} from "../../api/basic/project/project.js";
 import {getProjectVersionDict} from "../../api/basic/project/projectVersion.js";
 
@@ -425,7 +417,6 @@ const appStore = useAppStore();
 const userStore = useUserStore();
 const settingsStore = useSettingsStore();
 const { proxy } = getCurrentInstance();
-const visitedViews = computed(() => useTagsViewStore().visitedViews);
 const isOnlyLogoRoute = computed(() => {
   const navbarLogoRoutes = defaultSettings.navbarLogoRoutes || [];
   return navbarLogoRoutes.some((logoPath) => route.path.startsWith(logoPath));
@@ -456,7 +447,6 @@ const projectId = ref('');
 const projectVersionId = ref('');
 const projectOptions = ref([]);
 const projectVersionOptions = ref([]);
-
 
 // 项目版本下拉框逻辑
 function projectVersionIdChange(value) {
@@ -573,7 +563,7 @@ function refreshProjectVersionOptions() {
     });
 }
 
-function handleProjectVersionChanged(event) {
+function handleProjectVersionChanged() {
   refreshProjectVersionOptions();
 }
 
@@ -620,39 +610,91 @@ function clickViewMessage(msg) {
     return;
   }
 
+  viewData.value = { ...msg, content: msg.content || msg.noticeContent, createTime: msg.time };
   openView.value = true;
-  viewData.value.title = msg.title;
-  viewData.value.content = msg.noticeContent;
-  viewData.value.createTime = msg.time;
+  if (msg.id != null && !Number(msg.hasRead)) {
+    read(msg.id).then(() => window.dispatchEvent(new CustomEvent("inbox-read", { detail: msg.id })));
+  }
 }
 
-function handleOpenNotice() {}
+/** 从顶部未读列表移除已读消息，未传 ID 表示全部已读。 */
+function removeReadMessage(id) {
+  unreadRequestVersion++;
+  const previousSize = messages.value.length;
+  messages.value = id == null ? [] : messages.value.filter(item => String(item.id) !== String(id));
+  msgCount.value = id == null ? 0 : Math.max(0, msgCount.value - (previousSize - messages.value.length));
+}
 
 // 消息通知数量
 const msgCount = ref(0);
 const messages = ref([]);
 const noticeList = ref([]);
-const sessionValue = ref(null);
-getMessageNum(); // 第一次主要获取消息
+let unreadRequestVersion = 0;
 
-let ws = null;
-const stopMessageSocket = watch(() => userStore.id, (id) => {
-  ws?.close();
+// 用户切换或页面卸载时关闭旧连接，避免重连后重复接收消息。
+const stopMessageSocket = watch(() => userStore.id, (id, previousId, onCleanup) => {
+  removeReadMessage();
   const wsUri = getMessageWebSocketUrl(id);
-  ws = wsUri ? new WebSocket(wsUri) : null;
-  if (ws) ws.onmessage = handleSocketMessage;
+  if (!wsUri) return;
+  let ws;
+  let timer;
+  let retryDelay = 1000;
+  let disposed = false;
+
+  // 连接恢复后补查断线期间的未读消息。
+  async function loadUnread() {
+    const version = ++unreadRequestVersion;
+    try {
+      const { data } = await listMessage({ hasRead: 0, pageNum: 1, pageSize: 1000 });
+      if (disposed || version !== unreadRequestVersion) return;
+      messages.value = (data?.rows ?? []).map(item => ({
+        ...item,
+        time: formatTimestamp(item.createTime ?? item.updateTime),
+      }));
+      msgCount.value = data?.total ?? messages.value.length;
+    } catch {
+      // 请求模块统一提示错误，保留上次获取的未读消息。
+    }
+  }
+
+  function handleInboxRead(event) {
+    removeReadMessage(event.detail);
+    loadUnread();
+  }
+
+  function connect() {
+    ws = new WebSocket(wsUri);
+    ws.onmessage = ({ data }) => {
+      // 兼容旧服务仍发送的完整消息或未读计数。
+      if (data === "inbox-changed" || /^\d+$/.test(data) || data.startsWith("{")) {
+        loadUnread();
+      }
+    };
+    ws.onopen = () => {
+      retryDelay = 1000;
+      loadUnread();
+    };
+    ws.onclose = () => {
+      if (disposed) return;
+      loadUnread();
+      timer = setTimeout(connect, retryDelay);
+      retryDelay = Math.min(retryDelay * 2, 30000);
+    };
+  }
+
+  onCleanup(() => {
+    disposed = true;
+    clearTimeout(timer);
+    window.removeEventListener("inbox-read", handleInboxRead);
+    ws.onmessage = null;
+    ws.close();
+  });
+  window.addEventListener("inbox-read", handleInboxRead);
+  loadUnread();
+  connect();
 }, { immediate: true });
 
-function handleSocketMessage(event) {
-  const messageData = JSON.parse(event.data);
-  if (messageData) {
-    messageData.time = formatTimestamp(messageData.updateTime ?? messageData.createTime);
-    messages.value = [messageData, ...messages.value];
-  }
-  msgCount.value = messages.value.length;
-}
-
-const initWebSocket = () => {
+const loadNotices = () => {
   //查询通知公告
   listNotice().then((response) => {
     response.rows.forEach((item) => {
@@ -664,34 +706,15 @@ const initWebSocket = () => {
           : formatTimestamp(item.createTime);
     });
     noticeList.value = response.rows;
-    // messages.value.push(messageData)
   });
-
-  //查询未读消息通知
-  listMessage({
-    receiverId: userStore.id,
-    hasRead: 0,
-    pageNum: 1,
-    pageSize: 1000,
-  }).then((response) => {
-    response.data.rows.forEach((item) => {
-      item.time = item.updateTime;
-      item.entityType = item.category;
-      // item.title = item.title
-    });
-    messages.value = [...response.data.rows, ...messages.value];
-    msgCount.value = messages.value ? messages.value.length : 0;
-  });
-
 };
 
 onMounted(() => {
-  initWebSocket();
+  loadNotices();
 });
 // 页面注销
 onBeforeUnmount(() => {
   stopMessageSocket();
-  ws?.close(); // 关闭socket
 });
 
 // 格式化时间戳为 YYYY-MM-DD HH:mm:ss 格式
@@ -707,14 +730,8 @@ function formatTimestamp(timestamp) {
   return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
 }
 
-// 消息查询
-function getMessageNum() {
-  getNum();
-}
-
 // tab-click 事件处理函数
 const handleClick = (tab) => {
-  const label = tab.props.label;
   activeMsg.value = tab.props.name;
 };
 
@@ -774,16 +791,6 @@ function setLayout() {
   emits("setLayout");
 }
 
-function handleRefreshClick() {
-  const activeView = visitedViews.value.find(
-    (view) => view.path === route.path
-  );
-  proxy.$tab.refreshPage(activeView);
-  if (route.meta.link) {
-    useTagsViewStore().delIframeView(route);
-  }
-}
-
 function messageDetail() {
   if (activeMsg.value == "first") {
     router.push({ path: "/bases/message" });
@@ -794,8 +801,7 @@ function messageDetail() {
 
 function clearNotification() {
   readAll().then(() => {
-    messages.value = [];
-    msgCount.value = 0;
+    window.dispatchEvent(new CustomEvent("inbox-read"));
     ElMessage.success("已全部已读！");
   });
 }
