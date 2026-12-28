@@ -143,8 +143,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
                   v-if="!isEditName"
                   >{{
                     currentNodeData.name + "&nbsp;(" + currentNodeData.id + ")"
-                  }}</span
-                >
+                  }}</span>
                 <el-input
                   v-model="currentNodeData.name"
                   autofocus="true"
@@ -182,9 +181,6 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
                           :value="row.dataType"
                         />
                       </template>
-                      <template #dataValue="{ row }">{{
-                        row.dataValue || "-"
-                      }}</template>
                       <template #actions="{ row }">
                         <el-button
                           :disabled="releaseStatus"
@@ -223,8 +219,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
                             !releaseStatus &&
                               (isRelationshipEdit = scope.$index)
                           "
-                          >{{ scope.row.name }}</span
-                        >
+                          >{{ scope.row.name }}</span>
                         <el-input
                           v-model="scope.row.name"
                           autofocus="true"
@@ -314,8 +309,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
                               .split(',')
                               .includes(item.id.toString())
                           "
-                          >{{ item.text }}</span
-                        >
+                          >{{ item.text }}</span>
                         <!--                        <span v-if="currentNodeData.paragraphIndex && currentNodeData.paragraphIndex === item.paragraphIndex">{{ item.text }}</span>-->
                       </div>
                     </div>
@@ -401,8 +395,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
           <template #footer>
             <div class="dialog-footer">
               <el-button @click="attrFormCancel">取 消</el-button>
-              <el-button type="primary" @click="attrFormSubmit"
-                >确 定
+              <el-button type="primary" @click="attrFormSubmit">确 定
               </el-button>
             </div>
           </template>
@@ -1613,7 +1606,11 @@ const attrTableStore = reactive({
       showOverflowTooltip: { effect: "light" },
     },
     { label: "数据类型", slot: "dataType" },
-    { label: "属性值", slot: "dataValue" },
+    {
+      label: "属性值",
+      prop: "dataValue",
+      showOverflowTooltip: { effect: "light" },
+    },
     {
       label: "操作",
       slot: "actions",

@@ -36,15 +36,18 @@ public class AppGraphVO {
     private Integer graphId;
     private Long userId;
 
+    private String relationId; // 关系编号
     private String startEntityName; // 主体名称
     private String endEntityName; // 客体名称
-    private String startSchemaName; // 客体概念名称
+    private String startSchemaName; // 主体概念名称
     private String endSchemaName; // 客体概念名称
     private String relationName; // 关系名称
     private String beginTime; // 开始时间
     private String endTime;   // 结束时间
     private Integer pageSize;
     private Integer pageNum;
+    private String orderByColumn; // 表格排序字段
+    private String isAsc; // 表格排序方向
     private List<String> entityIds;//任务id集合
 
 }

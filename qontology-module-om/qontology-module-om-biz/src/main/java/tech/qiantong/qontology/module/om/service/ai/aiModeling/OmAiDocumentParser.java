@@ -41,6 +41,8 @@ import javax.imageio.ImageIO;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
+import org.apache.commons.io.FilenameUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.ImageType;
@@ -125,10 +127,12 @@ public class OmAiDocumentParser {
 
     /** 同时返回文字证据和文档内部图片/扫描页媒体。 */
     public ParseResult parseWithMedia(MultipartFile file) throws IOException {
-        String fileName = Optional.ofNullable(file.getOriginalFilename()).orElse("unknown");
-        String extension = fileName.contains(".")
-                ? fileName.substring(fileName.lastIndexOf('.') + 1).toLowerCase()
-                : "";
+        return parseWithMedia(file, null);
+    }
+
+    private ParseResult parseWithMedia(MultipartFile file, String fileExt) throws IOException {
+        String extension = StringUtils.isNotBlank(fileExt)
+                ? fileExt : FilenameUtils.getExtension(file.getOriginalFilename());
         return switch (OmAiFileTypeEnum.fromExtension(extension)) {
             case HTML, HTM -> new ParseResult(parseHtml(file), List.of());
             case CSV -> new ParseResult(parseCsv(file), List.of());
@@ -145,12 +149,22 @@ public class OmAiDocumentParser {
     }
 
     public ParseResult parseWithMedia(String fileName, byte[] content) throws IOException {
-        return parseWithMedia(new StoredMultipartFile(fileName, content));
+        return parseWithMedia(fileName, null, content);
+    }
+
+    /** 使用任务保存的文件类型解析字节内容，文件名仅用于保留原始显示名称。 */
+    public ParseResult parseWithMedia(String fileName, String fileExt, byte[] content) throws IOException {
+        return parseWithMedia(new StoredMultipartFile(fileName, content), fileExt);
     }
 
     /** 本地持久化文件使用流读取，避免解析前整份复制到内存。 */
     public ParseResult parseWithMedia(String fileName, Path path) throws IOException {
-        return parseWithMedia(new PathMultipartFile(fileName, path));
+        return parseWithMedia(fileName, null, path);
+    }
+
+    /** 使用任务保存的文件类型流式解析本地文件。 */
+    public ParseResult parseWithMedia(String fileName, String fileExt, Path path) throws IOException {
+        return parseWithMedia(new PathMultipartFile(fileName, path), fileExt);
     }
 
     private record PathMultipartFile(String originalFilename, Path path) implements MultipartFile {

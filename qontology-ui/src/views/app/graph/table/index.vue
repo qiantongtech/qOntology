@@ -27,10 +27,9 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
     <qt-wrap :columns="tableStore.columns" :table-ref="tableRef">
       <template #search>
         <qt-search-bar
-          :items="searchStore.items"
+          v-bind="searchStore"
           :params="tableStore.params"
           :table-ref="tableRef"
-          :config="{ collapsedCount: 4 }"
         />
       </template>
 
@@ -65,7 +64,7 @@ async function requestTableData(params) {
 
 const tableStore = reactive({
   config: {
-    sort: true,
+    sort: { prop: "orderByColumn", order: "isAsc" },
     table: {
       stripe: true,
       rowKey: "id",
@@ -76,24 +75,49 @@ const tableStore = reactive({
     {
       label: "编号",
       prop: "id",
-      width: 60,
+      width: 100,
+      minWidth: 100,
       sortable: "custom",
-      sortableKey: "id",
     },
-    { label: "主体", prop: "startName", align: "left", minWidth: 200 },
+    {
+      label: "主体",
+      prop: "startName",
+      align: "left",
+      minWidth: 200,
+      showOverflowTooltip: { effect: "light" },
+    },
     {
       label: "主体概念",
       prop: "startSchemaName",
       align: "left",
       minWidth: 150,
+      showOverflowTooltip: { effect: "light" },
     },
-    { label: "谓词/关系", prop: "relationType", align: "left", minWidth: 150 },
-    { label: "客体", prop: "endName", align: "left", minWidth: 200 },
-    { label: "客体概念", prop: "endSchemaName", align: "left", minWidth: 150 },
+    {
+      label: "谓词/关系",
+      prop: "relationType",
+      align: "left",
+      minWidth: 150,
+      showOverflowTooltip: { effect: "light" },
+    },
+    {
+      label: "客体",
+      prop: "endName",
+      align: "left",
+      minWidth: 200,
+      showOverflowTooltip: { effect: "light" },
+    },
+    {
+      label: "客体概念",
+      prop: "endSchemaName",
+      align: "left",
+      minWidth: 150,
+      showOverflowTooltip: { effect: "light" },
+    },
     {
       label: "创建时间",
       prop: "createTime",
-      date: "{y}-{m}-{d}",
+      date: true,
       width: 180,
       minWidth: 180,
       sortable: "custom",
@@ -101,6 +125,7 @@ const tableStore = reactive({
   ],
   func: requestTableData,
   params: {
+    relationId: null,
     startEntityName: null,
     startSchemaName: null,
     relationName: null,
@@ -111,7 +136,13 @@ const tableStore = reactive({
 });
 
 const searchStore = reactive({
+  config: { collapsedCount: 4 },
   items: [
+    {
+      label: "编号",
+      prop: "relationId",
+      component: { is: "input", placeholder: "请输入关系编号" },
+    },
     {
       label: "主体",
       prop: "startEntityName",

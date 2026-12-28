@@ -25,7 +25,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
 <template>
   <div class="navbar" ref="navbar">
     <logo
-      v-if="appStore.sidebar.hide && isOnlyLogoRoute"
+      v-if="showNavbarLogo"
       :collapse="false"
       class="navbar-logo"
       :current-route="route.path"
@@ -47,7 +47,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
       @getRouter="getRouter"
       :getRouterParam="getRouterParam"
       v-if="settingsStore.topNav"
-      :class="{ 'has-navbar-logo': appStore.sidebar.hide && isOnlyLogoRoute }"
+      :class="{ 'has-navbar-logo': showNavbarLogo }"
     />
 
     <div class="right-menu">
@@ -288,55 +288,11 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
     </div>
     <!-- <MessageList></MessageList> -->
 
-    <el-dialog
-      title="消息详情"
+    <message-detail-dialog
       v-model="openView"
-      width="800px"
-      draggable
-      destroy-on-close
-      class="msg-dialog"
-    >
-      <el-form label-width="100px">
-        <el-row :gutter="20">
-          <el-col :offset="4">
-            <el-form-item label="创建时间：">
-              <div class="form-value-ifon">
-                {{ viewData.createTime }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :offset="4">
-            <el-form-item label="消息标题：">
-              <div class="form-value-ifon">
-                {{ viewData.title }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-
-        <el-row :gutter="20">
-          <el-col :offset="4">
-            <el-form-item label="消息内容：">
-              <div>{{ viewData.content }}</div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button
-            v-if="getExtractionTaskUrl(viewData)"
-            type="primary"
-            @click="openView = false; router.push(getExtractionTaskUrl(viewData))"
-          >
-            查看任务
-          </el-button>
-          <el-button @click="openView = false">关闭</el-button>
-        </div>
-      </template>
-    </el-dialog>
+      :message="viewData"
+      :category-options="message_category"
+    />
 
     <el-dialog
       title="关于我们"
@@ -389,6 +345,7 @@ import Breadcrumb from "@/components/Breadcrumb";
 import TopNav from "@/components/TopNav";
 import Hamburger from "@/components/Hamburger";
 import HeaderSearch from "@/components/HeaderSearch";
+import MessageDetailDialog from "@/views/system/system/message/components/messageDetailDialog.vue";
 import useAppStore from "@/store/system/app";
 import useUserStore from "@/store/system/user";
 import useSettingsStore from "@/store/system/settings";
@@ -403,7 +360,7 @@ import { loginOut } from "@/api/system/sso-auth.js";
 // import MessageList from "@/views/system/system/message/components/messageList.vue";
 import { onBeforeUnmount, onMounted, onUnmounted, ref, watch } from "vue";
 import moment from "moment";
-import { getExtractionTaskUrl, getMessageWebSocketUrl } from "@/utils/messageWebSocket";
+import { getMessageWebSocketUrl } from "@/utils/messageWebSocket";
 import { listNotice } from "@/api/system/system/notice";
 import {projectDict} from "../../api/basic/project/project.js";
 import {getProjectVersionDict} from "../../api/basic/project/projectVersion.js";
@@ -417,10 +374,13 @@ const appStore = useAppStore();
 const userStore = useUserStore();
 const settingsStore = useSettingsStore();
 const { proxy } = getCurrentInstance();
+const { message_category } = proxy.useDict("message_category");
 const isOnlyLogoRoute = computed(() => {
   const navbarLogoRoutes = defaultSettings.navbarLogoRoutes || [];
   return navbarLogoRoutes.some((logoPath) => route.path.startsWith(logoPath));
 });
+// 这些路由下侧边栏不渲染，Logo 统一放在导航栏左侧展示
+const showNavbarLogo = computed(() => isOnlyLogoRoute.value);
 
 // 默认选择的消息类型
 const activeMsg = ref("first");
@@ -610,10 +570,16 @@ function clickViewMessage(msg) {
     return;
   }
 
-  viewData.value = { ...msg, content: msg.content || msg.noticeContent, createTime: msg.time };
+  viewData.value = { ...msg, content: msg.content || msg.noticeContent };
   openView.value = true;
   if (msg.id != null && !Number(msg.hasRead)) {
-    read(msg.id).then(() => window.dispatchEvent(new CustomEvent("inbox-read", { detail: msg.id })));
+    read(msg.id).then((response) => {
+      if (!response) return;
+      if (viewData.value.id === msg.id) viewData.value.hasRead = 1;
+      window.dispatchEvent(new CustomEvent("inbox-read", { detail: msg.id }));
+    }).catch(() => {
+      // 请求模块已提示错误，保留未读状态。
+    });
   }
 }
 

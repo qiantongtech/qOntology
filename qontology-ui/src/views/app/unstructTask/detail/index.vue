@@ -25,6 +25,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
 <template>
   <div ref="appContainer" class="app-container" v-loading="loading">
     <detail-info
+      v-if="task.id"
       :data="task"
       :header="{
         className: 'clearfixs',
@@ -47,11 +48,10 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
       </template>
     </detail-info>
 
-    <div class="pagecont-bottom">
+    <div v-if="task.id" class="pagecont-bottom">
       <el-tabs v-model="activeTab">
         <el-tab-pane label="执行日志" name="logs">
           <qt-wrap
-            v-if="taskId"
             :key="taskId"
             :columns="logTableStore.columns"
             :table-ref="logTableRef"
@@ -74,21 +74,29 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
                   type="primary"
                   icon="View"
                   @click="showError(row)"
-                  >错误信息</el-button
                 >
+                  错误信息
+                </el-button>
                 <el-button
                   link
                   type="primary"
                   icon="View"
                   @click="showSteps(row)"
-                  >执行步骤</el-button
                 >
+                  执行步骤
+                </el-button>
               </template>
             </qt-table>
           </qt-wrap>
         </el-tab-pane>
       </el-tabs>
     </div>
+
+    <el-result v-if="!loading && !task.id" icon="warning" title="无法加载任务详情">
+      <template #extra>
+        <el-button type="primary" @click="goBack">返回任务列表</el-button>
+      </template>
+    </el-result>
 
     <el-dialog
       v-model="stepsVisible"
@@ -98,9 +106,9 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
       draggable
     >
       <qt-table v-bind="stepTableStore" ref="stepTableRef" />
-      <template #footer
-        ><el-button @click="stepsVisible = false">关闭</el-button></template
-      >
+      <template #footer>
+        <el-button @click="stepsVisible = false">关闭</el-button>
+      </template>
     </el-dialog>
     <el-dialog
       v-model="errorVisible"
@@ -109,9 +117,9 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
       :append-to="appContainer"
     >
       <div class="error-message">{{ errorMessage }}</div>
-      <template #footer
-        ><el-button @click="errorVisible = false">关闭</el-button></template
-      >
+      <template #footer>
+        <el-button @click="errorVisible = false">关闭</el-button>
+      </template>
     </el-dialog>
   </div>
 </template>
@@ -264,12 +272,15 @@ async function loadDetail() {
   const currentTaskId = taskId.value;
   task.value = {};
   logTableStore.params.taskId = currentTaskId;
-  if (!currentTaskId) return;
+  if (!currentTaskId) {
+    loading.value = false;
+    return;
+  }
   loading.value = true;
   try {
     const response = await getUnstructTask(currentTaskId);
     if (taskId.value !== currentTaskId) return;
-    task.value = response.data || {};
+    task.value = response?.data || {};
     if (task.value.id) nextTick(() => logTableRef.value?.resetQuery());
   } catch {
     if (taskId.value === currentTaskId) task.value = {};

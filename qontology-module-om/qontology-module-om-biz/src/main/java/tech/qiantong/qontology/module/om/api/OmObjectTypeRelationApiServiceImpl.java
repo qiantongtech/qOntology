@@ -33,15 +33,19 @@ import org.springframework.stereotype.Service;
 import tech.qiantong.qontology.core.domain.model.LoginUser;
 import tech.qiantong.qontology.core.utils.object.BeanUtils;
 import tech.qiantong.qontology.module.om.api.service.IProjectRepeatable;
+import tech.qiantong.qontology.module.om.api.service.IOmObjectTypeRelationApiService;
 import tech.qiantong.qontology.module.om.api.service.ProjectCopyContext;
 import tech.qiantong.qontology.module.om.dal.dataobject.relation.OmObjectTypeRelationDO;
 import tech.qiantong.qontology.module.om.dal.mapper.relation.OmObjectTypeRelationMapper;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 对象类型关系表（om_object_type_relation）复制。
@@ -52,10 +56,27 @@ import java.util.Map;
  */
 @Slf4j
 @Service
-public class OmObjectTypeRelationApiServiceImpl implements IProjectRepeatable {
+public class OmObjectTypeRelationApiServiceImpl implements IProjectRepeatable, IOmObjectTypeRelationApiService {
 
     @Resource
     private OmObjectTypeRelationMapper omObjectTypeRelationMapper;
+
+    /** {@inheritDoc} */
+    @Override
+    public Set<RelationDirection> listDirections(Long workspaceId, Long versionId, Collection<String> names) {
+        if (workspaceId == null || versionId == null || CollUtil.isEmpty(names)) {
+            return Set.of();
+        }
+        return omObjectTypeRelationMapper.selectList(Wrappers.lambdaQuery(OmObjectTypeRelationDO.class)
+                .eq(OmObjectTypeRelationDO::getWorkspaceId, workspaceId)
+                .eq(OmObjectTypeRelationDO::getVersionId, versionId)
+                .eq(OmObjectTypeRelationDO::getValidFlag, true)
+                .in(OmObjectTypeRelationDO::getName, names))
+                .stream()
+                .map(relation -> new RelationDirection(relation.getName(), relation.getStartTypeId(),
+                        relation.getEndTypeId()))
+                .collect(Collectors.toSet());
+    }
 
     @Override
     public Boolean copy(ProjectCopyContext context) {

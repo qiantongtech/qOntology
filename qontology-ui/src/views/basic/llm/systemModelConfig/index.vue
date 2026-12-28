@@ -63,6 +63,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
                   :props="modelTreeProps"
                   node-key="value"
                   filterable
+                  default-expand-all
                   placeholder="请选择对话模型"
                   class="model-select"
                 />
@@ -82,6 +83,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
                   :props="modelTreeProps"
                   node-key="value"
                   filterable
+                  default-expand-all
                   placeholder="请选择向量模型"
                   class="model-select"
                 />

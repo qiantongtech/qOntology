@@ -36,6 +36,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import tech.qiantong.qontology.common.annotation.Log;
 import tech.qiantong.qontology.common.enums.BusinessType;
+import tech.qiantong.qontology.common.exception.enums.GlobalErrorCodeConstants;
 import tech.qiantong.qontology.core.controller.BaseController;
 import tech.qiantong.qontology.core.domain.AjaxResult;
 import tech.qiantong.qontology.core.domain.CommonResult;
@@ -171,6 +172,10 @@ public class AppUnstructTaskController extends BaseController {
     @GetMapping("/{id}")
     public CommonResult<AppUnstructTaskRespVO> getInfo(@PathVariable("id") Long id) {
         AppUnstructTaskDO taskDO = appUnstructTaskService.getAppUnstructTaskById(id);
+        if (taskDO == null) {
+            return CommonResult.error(GlobalErrorCodeConstants.NOT_FOUND.getCode(), "非结构化抽取任务不存在或已删除");
+        }
+
         AppUnstructTaskRespVO taskRespVO = BeanUtils.toBean(taskDO, AppUnstructTaskRespVO.class);
         taskRespVO.setRelPageReqVOS(BeanUtils.toBean(
                 appUnstructTaskDocRelService.findByTaskId(id), AppUnstructTaskDocRelRespVO.class));

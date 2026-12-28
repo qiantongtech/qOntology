@@ -37,6 +37,7 @@ import java.util.Optional;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FilenameUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -372,17 +373,21 @@ public class OmAiModelingServiceImpl implements IOmAiModelingService {
         if (fileUrl.startsWith("http://") || fileUrl.startsWith("https://")) {
             throw new ServiceException("文件地址必须使用系统文件服务返回的相对路径");
         }
-        String extension = systemFile == null
-                ? Optional.ofNullable(file.getFileExt())
-                        .filter(value -> !value.isBlank())
-                        .orElseGet(() -> FilenameUtils.getExtension(fileName)).toLowerCase()
-                : FilenameUtils.getExtension(fileName).toLowerCase();
-        OmAiFileTypeEnum.fromExtension(extension);
+        String extension = file.getFileExt();
+        if (systemFile != null) {
+            String storagePath = StringUtils.substringBefore(StringUtils.substringBefore(fileUrl, "?"), "#");
+            String storedSuffix = StringUtils.removeStart(StringUtils.trimToEmpty(systemFile.getFileSuffix()), ".");
+            extension = StringUtils.firstNonBlank(FilenameUtils.getExtension(storagePath), storedSuffix);
+        }
+        if (StringUtils.isBlank(extension)) {
+            extension = FilenameUtils.getExtension(fileName);
+        }
+        OmAiFileTypeEnum fileType = OmAiFileTypeEnum.fromExtension(extension);
         fileMapper.insert(OmAiFileDO.builder()
                 .taskId(taskId)
                 .sourceFileId(systemFile == null ? null : systemFile.getId())
                 .fileName(fileName).fileUrl(fileUrl)
-                .fileExt(extension).fileSize(file.getFileSize()).contentHash(null)
+                .fileExt(fileType.getExtension()).fileSize(file.getFileSize()).contentHash(null)
                 .parseStatus(OmAiFileParseStatusEnum.WAITING.getCode())
                 .blockCount(0).delFlag(false).build());
     }

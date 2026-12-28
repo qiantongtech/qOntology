@@ -38,8 +38,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
               v-if="!isEditName"
               >{{
                 "实体详情 - " + currNodeData.name + " (" + currNodeData.id + ")"
-              }}</span
-            >
+              }}</span>
             <el-input
               v-model="currNodeData.name"
               autofocus="true"
@@ -67,19 +66,13 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
                 <div class="collapse-title">属性信息</div>
               </template>
               <div v-loading="attrLoading" class="collapse-con">
-                <qt-table
-                  v-bind="attrTableStore"
-                  ref="attrTableRef"
-                >
+                <qt-table v-bind="attrTableStore" ref="attrTableRef">
                   <template #dataType="{ row }">
                     <dict-tag
                       :options="basic_data_type"
                       :value="row.dataType"
                     />
                   </template>
-                  <template #dataValue="{ row }">{{
-                    row.dataLabel || "-"
-                  }}</template>
                   <template #actions="{ row }">
                     <el-button
                       :disabled="releaseStatus"
@@ -114,8 +107,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
                       @dblclick="
                         !releaseStatus && (isRelationshipEdit = scope.$index)
                       "
-                      >{{ scope.row.name }}</span
-                    >
+                      >{{ scope.row.name }}</span>
                     <el-input
                       v-model="scope.row.name"
                       autofocus="true"
@@ -132,8 +124,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
                       type="danger"
                       icon="Delete"
                       @click="tripletDelete(row)"
-                      >删除</el-button
-                    >
+                      >删除</el-button>
                   </template>
                 </qt-table>
               </div>
@@ -203,8 +194,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
                   <div v-for="(item, index) in textList" :key="index">
                     <span
                       v-if="isAssociatedText(currNodeData.textIds, item.id)"
-                      >{{ item.text }}</span
-                    >
+                      >{{ item.text }}</span>
                   </div>
                 </div>
               </el-collapse-item>
@@ -573,13 +563,14 @@ const getAttrData = async (node) => {
         const attribute = attributes.find(
           (item) => String(item.id) === key.replace(/^attribute(?:Id|_id_)/, "")
         );
+        const dataValue = formatAttributeValue(value);
         return {
           id: key,
           key,
           name: attribute?.name || key,
           dataType: attribute?.dataType ?? inferAttributeDataType(value),
-          dataValue: formatAttributeValue(value),
-          dataLabel: formatAttributeValue(value),
+          dataValue,
+          dataLabel: dataValue || null,
         };
       });
   } finally {
@@ -598,7 +589,11 @@ const attrTableStore = reactive({
       showOverflowTooltip: { effect: "light" },
     },
     { label: "数据类型", slot: "dataType" },
-    { label: "属性值", slot: "dataValue" },
+    {
+      label: "属性值",
+      prop: "dataLabel",
+      showOverflowTooltip: { effect: "light" },
+    },
     {
       label: "操作",
       slot: "actions",

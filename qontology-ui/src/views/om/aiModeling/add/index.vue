@@ -358,6 +358,11 @@ import RelationTab from "@/views/om/aiModeling/tabs/RelationTab.vue";
 import AxiomTab from "@/views/om/aiModeling/tabs/AxiomTab.vue";
 import DataRuleTab from "@/views/om/aiModeling/tabs/DataRuleTab.vue";
 import {
+  aiFileTypes,
+  getFileExtension,
+  getSystemFileExtension,
+} from "@/views/om/aiModeling/fileTypes";
+import {
   adoptAll,
   createAiTask,
   getAiFiles,
@@ -404,20 +409,6 @@ function stopDurationTimer() {
   }
 }
 
-const aiFileTypes = [
-  "txt",
-  "pdf",
-  "html",
-  "xlsx",
-  "xls",
-  "docx",
-  "csv",
-  "md",
-  "mdx",
-  "htm",
-  "markdown",
-  "ttl",
-];
 const form = reactive({
   taskName: "",
   description: "",
@@ -457,30 +448,24 @@ function openSystemFileSelector() {
   systemFileSelectorRef.value?.open(form.systemFiles);
 }
 
-function fileExtension(file) {
-  const path = file.fileName || file.filePath || "";
-  return path.includes(".") ? path.split(".").pop().toLowerCase() : "";
-}
-
 function handleSystemFilesSelected(files) {
   if (files.length > 5) {
     proxy.$modal.msgWarning("最多只能选择 5 个系统文件");
     return;
   }
-  const unsupported = files.find(
-    (file) => !aiFileTypes.includes(fileExtension(file))
-  );
+  const selectedFiles = files.map((file) => ({
+    ...file,
+    fileUrl: file.filePath || file.fileUrl,
+    fileExt: getSystemFileExtension(file),
+  }));
+  const unsupported = selectedFiles.find((file) => !aiFileTypes.includes(file.fileExt));
   if (unsupported) {
     proxy.$modal.msgWarning(
       `文件“${unsupported.fileName}”的格式不支持，请重新选择`
     );
     return;
   }
-  form.systemFiles = files.map((file) => ({
-    ...file,
-    fileUrl: file.filePath || file.fileUrl,
-    fileExt: file.fileExt || fileExtension(file),
-  }));
+  form.systemFiles = selectedFiles;
   proxy.$refs.formRef?.validateField("systemFiles").catch(() => {});
 }
 
@@ -640,7 +625,7 @@ async function saveAndContinue() {
         sourceFileId: form.fileSource === "SYSTEM" ? file.id : null,
         fileName: file.fileName || file.name,
         fileUrl: file.fileUrl || file.filePath || file.url,
-        fileExt: file.fileExt || fileExtension(file),
+        fileExt: file.fileExt || getFileExtension(file.fileName || file.name || file.filePath),
         fileSize: file.fileSize || file.size || 0,
       })),
     });

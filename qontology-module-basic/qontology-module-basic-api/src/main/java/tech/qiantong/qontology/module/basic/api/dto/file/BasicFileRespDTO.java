@@ -37,4 +37,6 @@ public class BasicFileRespDTO implements Serializable {
     private String fileName;
     /** 文件存储地址。 */
     private String filePath;
+    /** 保存时记录的文件后缀。 */
+    private String fileSuffix;
 }

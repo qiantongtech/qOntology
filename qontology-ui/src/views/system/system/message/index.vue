@@ -23,14 +23,13 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
 -->
 
 <template>
-  <div class="app-container" ref="app-container">
+  <section class="app-container">
     <qt-wrap :columns="tableStore.columns" :table-ref="tableRef">
       <template #search>
         <qt-search-bar
-          :items="searchStore.items"
+          v-bind="searchStore"
           :params="tableStore.params"
           :table-ref="tableRef"
-          :config="{ collapsedCount: 4 }"
         />
       </template>
 
@@ -41,12 +40,18 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
       </template>
 
       <qt-table v-bind="tableStore" ref="tableRef">
+        <template #title="{ row }">
+          {{ row.title }}
+        </template>
         <template #category="{ row }">
           <dict-tag :options="categoryOptions" :value="row.category" />
         </template>
+        <template #content="{ row }">
+          {{ row.content }}
+        </template>
         <template #hasRead="{ row }">
-          <el-tag :type="row.hasRead ? 'success' : 'danger'">
-            {{ row.hasRead ? '已读' : '未读' }}
+          <el-tag :type="Number(row.hasRead) ? 'success' : 'danger'">
+            {{ Number(row.hasRead) ? '已读' : '未读' }}
           </el-tag>
         </template>
 
@@ -71,69 +76,20 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
       </qt-table>
     </qt-wrap>
 
-    <!-- 消息详情对话框 -->
-    <el-dialog
-      title="消息详情"
+    <message-detail-dialog
       v-model="openView"
-      width="900px"
-      :append-to="$refs['app-container']"
-      draggable
-      destroy-on-close
-    >
-      <template #header>
-        <span role="heading" aria-level="2" class="el-dialog__title">
-          消息详情
-        </span>
-      </template>
-      <el-form :model="viewData" label-width="100px" class="column-form">
-        <qt-form-item label="消息标题">
-          <div class="form-readonly">{{ viewData.title || "-" }}</div>
-        </qt-form-item>
-        <qt-form-item label="消息类型">
-          <dict-tag
-            :options="categoryOptions"
-            :value="viewData.category"
-            class="con-value access-tag"
-          />
-        </qt-form-item>
-        <qt-form-item label="消息内容" class="row-full">
-          <div class="form-readonly textarea">
-            {{ viewData.content || "-" }}
-          </div>
-        </qt-form-item>
-        <qt-form-item label="是否已读">
-          <el-tag :type="viewData.hasRead ? 'success' : 'danger'" class="con-value access-tag">
-            {{ viewData.hasRead ? "已读" : "未读" }}
-          </el-tag>
-        </qt-form-item>
-        <qt-form-item label="创建时间">
-          <div class="form-readonly">
-            {{ parseTime(viewData.createTime, "{y}-{m}-{d} {h}:{i}") || "-" }}
-          </div>
-        </qt-form-item>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button
-            v-if="getExtractionTaskUrl(viewData)"
-            type="primary"
-            @click="openView = false; router.push(getExtractionTaskUrl(viewData))"
-          >
-            查看任务
-          </el-button>
-          <el-button @click="openView = false">关闭</el-button>
-        </div>
-      </template>
-    </el-dialog>
-  </div>
+      :message="viewData"
+      :category-options="categoryOptions"
+    />
+  </section>
 </template>
 
 <script setup name="Message">
 import { computed, getCurrentInstance, reactive, ref } from 'vue';
 
-import { useRouter } from 'vue-router';
+import { ElMessage, ElMessageBox } from 'element-plus';
 
-import { getExtractionTaskUrl } from '@/utils/messageWebSocket';
+import MessageDetailDialog from '@/views/system/system/message/components/messageDetailDialog.vue';
 import useUserStore from '@/store/system/user';
 import {
   listMessage,
@@ -148,7 +104,6 @@ const categoryOptions = computed(() => message_category.value?.length
   ? message_category.value
   : ['通知', '公告', '审批', '其他'].map((label, value) => ({ label, value: String(value) })));
 const userStore = useUserStore();
-const router = useRouter();
 
 const openView = ref(false);
 const viewData = ref({});
@@ -214,45 +169,66 @@ const tableStore = reactive({
     table: {
       stripe: true,
       rowKey: 'id',
-      defaultSort: {prop: 'createTime', order: 'descending'}
+      defaultSort: { prop: 'createTime', order: 'descending' }
     }
   },
   columns: [
+     {
+      label: "编号",
+      prop: "id",
+      width: 60,
+      sortable: "custom",
+      sortableKey: "id",
+      sortOrders: ["descending", "ascending"],
+    },
     {
       label: '消息标题',
       prop: 'title',
-      align: 'center'
+      align: 'left',
+      minWidth: 260,
+      slot: 'title',
+      showOverflowTooltip: { effect: 'light' }
     },
     {
       label: '消息类型',
       prop: 'category',
       align: 'center',
+      width: 100,
+      minWidth: 100,
       slot: 'category'
     },
     {
       label: '消息内容',
       prop: 'content',
-      align: 'center'
+      align: 'left',
+      minWidth: 320,
+      slot: 'content',
+      showOverflowTooltip: { effect: 'light' }
     },
     {
       label: '是否已读',
       prop: 'hasRead',
       align: 'center',
+      width: 100,
+      minWidth: 100,
       slot: 'hasRead'
     },
     {
       label: '创建时间',
       prop: 'createTime',
       align: 'center',
+      width: 168,
+      minWidth: 168,
       date: true,
       sortable: true
     },
     {
       label: '操作',
+      prop: 'id',
       align: 'center',
       fixed: 'right',
-      width: 240,
-      minWidth: 240,
+      width: 160,
+      minWidth: 160,
       slot: 'handle'
     }
   ],
@@ -271,7 +247,7 @@ const tableStore = reactive({
  * @returns {Promise<{ data: { rows: Array, total: number } }>}
  */
 async function requestTableData(params) {
-  const {dateRange, ...requestParams} = params;
+  const { dateRange, ...requestParams } = params;
 
   if (dateRange && dateRange.length > 0) {
     requestParams.startTime = dateRange[0];
@@ -282,8 +258,8 @@ async function requestTableData(params) {
 
   return {
     data: {
-      rows: response.rows ?? response.data?.rows ?? [],
-      total: response.total ?? response.data?.total ?? 0
+      rows: response?.rows ?? response?.data?.rows ?? [],
+      total: response?.total ?? response?.data?.total ?? 0
     }
   };
 }
@@ -304,7 +280,8 @@ async function handleView(row) {
   viewData.value = { ...row };
   openView.value = true;
   if (Number(row.hasRead)) return;
-  await read(row.id);
+  const response = await read(row.id).catch(() => null);
+  if (!response) return;
   tableRef.value?.updateRow(row.id, { hasRead: 1 });
   if (viewData.value.id === row.id) viewData.value.hasRead = 1;
   window.dispatchEvent(new CustomEvent('inbox-read', { detail: row.id }));
@@ -346,7 +323,3 @@ function deleteMsg(id) {
       });
 }
 </script>
-
-<style scoped lang="scss">
-/* 详情弹窗复用全局 column-form、form-readonly 样式，无需本地覆盖。 */
-</style>

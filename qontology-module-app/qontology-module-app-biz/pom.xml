@@ -137,6 +137,11 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
             <artifactId>qontology-module-om-api</artifactId>
             <version>${qontology.version}</version>
         </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
 </project>

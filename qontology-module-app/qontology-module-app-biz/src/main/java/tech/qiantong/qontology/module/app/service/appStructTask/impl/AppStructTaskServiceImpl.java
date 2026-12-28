@@ -81,6 +81,8 @@ import tech.qiantong.qontology.module.app.service.neo4j.AppNeo4jService;
 import tech.qiantong.qontology.module.app.controller.admin.graph.vo.AppGraphVO;
 import tech.qiantong.qontology.module.app.service.graph.AppGraphService;
 import tech.qiantong.qontology.module.om.api.service.IOmObjectTypeColorApiService;
+import tech.qiantong.qontology.module.om.api.service.IOmObjectTypeRelationApiService;
+import tech.qiantong.qontology.module.om.api.service.IOmObjectTypeRelationApiService.RelationDirection;
 import tech.qiantong.qontology.quartz.domain.SysJob;
 import tech.qiantong.qontology.quartz.util.CronUtils;
 import tech.qiantong.qontology.quartz.util.ScheduleUtils;
@@ -143,6 +145,9 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
 
     @Resource
     private IOmObjectTypeColorApiService objectTypeColorApiService;
+
+    @Resource
+    private IOmObjectTypeRelationApiService objectTypeRelationApiService;
 
     @Resource
     private IAppTaskLogService appTaskLogService;
@@ -286,13 +291,7 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
         AppStructTaskDO task = appStructTaskMapper.selectById(Long.valueOf(taskId));
         if (task == null) throw new DataQueryException("抽取任务不存在");
 
-        // 全量清理
-        if (!isIncrement) {
-            appNeo4jService.deleteStructExtraction(task.getId());
-        }
-
-        // 加载现有实体（用于增量更新）
-        Map<String, GraphEntity> existingMap = isIncrement ? loadExistingEntities(task) : new HashMap<>();
+        Map<EntityKey, GraphEntity> entityIndex = isIncrement ? loadExistingEntities(task) : new HashMap<>();
 
         // 2. 数据库连接
         BasicDatasourceRespDTO datasource;
@@ -317,25 +316,30 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
             Map<String, List<AppRelationMappingDO>> relMap = loadRelationMappings(task.getId());
             Map<Long, List<AppRelationMappingMiddleDO>> middleMap = loadMiddleMappings();
 
-            // 4. 处理数据
+            // 先独立抽取映射表的实体，再根据 JOIN 结果补齐关系。
+            Map<String, AppSchemaMappingDO> schemasByTable = schemaMappings.stream().collect(Collectors.toMap(
+                    AppSchemaMappingDO::getTableName, Function.identity(), (first, ignored) -> first));
             List<GraphEntity> entities = new ArrayList<>();
-            List<Map<String,Object>> relations = new ArrayList<>();
+            List<Map<String, Object>> relations = new ArrayList<>();
+            Map<String, List<DbColumn>> columnsByTable = new HashMap<>();
 
-            for (AppSchemaMappingDO schema : schemaMappings) {
+            for (AppSchemaMappingDO schema : schemasByTable.values()) {
+                processSingleTable(task, schema, dbQuery, dbQueryProperty, isIncrement,
+                        entityIndex, datasource, attrMap, entities);
+            }
+            for (AppSchemaMappingDO schema : schemasByTable.values()) {
                 List<AppRelationMappingDO> relMappings = relMap.get(schema.getTableName());
-
-                if (CollectionUtils.isEmpty(relMappings)) {
-                    // 单表处理 - 直接查询
-                    processSingleTable(task, schema, dbQuery, dbQueryProperty, isIncrement,
-                            existingMap, datasource, attrMap, entities);
-                } else {
-                    // 多表处理 - 关联查询
-                    processMultiTablesWithComplexRelations(task, schema, dbQuery, dbQueryProperty, isIncrement,
-                            existingMap, datasource, attrMap, schemaMappings, relMappings, middleMap, entities, relations);
+                if (CollectionUtils.isNotEmpty(relMappings)) {
+                    processMultiTablesWithComplexRelations(task, schema, dbQuery, dbQueryProperty,
+                            entityIndex, datasource, attrMap, schemasByTable, columnsByTable,
+                            relMappings, middleMap, entities, relations);
                 }
             }
 
-            // 5. 先保存实体，再按表名与主键合并关系。
+            // 查询和映射检查通过后再清理旧结果，避免配置错误时丢失现有图谱。
+            if (!isIncrement) {
+                appNeo4jService.deleteStructExtraction(task.getId());
+            }
             applyStructuredColorSnapshots(entities);
             entities.forEach(appNeo4jService::saveStructEntity);
             for (Map<String, Object> relation : relations) {
@@ -358,206 +362,95 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
         }
     }
 
-    /**
-     * 处理多表
-     */
+    /** 按关系映射分页查询匹配行，并按实体主键生成关系。 */
     private void processMultiTablesWithComplexRelations(AppStructTaskDO task, AppSchemaMappingDO schema,
-                                                        DbQuery dbQuery, DbQueryProperty dbQueryProperty,
-                                                        boolean isIncrement, Map<String, GraphEntity> existingMap,
-                                                        BasicDatasourceRespDTO datasource,
-                                                        Map<String, List<AppAttributeMappingDO>> attrMap,
-                                                        List<AppSchemaMappingDO> schemaMappings,
-                                                        List<AppRelationMappingDO> relMappings,
-                                                        Map<Long, List<AppRelationMappingMiddleDO>> middleMap,
-                                                        List<GraphEntity> entities,
-                                                        List<Map<String, Object>> relations) {
-
-        // 用于缓存已处理的实体，避免重复创建
-        Map<String, GraphEntity> processedEntities = new HashMap<>();
-        // 用于缓存已处理的关系，避免重复创建
-        Set<String> processedRelationKeys = new HashSet<>();
-
-        // 首先，为每个关系映射创建独立的查询
+            DbQuery dbQuery, DbQueryProperty dbQueryProperty, Map<EntityKey, GraphEntity> entityIndex,
+            BasicDatasourceRespDTO datasource, Map<String, List<AppAttributeMappingDO>> attrMap,
+            Map<String, AppSchemaMappingDO> schemasByTable, Map<String, List<DbColumn>> columnsByTable,
+            List<AppRelationMappingDO> relMappings, Map<Long, List<AppRelationMappingMiddleDO>> middleMap,
+            List<GraphEntity> entities, List<Map<String, Object>> relations) {
+        Set<RelationKey> relationKeys = new HashSet<>();
+        List<DbColumn> sourceColumns = columnsByTable.computeIfAbsent(schema.getTableName(),
+                table -> dbQuery.getTableColumns(dbQueryProperty, table));
         for (AppRelationMappingDO rel : relMappings) {
-            // 分页查询参数
-            Integer pageNum = 1;
-            boolean hasMoreData = true;
+            AppSchemaMappingDO targetSchema = schemasByTable.get(rel.getRelationTable());
+            List<DbColumn> targetColumns = columnsByTable.computeIfAbsent(rel.getRelationTable(),
+                    table -> dbQuery.getTableColumns(dbQueryProperty, table));
+            String targetPrimaryKey = resolveTargetPrimaryKey(rel, targetSchema, targetColumns);
+            String targetNameField = targetSchema == null ? rel.getRelationNameField() : targetSchema.getEntityNameField();
+            String sql = buildRelationSQL(schema, rel, dbQuery, sourceColumns, targetColumns, middleMap);
 
-            // 循环分页查询直到没有数据
-            while (hasMoreData) {
-                PageUtil pageUtil = new PageUtil(pageNum, PAGE_SIZE);
-                Integer offset = pageUtil.getOffset();
-                // 构建关联查询SQL
-                String sql = buildRelationSQL(schema, rel, dbQuery, dbQueryProperty, middleMap);
-                // 使用dbQuery的分页方法
-                tech.qiantong.qontology.common.database.core.PageResult<Map<String, Object>> rows = dbQuery.queryByPage(sql, offset, PAGE_SIZE);
-
-                if (rows == null || rows.getData() == null || rows.getData().isEmpty()) {
-                    hasMoreData = false;
-                    continue;
+            for (int offset = 0; ; offset += PAGE_SIZE) {
+                var page = dbQuery.queryByPage(sql, offset, PAGE_SIZE);
+                List<Map<String, Object>> rows = page == null ? null : page.getData();
+                if (CollectionUtils.isEmpty(rows)) {
+                    break;
                 }
 
-                if (CollectionUtils.isEmpty(rows.getData())) continue;
+                for (Map<String, Object> row : rows) {
+                    Map<String, Object> sourceData = extractTableData(row, "a_");
+                    Map<String, Object> targetData = extractTableData(row, "b_");
+                    Object sourceId = sourceData.get(schema.getPrimaryKey());
+                    Object targetId = targetData.get(targetPrimaryKey);
+                    Object sourceName = sourceData.get(schema.getEntityNameField());
+                    Object targetName = targetData.get(targetNameField);
+                    if (sourceId == null || targetId == null || sourceName == null || targetName == null) {
+                        continue;
+                    }
 
-                // 处理查询结果中的每一行
-                for (Map<String, Object> row : rows.getData()) {
-                    // 1. 提取源表数据（a_开头的字段）
-                    Map<String, Object> sourceData = extractTableData(row, "a_", schema.getTableName());
-
-                    // 获取源表实体信息
-                    String sourceEntityNameField = schema.getEntityNameField();
-                    String sourcePrimaryKeyField = schema.getPrimaryKey();
-
-                    Object sourceEntityName = sourceData.get(sourceEntityNameField);
-                    Object sourcePrimaryKeyValue = sourceData.get(sourcePrimaryKeyField);
-
-                    if (sourceEntityName == null || sourcePrimaryKeyValue == null) continue;
-
-                    // 2. 提取目标表数据（b_开头的字段）
-                    Map<String, Object> targetData = extractTableData(row, "b_", rel.getRelationTable());
-
-                    // 获取目标表实体信息
-                    String targetEntityNameField = rel.getRelationNameField();
-                    String targetPrimaryKeyField = rel.getRelationField();
-
-                    Object targetEntityName = targetData.get(targetEntityNameField);
-                    Object targetPrimaryKeyValue = targetData.get(targetPrimaryKeyField);
-
-                    if (targetEntityName == null || targetPrimaryKeyValue == null) continue;
-
-                    // 3. 获取或创建源实体
-                    GraphEntity sourceEntity = getOrCreateEntity(task, datasource, schema, sourceData, attrMap,
-                            existingMap, entities, processedEntities, isIncrement,
-                            sourceEntityName, sourcePrimaryKeyValue);
-
-                    if (sourceEntity == null) continue;
-
-                    // 4. 获取或创建目标实体
-                    GraphEntity targetEntity = getOrCreateTargetEntity(task, datasource, rel, targetData,
-                            existingMap, entities, processedEntities, attrMap, schemaMappings, isIncrement,
-                            targetEntityName, targetPrimaryKeyValue);
-
-                    if (targetEntity == null) continue;
-
-                    // 5. 构建关系键（用于去重）
-                    String relationKey = buildRelationKey(sourceEntity, targetEntity, rel.getRelation());
-
-                    // 6. 如果关系不存在，则创建
-                    if (!processedRelationKeys.contains(relationKey)) {
-                        Map<String, Object> relation = buildRelation(task, sourceEntity, targetEntity, rel);
-                        relations.add(relation);
-                        processedRelationKeys.add(relationKey);
+                    EntityKey sourceKey = new EntityKey(schema.getTableName(), schema.getPrimaryKey(), sourceId);
+                    EntityKey targetKey = new EntityKey(rel.getRelationTable(), targetPrimaryKey, targetId);
+                    GraphEntity source = entityIndex.computeIfAbsent(sourceKey, key -> {
+                        GraphEntity entity = createGraphEntity(task, datasource, schema, sourceData, attrMap,
+                                sourceName, sourceId);
+                        entities.add(entity);
+                        return entity;
+                    });
+                    GraphEntity target = entityIndex.computeIfAbsent(targetKey, key -> {
+                        GraphEntity entity = targetSchema == null
+                                ? createTargetEntity(task, datasource, rel, targetPrimaryKey, targetName, targetId)
+                                : createGraphEntity(task, datasource, targetSchema, targetData, attrMap,
+                                        targetName, targetId);
+                        entities.add(entity);
+                        return entity;
+                    });
+                    if (relationKeys.add(new RelationKey(sourceKey, targetKey, rel.getRelation()))) {
+                        relations.add(buildRelation(task, source, target, rel));
                     }
                 }
 
-                // 准备下一页
-                pageNum++;
-
-                // 如果当前页数据少于pageSize，说明是最后一页
-                if (rows.getData().size() < PAGE_SIZE) {
-                    hasMoreData = false;
-                }
-            }
-
-        }
-    }
-
-    /**
-     * 获取或创建实体
-     */
-    private GraphEntity getOrCreateEntity(AppStructTaskDO task, BasicDatasourceRespDTO datasource,
-                                          AppSchemaMappingDO schema, Map<String, Object> data,
-                                          Map<String, List<AppAttributeMappingDO>> attrMap,
-                                          Map<String, GraphEntity> existingMap,
-                                          List<GraphEntity> entities,
-                                          Map<String, GraphEntity> processedEntities,
-                                          boolean isIncrement,
-                                          Object entityName, Object primaryKeyValue) {
-
-        // 构建实体唯一键（表名 + 主键值）
-        String entityKey = schema.getTableName() + "_" + primaryKeyValue;
-
-        // 1. 检查是否已处理（当前批次缓存）
-        if (processedEntities.containsKey(entityKey)) {
-            return processedEntities.get(entityKey);
-        }
-
-        // 2. 检查是否已在当前实体列表中
-        GraphEntity existingEntity = findEntityInList(entities, schema.getTableName(), primaryKeyValue);
-        if (existingEntity != null) {
-            processedEntities.put(entityKey, existingEntity);
-            return existingEntity;
-        }
-
-        // 3. 检查是否已存在（增量模式下的历史数据）
-        if (isIncrement) {
-            // 从existingMap中查找（现有实现使用表名+实体名，需要改进）
-            for (GraphEntity entity : existingMap.values()) {
-                if (schema.getTableName().equals(entity.getDynamicProperties().get("table_name")) &&
-                        primaryKeyValue.toString().equals(entity.getDynamicProperties().get("primary_key_data").toString())) {
-                    processedEntities.put(entityKey, entity);
-                    return entity;
+                if (rows.size() < PAGE_SIZE) {
+                    break;
                 }
             }
         }
-
-        // 4. 创建新实体
-        GraphEntity entity = createGraphEntity(task, datasource, schema, data, attrMap,
-                entityName, primaryKeyValue);
-        entities.add(entity);
-        processedEntities.put(entityKey, entity);
-
-        return entity;
     }
 
-    /**
-     * 获取或创建目标实体
-     */
-    private GraphEntity getOrCreateTargetEntity(AppStructTaskDO task, BasicDatasourceRespDTO datasource,
-                                                AppRelationMappingDO rel, Map<String, Object> data,
-                                                Map<String, GraphEntity> existingMap,
-                                                List<GraphEntity> entities,
-                                                Map<String, GraphEntity> processedEntities,
-                                                Map<String, List<AppAttributeMappingDO>> attrMap,
-                                                List<AppSchemaMappingDO> schemaMappings,
-                                                boolean isIncrement,
-                                                Object entityName, Object primaryKeyValue) {
-
-        // 构建实体唯一键（表名 + 主键值）
-        String entityKey = rel.getRelationTable() + "_" + primaryKeyValue;
-
-        // 1. 检查是否已处理（当前批次缓存）
-        if (processedEntities.containsKey(entityKey)) {
-            return processedEntities.get(entityKey);
+    /** 优先使用对象映射的主键，未映射目标表使用数据库中声明的单列主键。 */
+    private String resolveTargetPrimaryKey(AppRelationMappingDO relation, AppSchemaMappingDO schema,
+            List<DbColumn> columns) {
+        if (schema != null && StringUtils.isNotBlank(schema.getPrimaryKey())) {
+            return schema.getPrimaryKey();
         }
-
-        // 2. 检查是否已在当前实体列表中
-        GraphEntity existingEntity = findEntityInList(entities, rel.getRelationTable(), primaryKeyValue);
-        if (existingEntity != null) {
-            processedEntities.put(entityKey, existingEntity);
-            return existingEntity;
+        List<String> primaryKeys = columns.stream()
+                .filter(column -> Boolean.TRUE.equals(column.getColKey()))
+                .map(DbColumn::getColName)
+                .toList();
+        if (primaryKeys.size() == 1 && schema == null) {
+            return primaryKeys.get(0);
         }
-
-        // 3. 检查是否已存在（增量模式下的历史数据）
-        if (isIncrement) {
-            // 从existingMap中查找
-            for (GraphEntity entity : existingMap.values()) {
-                if (rel.getRelationTable().equals(entity.getDynamicProperties().get("table_name")) &&
-                        primaryKeyValue.toString().equals(entity.getDynamicProperties().get("primary_key_data").toString())) {
-                    processedEntities.put(entityKey, entity);
-                    return entity;
-                }
-            }
-        }
-
-        // 4. 创建新实体
-        GraphEntity entity = createTargetEntity(task, datasource, rel, data,
-                attrMap, schemaMappings, entityName, primaryKeyValue);
-        entities.add(entity);
-        processedEntities.put(entityKey, entity);
-
-        return entity;
+        throw new ServiceException("请为目标表 " + relation.getRelationTable() + " 配置对象映射和唯一主键字段");
     }
+
+    /** 同一表内按主键字段和值标识实体，兼容 JDBC 与图库的数值类型差异。 */
+    private record EntityKey(String table, String primaryKey, String value) {
+        private EntityKey(String table, String primaryKey, Object value) {
+            this(table, primaryKey, value.toString());
+        }
+    }
+
+    /** 同类型关系按有方向的源、目标主键去重。 */
+    private record RelationKey(EntityKey source, EntityKey target, String type) {}
 
     /** 保存前批量获取映射类型颜色，作为本次抽取实体的 schema_color 快照。 */
     private void applyStructuredColorSnapshots(List<GraphEntity> entities) {
@@ -588,65 +481,23 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
         }
     }
 
-    /** 在实体列表中按表名和主键值查找实体。 */
-    private GraphEntity findEntityInList(List<GraphEntity> entities, String tableName, Object primaryKeyValue) {
-        for (GraphEntity entity : entities) {
-            if (tableName.equals(entity.getDynamicProperties().get("table_name")) &&
-                    primaryKeyValue.toString().equals(entity.getDynamicProperties().get("primary_key_data").toString())) {
-                return entity;
-            }
-        }
-        return null;
-    }
-
-    /**
-     * 构建关系键（用于去重）
-     * 格式：源表:源主键->目标表:目标主键:关系类型
-     */
-    private String buildRelationKey(GraphEntity sourceEntity, GraphEntity targetEntity, String relationType) {
-        String sourceKey = sourceEntity.getDynamicProperties().get("table_name") + ":" +
-                sourceEntity.getDynamicProperties().get("primary_key_data");
-        String targetKey = targetEntity.getDynamicProperties().get("table_name") + ":" +
-                targetEntity.getDynamicProperties().get("primary_key_data");
-
-        return sourceKey + "->" + targetKey + ":" + relationType;
-    }
-
-    /**
-     * 从查询结果中提取指定表的字段数据
-     */
-    private Map<String, Object> extractTableData(Map<String, Object> row, String prefix, String tableName) {
+    /** 从 JOIN 查询结果中还原对应表的列名。 */
+    private Map<String, Object> extractTableData(Map<String, Object> row, String prefix) {
         Map<String, Object> result = new HashMap<>();
-
         for (Map.Entry<String, Object> entry : row.entrySet()) {
-            String key = entry.getKey();
-            Object value = entry.getValue();
-
-            if (key.startsWith(prefix)) {
-                // 去掉前缀，得到原始字段名
-                String originalField = key.substring(prefix.length());
-                result.put(originalField, value);
-            } else if (prefix.equals("a_") && !key.startsWith("b_")) {
-                // 对于源表，还包括那些没有前缀的字段（如name、primary_key_data等）
-                // 这些字段可能是之前处理时添加的
-                result.put(key, value);
+            if (entry.getKey().startsWith(prefix)) {
+                result.put(entry.getKey().substring(prefix.length()), entry.getValue());
             }
         }
-
         return result;
     }
 
     /**
      * 构建关联SQL
      */
-    private String buildRelationSQL(AppSchemaMappingDO schema, AppRelationMappingDO rel,
-                                    DbQuery dbQuery, DbQueryProperty dbQueryProperty,
-                                    Map<Long, List<AppRelationMappingMiddleDO>> middleMap) {
-
-        // 获取列信息
-        List<DbColumn> sourceCols = dbQuery.getTableColumns(dbQueryProperty, schema.getTableName());
-        List<DbColumn> targetCols = dbQuery.getTableColumns(dbQueryProperty, rel.getRelationTable());
-
+    private String buildRelationSQL(AppSchemaMappingDO schema, AppRelationMappingDO rel, DbQuery dbQuery,
+            List<DbColumn> sourceCols, List<DbColumn> targetCols,
+            Map<Long, List<AppRelationMappingMiddleDO>> middleMap) {
         StringBuilder sql = new StringBuilder("SELECT ");
 
         // 添加源表字段
@@ -758,19 +609,7 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
      * 创建目标实体（用于多表关联）
      */
     private GraphEntity createTargetEntity(AppStructTaskDO task, BasicDatasourceRespDTO datasource,
-                                           AppRelationMappingDO rel, Map<String, Object> data,
-                                           Map<String, List<AppAttributeMappingDO>> attrMap,
-                                           List<AppSchemaMappingDO> schemaMappings,
-                                           Object entityNameValue, Object primaryKeyValue) {
-
-        // 目标表已有对象类型映射时，复用同一实体构建方法，保证属性及项目版本信息完整。
-        for (AppSchemaMappingDO schema : schemaMappings) {
-            if (rel.getRelationTable().equals(schema.getTableName())) {
-                return createGraphEntity(task, datasource, schema, data, attrMap,
-                        entityNameValue, primaryKeyValue);
-            }
-        }
-
+            AppRelationMappingDO rel, String targetPrimaryKey, Object entityNameValue, Object primaryKeyValue) {
         ConcurrentHashMap<String, Object> props = new ConcurrentHashMap<>();
 
         // 基础属性
@@ -782,7 +621,7 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
         props.put("release_status", AppReleaseStatus.UNPUBLISHED.getStatus());
         if (task.getProjectId() != null) props.put("project_id", task.getProjectId());
         if (task.getProjectVersionId() != null) props.put("project_version_id", task.getProjectVersionId());
-        props.put("primary_key", rel.getRelationField());
+        props.put("primary_key", targetPrimaryKey);
         props.put("primary_key_data", primaryKeyValue);
         props.put("name", entityNameValue);
 //        props.put("create_time", LocalDateTime.now().format(formatter));
@@ -829,17 +668,21 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
     /**
      * 加载现有实体
      */
-    private Map<String, GraphEntity> loadExistingEntities(AppStructTaskDO task) {
+    private Map<EntityKey, GraphEntity> loadExistingEntities(AppStructTaskDO task) {
         GraphQueryWrapper<GraphEntity> wrapper = new GraphQueryWrapper<>(GraphEntity.class);
         wrapper.addLabels(GraphLabelEnum.STRUCTURED.getLabel());
         wrapper.eq(GraphEntity::getDynamicProperties, "task_id", task.getId());
-        List<GraphEntity> graphEntities = graphisRepository.find(wrapper);
 
-        return graphEntities.stream()
-                .filter(e -> task.getId().equals(e.getDynamicProperties().get("task_id")))
-                .collect(Collectors.toMap(
-                        e -> e.getDynamicProperties().get("table_name") + "_" + e.getDynamicProperties().get("name"),
-                        Function.identity(), (e1, e2) -> e1));
+        Map<EntityKey, GraphEntity> entityIndex = new HashMap<>();
+        for (GraphEntity entity : graphisRepository.find(wrapper)) {
+            Object table = entity.getProperty("table_name");
+            Object keyField = entity.getProperty("primary_key");
+            Object keyValue = entity.getProperty("primary_key_data");
+            if (table != null && keyField != null && keyValue != null) {
+                entityIndex.putIfAbsent(new EntityKey(table.toString(), keyField.toString(), keyValue), entity);
+            }
+        }
+        return entityIndex;
     }
 
     /**
@@ -847,7 +690,7 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
      */
     private void processSingleTable(AppStructTaskDO task, AppSchemaMappingDO schema,
                                     DbQuery dbQuery, DbQueryProperty dbQueryProperty,
-                                    boolean isIncrement, Map<String, GraphEntity> existingMap,
+                                    boolean isIncrement, Map<EntityKey, GraphEntity> entityIndex,
                                     BasicDatasourceRespDTO datasource,
                                     Map<String, List<AppAttributeMappingDO>> attrMap,
                                     List<GraphEntity> entities) {
@@ -892,17 +735,13 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
                     continue;
                 }
 
-                // 构建实体唯一键
-                String key = schema.getTableName() + "_" + entityNameValue;
-
-                // 检查是否已存在
-                if (isIncrement && existingMap.containsKey(key)) continue;
-                if (isEntityExists(entities, schema.getTableName(), entityNameValue)) continue;
-
-                // 创建实体
-                GraphEntity entity = createGraphEntity(task, datasource, schema, row, attrMap,
-                        entityNameValue, primaryKeyValue);
-                entities.add(entity);
+                EntityKey key = new EntityKey(schema.getTableName(), primaryKeyField, primaryKeyValue);
+                entityIndex.computeIfAbsent(key, ignored -> {
+                    GraphEntity entity = createGraphEntity(task, datasource, schema, row, attrMap,
+                            entityNameValue, primaryKeyValue);
+                    entities.add(entity);
+                    return entity;
+                });
             }
 
             // 准备下一页
@@ -913,16 +752,6 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
                 hasMoreData = false;
             }
         }
-    }
-
-    /**
-     * 检查实体是否已存在
-     */
-    private boolean isEntityExists(List<GraphEntity> entities, String tableName, Object entityName) {
-        return entities.stream().anyMatch(e ->
-                tableName.equals(e.getDynamicProperties().get("table_name")) &&
-                        entityName.equals(e.getDynamicProperties().get("name"))
-        );
     }
 
     /**
@@ -1030,6 +859,7 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
     @Transactional
     @Override
     public AjaxResult updateDataMapping(AppStructTask appStructTask) {
+        validateRelationDirections(appStructTask);
         Long taskId = appStructTask.getTaskId();
         //修改任务数据
         BasicDatasourceRespDTO datasource = basicDatasourceApiService.getDatasourceById(appStructTask.getDataSourceId());
@@ -1076,6 +906,7 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
     @Transactional
     @Override
     public AjaxResult addDataMapping(AppStructTask appStructTask) {
+        validateRelationDirections(appStructTask);
         BasicDatasourceRespDTO datasource = basicDatasourceApiService.getDatasourceById(appStructTask.getDataSourceId());
         // 存储结构化抽取任务
         AppStructTaskDO appStructTaskDO = new AppStructTaskDO();
@@ -1106,6 +937,59 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
         appStructTaskMapper.insert(appStructTaskDO);
 
         return addMapping(appStructTask, appStructTaskDO);
+    }
+
+    /** 校验待保存关系的两个端点与同版本本体定义一致，写入前拒绝无效映射。 */
+    private void validateRelationDirections(AppStructTask task) {
+        if (CollectionUtils.isEmpty(task.getTableData())) {
+            return;
+        }
+        Map<String, Long> typesByTable = new HashMap<>();
+        List<AppStructTask.TableData> mappedTables = task.getTableData().stream()
+                .filter(table -> "1".equals(table.getStatus()) && table.getMappingData() != null)
+                .toList();
+        Set<String> relationNames = new HashSet<>();
+        for (AppStructTask.TableData table : mappedTables) {
+            typesByTable.put(table.getTableName(), table.getMappingData().getConcept());
+            completeRelations(table.getMappingData()).stream()
+                    .map(AppStructTask.Relationship::getRelation)
+                    .forEach(relationNames::add);
+        }
+        if (relationNames.isEmpty()) {
+            return;
+        }
+        if (task.getWorkspaceId() == null || task.getProjectVersionId() == null) {
+            throw new ServiceException("保存关系映射前请选择项目版本");
+        }
+        Set<RelationDirection> directions = objectTypeRelationApiService.listDirections(
+                task.getWorkspaceId(), task.getProjectVersionId(), relationNames);
+        for (AppStructTask.TableData table : mappedTables) {
+            Long sourceType = typesByTable.get(table.getTableName());
+            for (AppStructTask.Relationship relation : completeRelations(table.getMappingData())) {
+                Long targetType = typesByTable.get(relation.getRelationTable());
+                RelationDirection configured = new RelationDirection(relation.getRelation(), sourceType, targetType);
+                if (!Objects.equals(table.getTableName(), relation.getTableName())
+                        || sourceType == null || targetType == null || !directions.contains(configured)) {
+                    throw new ServiceException(String.format("关系「%s」的映射 %s → %s 与本体定义的起止类型不一致",
+                            relation.getRelation(), table.getTableName(), relation.getRelationTable()));
+                }
+            }
+        }
+    }
+
+    /** 返回会写入数据库的完整关系，保留未填写关系行的现有处理方式。 */
+    private List<AppStructTask.Relationship> completeRelations(AppStructTask.MappingData mappingData) {
+        if (CollectionUtils.isEmpty(mappingData.getRelationshipList())) {
+            return List.of();
+        }
+        return mappingData.getRelationshipList().stream()
+                .filter(relation -> StringUtils.isNotBlank(relation.getTableName())
+                        && StringUtils.isNotBlank(relation.getFieldName())
+                        && StringUtils.isNotBlank(relation.getRelation())
+                        && StringUtils.isNotBlank(relation.getRelationTable())
+                        && StringUtils.isNotBlank(relation.getRelationField())
+                        && StringUtils.isNotBlank(relation.getRelationNameField()))
+                .toList();
     }
 
     /**
@@ -1178,24 +1062,12 @@ public class AppStructTaskServiceImpl extends ServiceImpl<AppStructTaskMapper, A
                 }
 
                 //关系映射
-                List<AppStructTask.Relationship> relationshipList = mappingData.getRelationshipList();
+                List<AppStructTask.Relationship> relationshipList = completeRelations(mappingData);
                 //关系映射添加集合数据
                 ArrayList<AppRelationMappingDO> relationMappingDOS = new ArrayList<>();
                 ArrayList<AppRelationMappingMiddleDO> relationMappingMiddleDOS = new ArrayList<>();
                 if (StringUtils.isNotEmpty(relationshipList)) {
-                    relationshipList = relationshipList.stream()
-                            .filter(e -> StringUtils.isNotBlank(e.getTableName())
-                                    && StringUtils.isNotBlank(e.getFieldName())
-                                    && StringUtils.isNotBlank(e.getRelation())
-                                    && StringUtils.isNotBlank(e.getRelationTable())
-                                    && StringUtils.isNotBlank(e.getRelationField())
-                                    && StringUtils.isNotBlank(e.getRelationNameField())
-                            ).collect(Collectors.toList());
                     relationshipList.forEach(e -> {
-                        if (StringUtils.isBlank(e.getTableName()) || StringUtils.isBlank(e.getFieldName()) || StringUtils.isBlank(e.getRelation())
-                                || StringUtils.isBlank(e.getRelationTable()) || StringUtils.isBlank(e.getRelationField())) {
-                            return;
-                        }
                         AppRelationMappingDO relationMappingDO = new AppRelationMappingDO();
                         relationMappingDO.setWorkspaceId(appStructTask.getWorkspaceId());
                         relationMappingDO.setTaskId(appStructTaskDO.getId());

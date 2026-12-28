@@ -189,7 +189,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
             :file-name="editForm.fileNames"
             :limit="5"
             :file-size="5"
-            :file-type="aiFileTypes"
+            :file-type="AI_FILE_TYPES"
             disabled
             relative-url
             @update:file-info-list="(files) => (editForm.files = files)"
@@ -245,6 +245,7 @@ import { useRouter } from "vue-router";
 import { useOntologyVersion } from "@/views/om/useOntologyVersion";
 import FileUpload2 from "@/components/FileUpload2";
 import SystemFileMultiple from "@/views/app/unstructTask/fileMultiple.vue";
+import { AI_FILE_TYPES, getSystemFileExtension } from "@/views/om/aiModeling/fileTypes";
 import {
   deleteAiTask,
   getAiFiles,
@@ -262,21 +263,6 @@ const { creatorPhones } = useCreatorPhones();
 const router = useRouter();
 const { versionId, requireVersion } = useOntologyVersion();
 const { om_ai_task_status } = proxy.useDict("om_ai_task_status");
-const aiFileTypes = [
-  "txt",
-  "pdf",
-  "html",
-  "xlsx",
-  "xls",
-  "docx",
-  "csv",
-  "md",
-  "mdx",
-  "htm",
-  "markdown",
-  "ttl",
-];
-
 const tableRef = ref();
 const selectedIds = ref([]);
 const deleting = ref(false);
@@ -525,21 +511,18 @@ function handleEditSystemFilesSelected(files) {
     proxy.$modal.msgWarning("最多只能选择 5 个系统文件");
     return;
   }
-  const unsupported = files.find((file) => {
-    const path = file.fileName || file.filePath || "";
-    const extension = path.includes(".") ? path.split(".").pop().toLowerCase() : "";
-    return !aiFileTypes.includes(extension);
-  });
+  const selectedFiles = files.map((file) => ({
+    ...file,
+    sourceFileId: file.id,
+    fileUrl: file.filePath || file.fileUrl,
+    fileExt: getSystemFileExtension(file),
+  }));
+  const unsupported = selectedFiles.find((file) => !AI_FILE_TYPES.includes(file.fileExt));
   if (unsupported) {
     proxy.$modal.msgWarning(`文件“${unsupported.fileName}”的格式不支持，请重新选择`);
     return;
   }
-  editForm.systemFiles = files.map((file) => ({
-    ...file,
-    sourceFileId: file.id,
-    fileUrl: file.filePath || file.fileUrl,
-    fileExt: file.fileExt || (file.fileName || "").split(".").pop().toLowerCase(),
-  }));
+  editForm.systemFiles = selectedFiles;
   editFormRef.value?.validateField("systemFiles").catch(() => {});
 }
 

@@ -24,7 +24,6 @@
 
 package tech.qiantong.qontology.module.app.service.graph.impl;
 
-import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.google.common.collect.Lists;
@@ -55,6 +54,7 @@ import tech.qiantong.qontology.module.app.service.graph.AppGraphService;
 import tech.qiantong.qontology.module.basic.api.dto.datasource.BasicDatasourceRespDTO;
 import tech.qiantong.qontology.module.basic.api.service.asset.IBasicDatasourceApiService;
 
+import java.math.BigInteger;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
@@ -472,41 +472,60 @@ public class AppGraphServiceImpl implements AppGraphService {
         appGraphVO.setReleaseStatus(ReleaseStatus.PUBLISHED.getValue());
         Map<String, Object> graph = getGraph(appGraphVO);
         JSONArray relationships = JSONArray.from(graph.get("relationships"));
-        // 先根据条件过滤
-        List relation = tableGraphFilter(appGraphVO, relationships);
-        JSONArray result = JSONArray.parseArray(JSON.toJSONString(relation));
+        Map<Long, String> schemaNames = new HashMap<>();
+        for (Object item : JSONArray.from(graph.get("entities"))) {
+            JSONObject entity = JSONObject.from(item);
+            String schemaName = entity.getString("schemaName");
+            if (StringUtils.isNotBlank(schemaName)) {
+                schemaNames.put(entity.getLong("id"), schemaName);
+            }
+        }
+        for (Object item : relationships) {
+            JSONObject relation = (JSONObject) item;
+            setTableSchemaName(relation, "startSchemaName", "startId", schemaNames);
+            setTableSchemaName(relation, "endSchemaName", "endId", schemaNames);
+        }
+        List<JSONObject> result = tableGraphFilter(appGraphVO, relationships);
+        result.sort(tableGraphOrder(appGraphVO));
 
         // 手动分页
         int total = result.size();
         int startIndex = (pageNum - 1) * pageSize;
         int endIndex = Math.min(startIndex + pageSize, total);
         // 截取分页后的子列表（处理超出范围的情况）
-        if (startIndex >= total) {
-            result = new JSONArray(); // 页码超出时返回空列表
-        } else {
-            result = new JSONArray(result.subList(startIndex, endIndex));
-        }
-
-        graph.put("relationships", result);
+        graph.put("relationships", startIndex >= total
+                ? new JSONArray() : new JSONArray(result.subList(startIndex, endIndex)));
         graph.put("entities", null);
         graph.put("total", total);
         return graph;
     }
 
-    // 映射概念name
-//    public String getSchemaName(Long schemaId, List<ExtSchemaRespDTO> schemas) {
-//        // 查询当前图谱所有概念数据
-//        for (ExtSchemaRespDTO schema : schemas) {
-//            if (schema.getId().equals(schemaId)) {
-//                return schema.getName();
-//            }
-//        }
-//        return null;
-//    }
+    private void setTableSchemaName(JSONObject relation, String nameKey, String idKey, Map<Long, String> schemaNames) {
+        if (StringUtils.isBlank(relation.getString(nameKey))) {
+            relation.put(nameKey, schemaNames.get(relation.getLong(idKey)));
+        }
+    }
+
+    private Comparator<JSONObject> tableGraphOrder(AppGraphVO query) {
+        Comparator<JSONObject> byId = Comparator
+                .comparing((JSONObject row) -> {
+                    String id = row.getString("id");
+                    return StringUtils.isNumeric(id) ? new BigInteger(id) : null;
+                }, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(row -> row.getString("id"), Comparator.nullsLast(Comparator.naturalOrder()));
+        if ("id".equals(query.getOrderByColumn())) {
+            return "descending".equals(query.getIsAsc()) ? byId.reversed() : byId;
+        }
+        Comparator<Date> timeOrder = "ascending".equals(query.getIsAsc())
+                ? Comparator.naturalOrder() : Comparator.reverseOrder();
+        return Comparator.comparing((JSONObject row) -> row.getDate("createTime"), Comparator.nullsLast(timeOrder))
+                .thenComparing(byId);
+    }
 
     // 条件过滤方法
-    public List tableGraphFilter(AppGraphVO appGraphVO, JSONArray array) {
-        Predicate p = (item) -> item != null && !"".equals(item);
+    public List<JSONObject> tableGraphFilter(AppGraphVO appGraphVO, JSONArray array) {
+        Predicate<Object> p = (item) -> item != null && !"".equals(item);
+        String relationId = StringUtils.trimToNull(appGraphVO.getRelationId());
         String startEntityName = appGraphVO.getStartEntityName();
         String endEntityName = appGraphVO.getEndEntityName();
         String startSchemaName = appGraphVO.getStartSchemaName();
@@ -528,9 +547,8 @@ public class AppGraphServiceImpl implements AppGraphService {
             end = null;
         }
 
-        List resultList = array.stream().filter(item -> {
-            JSONObject relation = JSONObject.from(item);
-            boolean allMatch = true;
+        return array.stream().map(JSONObject::from).filter(relation -> {
+            boolean allMatch = relationId == null || relationId.equals(relation.getString("id"));
 
             if (allMatch && p.test(startEntityName)) {
                 Object startName = relation.get("startName");
@@ -585,6 +603,5 @@ public class AppGraphServiceImpl implements AppGraphService {
 
             return allMatch;
         }).collect(Collectors.toList());
-        return resultList;
     }
 }

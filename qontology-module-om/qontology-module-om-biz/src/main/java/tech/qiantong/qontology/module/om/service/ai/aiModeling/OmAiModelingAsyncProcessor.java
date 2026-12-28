@@ -392,8 +392,8 @@ public class OmAiModelingAsyncProcessor {
                         .eq("task_id", taskId).eq("file_id", file.getId()));
                 Path sourcePath = resolveLocalFilePath(file.getFileUrl());
                 OmAiDocumentParser.ParseResult parseResult = sourcePath == null
-                        ? documentParser.parseWithMedia(file.getFileName(), download(file.getFileUrl()))
-                        : documentParser.parseWithMedia(file.getFileName(), sourcePath);
+                        ? documentParser.parseWithMedia(file.getFileName(), file.getFileExt(), download(file.getFileUrl()))
+                        : documentParser.parseWithMedia(file.getFileName(), file.getFileExt(), sourcePath);
                 List<OmAiDocumentParser.Block> blocks = new ArrayList<>(parseResult.blocks());
                 List<RecognizedMedia> recognizedMedia = new ArrayList<>();
                 for (OmAiDocumentParser.MediaBlock media : parseResult.media()) {
