@@ -22,7 +22,7 @@
  * Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
  */
 
-export const AI_FILE_TYPES = [
+export const aiFileTypes = [
   "txt",
   "pdf",
   "html",
