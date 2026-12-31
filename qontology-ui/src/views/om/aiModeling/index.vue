@@ -189,7 +189,7 @@ Commercial licensing inquiries: https://docs.qontology.cn/business/policy.html
             :file-name="editForm.fileNames"
             :limit="5"
             :file-size="5"
-            :file-type="AI_FILE_TYPES"
+            :file-type="aiFileTypes"
             disabled
             relative-url
             @update:file-info-list="(files) => (editForm.files = files)"
@@ -245,7 +245,7 @@ import { useRouter } from "vue-router";
 import { useOntologyVersion } from "@/views/om/useOntologyVersion";
 import FileUpload2 from "@/components/FileUpload2";
 import SystemFileMultiple from "@/views/app/unstructTask/fileMultiple.vue";
-import { AI_FILE_TYPES, getSystemFileExtension } from "@/views/om/aiModeling/fileTypes";
+import { aiFileTypes, getSystemFileExtension } from "@/views/om/aiModeling/fileTypes";
 import {
   deleteAiTask,
   getAiFiles,
@@ -517,7 +517,7 @@ function handleEditSystemFilesSelected(files) {
     fileUrl: file.filePath || file.fileUrl,
     fileExt: getSystemFileExtension(file),
   }));
-  const unsupported = selectedFiles.find((file) => !AI_FILE_TYPES.includes(file.fileExt));
+  const unsupported = selectedFiles.find((file) => !aiFileTypes.includes(file.fileExt));
   if (unsupported) {
     proxy.$modal.msgWarning(`文件“${unsupported.fileName}”的格式不支持，请重新选择`);
     return;
