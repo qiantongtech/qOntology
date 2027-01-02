@@ -23,7 +23,7 @@
  */
 
 import request from '@/utils/request'
-import { fetchEventSource } from '@microsoft/fetch-event-source'
+import { fetchEventSource } from 'fetch-sse-kit'
 import { getToken } from '@/utils/auth'
 
 /** 候选数据类型与后端驼峰资源路径的映射。 */
