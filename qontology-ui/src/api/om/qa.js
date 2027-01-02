@@ -27,7 +27,7 @@
  * @description 本体知识问答接口。
  */
 
-import { fetchEventSource } from '@microsoft/fetch-event-source'
+import { fetchEventSource } from 'fetch-sse-kit'
 
 import request from '@/utils/request'
 import { getToken } from '@/utils/auth'
